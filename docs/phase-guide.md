@@ -3,9 +3,9 @@
 This is the text the app will show when you tap a phase. Each line has an
 evidence label so nobody mistakes a rough tendency for a rule:
 
-- **[Strong]** – consistent in research and very commonly reported
-- **[Moderate]** – shown in some studies, or commonly reported
-- **[Weak]** – small or mixed evidence; many women won't notice it
+- **[Strong]** ("Well researched" in the app) – many studies agree, and most women notice it
+- **[Moderate]** ("Some research") – a few studies found it, or lots of women report it
+- **[Weak]** ("Little research") – small or mixed studies; plenty of women won't notice it at all
 
 Every woman is different. After a few logged cycles, the app replaces these
 general lines with her own pattern where it has enough data.
@@ -23,7 +23,7 @@ the first half stretches or shrinks.
 | 1 | 🩸 Menstrual | 1–5 | Low battery. Comfort mode. |
 | 2 | 🌱 Follicular | 6–12 | Energy and mood climbing. The good stretch. |
 | 3 | ✨ Ovulation | 13–16 | Top energy, confidence and desire. |
-| 4 | 🌙 Luteal | 17–22 | Calmer, slowing down, starting to tire. |
+| 4 | 🌙 Luteal | 17–22 | Calmer and slower. Starting to tire. |
 | 5 | ⚠️ PMS | 23–28 | Shorter fuse, more sensitive. Tread gently. |
 
 ---
@@ -40,7 +40,7 @@ the first half stretches or shrinks.
 ### 2. Sex and desire
 - **Menstrual:** Usually lower, though some women feel more desire during or just after. [Moderate]
 - **Follicular:** Desire building. [Moderate]
-- **Ovulation:** Highest desire of the cycle for many women; more flirty, notices attraction more. [Strong]
+- **Ovulation:** Highest desire of the cycle for many women. More flirty, notices attraction more. [Strong]
 - **Luteal:** Desire drops off. More into cuddling than sex. [Moderate]
 - **PMS:** Often low; bloating and sore breasts don't help. Don't take a "no" personally. [Moderate]
 
@@ -52,9 +52,9 @@ the first half stretches or shrinks.
 - **PMS:** Strong cravings: sweet, salty, carbs. Hungry = angrier. Keep snacks nearby. [Strong]
 
 ### 4. Emotions and sensitivity
-- **Menstrual:** Relief that the run-up is over, but tired and low. Mood usually improves after day 2–3. [Moderate]
+- **Menstrual:** Relief that the run-up is over, but tired and low. Mood usually lifts after day 2–3. [Moderate]
 - **Follicular:** Most stable and positive mood. Shrugs things off easily. [Moderate]
-- **Ovulation:** Upbeat, confident, outgoing. [Moderate]
+- **Ovulation:** Upbeat and outgoing. [Moderate]
 - **Luteal:** Calmer, more inward. Small things start to land harder. [Moderate]
 - **PMS:** Most sensitive. Cries more easily, mood swings, feels things more intensely. [Strong]
 
@@ -70,37 +70,37 @@ the first half stretches or shrinks.
 - **Follicular:** Confidence returning. [Moderate]
 - **Ovulation:** Feels most attractive; dresses up more, more likely to post photos. [Moderate]
 - **Luteal:** Confidence steady to slipping. [Weak]
-- **PMS:** More self-critical; worries about weight, looks, work, the relationship. Reassurance goes a long way. [Moderate]
+- **PMS:** More self-critical: worries about weight, looks, work, the relationship. Reassurance goes a long way. [Moderate]
 
 ### 6b. Impulse: doing things she normally wouldn't
 Covers impulse buying, saying yes to spontaneous things and risk-taking.
 - **Menstrual:** Comfort-driven: treats, takeaway, "I deserve this" buys. [Weak]
-- **Follicular:** More up for new things and saying yes to plans, but still thinks it through. [Weak]
-- **Ovulation:** Most adventurous: more likely to say yes to spontaneous ideas, take risks, try something bold. [Weak]
+- **Follicular:** More up for trying new things and saying yes to plans, but still thinks it through. [Weak]
+- **Ovulation:** Most adventurous. More likely to say yes on a whim, take risks or try something new. [Weak]
 - **Luteal:** Back to cautious and routine. [Weak]
-- **PMS:** Most likely to impulse buy: sales, online baskets, "retail therapy". Less self-control around food and spending. [Moderate]
+- **PMS:** Most likely to impulse buy: retail therapy, "treat myself", snap decisions to feel better. Not the time to pitch something big you need a sober yes to. [Moderate]
 
 ### 7. Openness to plans and new ideas ("will she say yes?")
 There's no good evidence that a woman is easier to *persuade* at certain times.
 What does change is how much energy and patience she has for new things.
 - **Menstrual:** Low appetite for plans. Suggest easy, cosy things. [Moderate]
-- **Follicular:** Best time to suggest trips, new activities, big plans, changes. More curious, more open. [Moderate]
-- **Ovulation:** Very open, social and adventurous. Good time for dates and outings. [Moderate]
+- **Follicular:** Best time to suggest trips, new activities or big changes. More curious and open. [Moderate]
+- **Ovulation:** Up for going out and trying things. Great for dates. [Moderate]
 - **Luteal:** Prefers routine and staying in. [Weak]
-- **PMS:** Least open. New ideas can feel like pressure. Wait a week if it's not urgent. [Moderate]
+- **PMS:** Least open. New ideas can feel like pressure. Wait a week if it isn't urgent. [Moderate]
 
 ### 8. Thinking and decisions (logic)
-Research consistently finds **no meaningful change in reasoning, memory or
-intelligence** across the cycle. She is not "irrational" at any point.
+Research finds **no real change in reasoning, memory or intelligence**
+across the cycle. She is not "irrational" at any point.
 What changes is mood, and mood colours how things *feel*.
 - **Menstrual:** Thinking is clear, but tiredness and pain can make focus harder. [Moderate]
-- **Follicular:** Focused, motivated. Good time for planning and decisions together. [Weak]
-- **Ovulation:** Confident, may take a bit more risk. [Weak]
+- **Follicular:** Focused and motivated. Good time to plan and decide things together. [Weak]
+- **Ovulation:** Confident; may take a bit more risk. [Weak]
 - **Luteal:** Steady, detail-focused. [Weak]
-- **PMS:** Logic is the same, but emotions are louder. A small issue can feel bigger to her. Arguing with "facts" won't help; listening will. Some women report "brain fog". [Moderate]
+- **PMS:** Logic is the same, but emotions are louder. Arguing with "facts" won't help; listening will. Some women report brain fog. [Moderate]
 
 ### 9. Reactions (the "overreacting" question)
-- **Menstrual:** Reacts to discomfort; quick to snap if in pain. [Moderate]
+- **Menstrual:** Quick to snap if she's in pain. [Moderate]
 - **Follicular:** Reactions in proportion. [Moderate]
 - **Ovulation:** Reactions in proportion, maybe more playful. [Weak]
 - **Luteal:** Starting to take things more personally. [Weak]
@@ -111,21 +111,21 @@ What changes is mood, and mood colours how things *feel*.
 - **Follicular:** Sociable; wants to see friends and go out. [Moderate]
 - **Ovulation:** Most affectionate and flirty. Wants attention. [Moderate]
 - **Luteal:** Home-body mode. Quiet nights in. [Moderate]
-- **PMS:** Can swing between "hold me" and "leave me alone" in the same hour. Ask which one she needs. [Moderate]
+- **PMS:** Can swing between "hold me" and "leave me alone" in the same hour. Ask which she needs. [Moderate]
 
 ### 11. Conflict and communication
 - **Menstrual:** Avoid heavy talks on painful days. [Moderate]
 - **Follicular:** Best window to discuss problems calmly. [Moderate]
 - **Ovulation:** Good for talking things through; more forgiving. [Weak]
 - **Luteal:** OK, but keep it short. [Weak]
-- **PMS:** Worst window to start serious discussions. If she raises something, listen; don't defend or fix. Save your own complaints for later. [Strong]
+- **PMS:** Worst window to start serious talks. If she raises something: listen, don't defend or fix. Save your complaints for later. [Strong]
 
 ### 12. Spending and shopping
 - **Menstrual:** Comfort buys: food, cosy things, treats. [Weak]
 - **Follicular:** Normal spending. [Weak]
-- **Ovulation:** Some studies show more spending on clothes, beauty and looks. [Moderate]
+- **Ovulation:** More spending on clothes, beauty and looks in some studies. [Moderate]
 - **Luteal:** Normal to rising. [Weak]
-- **PMS:** More impulse buying and "retail therapy". Sales and online shopping hit harder. [Moderate]
+- **PMS:** More impulse buying. Sales and online shopping hit harder. [Moderate]
 
 ### 13. Stress and anxiety
 - **Menstrual:** Moderate; physical discomfort adds to it. [Moderate]
@@ -146,19 +146,19 @@ What changes is mood, and mood colours how things *feel*.
 - **Follicular:** Great time for hard workouts and trying new sports. [Moderate]
 - **Ovulation:** Strongest; good for active dates. [Weak]
 - **Luteal:** Moderate exercise. [Weak]
-- **PMS:** Lighter activity; exercise can help mood but don't nag her into it. [Moderate]
+- **PMS:** Lighter activity. Exercise can help mood, but don't nag. [Moderate]
 
 ### 16. Skin and looks
 - **Menstrual:** Skin can be dull or spotty. [Moderate]
 - **Follicular:** Skin clearing. [Moderate]
-- **Ovulation:** "Glow" – skin often at its best. [Moderate]
+- **Ovulation:** "Glow": skin often at its best. [Moderate]
 - **Luteal:** Oilier skin starting. [Moderate]
 - **PMS:** Breakouts common, especially chin and jaw. Don't comment. [Strong]
 
 ### 17. Jealousy and insecurity in the relationship
 - **Menstrual:** Low to moderate. [Weak]
 - **Follicular:** Secure. [Weak]
-- **Ovulation:** Some studies show more noticing of other people – and more jealousy of rivals. [Weak]
+- **Ovulation:** Notices other people more, and can be more jealous of rivals. [Weak]
 - **Luteal:** Secure to slightly clingy. [Weak]
 - **PMS:** More likely to read too much into a late reply or a "like". Text back. [Moderate]
 

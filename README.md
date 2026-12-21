@@ -2,7 +2,7 @@
 
 A private cycle tracker for brave gentlemen.
 
-WATCHOUT! helps you keep track of your partner's cycle: what day it is, which phase she's in, when her next period is likely, and what that usually means for mood, energy and everything in between. Each tip comes with a short "do / don't" playbook.
+WATCHOUT! helps you keep track of your partner's cycle: what day it is, which phase she's in, when her next period is likely, and what that usually means for her mood, energy, appetite and patience. Each phase comes with a short "do / don't" playbook.
 
 **Open the app:** https://popo54321.github.io/period-tracking-for-gentlemen/
 
@@ -14,10 +14,10 @@ WATCHOUT! helps you keep track of your partner's cycle: what day it is, which ph
 
 It then opens full screen with its own icon and works offline.
 
-## Private by design
+## Privacy
 
 - Everything is stored only in your phone's browser. No account, no server, no cloud.
-- Sending the link to friends is safe: each phone has its own separate data.
+- You can send the link to friends: each phone keeps its own data.
 - Optional 6-digit PIN lock, plus fingerprint or face unlock on phones that support it (it uses the phone's own screen lock). It's a privacy curtain, not encryption.
 - Use **Settings → Export backup** now and then. If you clear your browser data or change phones, the backup is the only way to get your history back.
 

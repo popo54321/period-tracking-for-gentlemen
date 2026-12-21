@@ -11,8 +11,8 @@
     fresh:    { name: 'Follicular', emoji: '🌱', short: 'Energy and mood climbing. The good stretch.',
                 outlook: 'Upbeat and open. Good days ahead.' },
     peak:     { name: 'Ovulation',        emoji: '✨', short: 'Top energy, confidence and desire.',
-                outlook: 'Confident, social, flirty.' },
-    settling: { name: 'Luteal',    emoji: '🌙', short: 'Calmer, slowing down, starting to tire.',
+                outlook: 'Confident and flirty. Wants to go out.' },
+    settling: { name: 'Luteal',    emoji: '🌙', short: 'Calmer and slower. Starting to tire.',
                 outlook: 'Calm, home-body mode. Patience starting to thin.' },
     watchout: { name: 'PMS',   emoji: '⚠️', short: 'Shorter fuse, more sensitive. Tread gently.',
                 outlook: 'Sensitive, shorter fuse. Snacks and patience.' },
@@ -43,7 +43,7 @@
     { id: 'emotions', group: 'HER MOOD', icon: '💧', name: 'Emotions', t: [
       ['Relief that the run-up is over, but tired and low. Mood usually lifts after day 2–3.', 'M'],
       ['Most stable and positive mood. Shrugs things off easily.', 'M'],
-      ['Upbeat, confident, outgoing.', 'M'],
+      ['Upbeat and outgoing.', 'M'],
       ['Calmer, more inward. Small things start to land harder.', 'M'],
       ['Most sensitive. Cries more easily, mood swings, feels things more intensely.', 'S'],
     ]},
@@ -64,14 +64,14 @@
     { id: 'impulse', group: 'SAYING YES', icon: '🎲', name: 'Impulse: things she normally wouldn\'t', t: [
       ['Comfort-driven: treats, takeaway, "I deserve this" buys.', 'W'],
       ['More up for trying new things and saying yes to plans, but still thinks it through.', 'W'],
-      ['Most adventurous: more likely to say yes to spontaneous ideas, take risks, try something new or bold.', 'W'],
+      ['Most adventurous. More likely to say yes on a whim, take risks or try something new.', 'W'],
       ['Back to cautious and routine.', 'W'],
-      ['Impulses are emotional: retail therapy, "treat myself", snap decisions to feel better. Most likely to impulse buy. Not the time to pitch something big you need a sober yes to.', 'M'],
+      ['Most likely to impulse buy: retail therapy, "treat myself", snap decisions to feel better. Not the time to pitch something big you need a sober yes to.', 'M'],
     ]},
     { id: 'openness', group: 'SAYING YES', icon: '🗺️', name: 'Openness to plans', t: [
       ['Low appetite for plans. Suggest easy, cosy things.', 'M'],
-      ['Best time to suggest trips, new activities, big plans, changes. More curious, more open.', 'M'],
-      ['Very open, social and adventurous. Great for dates and outings.', 'M'],
+      ['Best time to suggest trips, new activities or big changes. More curious and open.', 'M'],
+      ['Up for going out and trying things. Great for dates.', 'M'],
       ['Prefers routine and staying in.', 'W'],
       ['Least open. New ideas can feel like pressure. Wait a week if it isn\'t urgent.', 'M'],
     ]},
@@ -218,12 +218,12 @@
   const OUTLOOK = {
     period: 'Low battery. Comfort mode: warm food, heat pad, zero drama.',
     fresh: 'The good stretch. Upbeat and easygoing. Pitch that trip.',
-    peak: 'Top energy and confidence. Date night, compliments, go out.',
+    peak: 'Top energy and confidence. Book the date night.',
     settling: 'Slowing down. Cosy nights in beat big plans.',
-    watchout: 'Short fuse, big feelings. Snacks, patience, listen.',
+    watchout: 'Short fuse, big feelings. Bring snacks and listen.',
   };
 
-  const EVIDENCE = { S: 'Strong evidence', M: 'Some evidence', W: 'Thin evidence' };
+  const EVIDENCE = { S: 'Well researched', M: 'Some research', W: 'Little research' };
 
   const Content = { CRAVINGS, CRAVING_TYPICAL, GROUPS, OUTLOOK, PHASE_INFO, CATEGORIES, PLAYBOOK, MOODS, SYMPTOMS, FLOWS, EVIDENCE };
   if (typeof module !== 'undefined' && module.exports) module.exports = Content;

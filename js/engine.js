@@ -336,7 +336,7 @@
     }
     const long = cycles.filter((c) => c.kind === 'long');
     for (const c of long.slice().reverse()) {
-      w.push({ id: `long:${c.start}`, level: 'info', title: 'Long gap', text: `${c.length} days between periods starting ${c.start}. A period may not have been logged, or her cycle was irregular. Left out of the averages for now.`, date: c.start });
+      w.push({ id: `long:${c.start}`, level: 'info', title: 'Long gap', text: `${c.length} days between periods starting ${c.start}. Either a period wasn't logged or her cycle really was that long. Left out of the averages for now.`, date: c.start });
     }
     if (n >= 3 && sd != null && sd > 6) {
       w.push({ level: 'warn', title: 'Irregular cycles', text: `Her cycle length varies by about ${Math.round(sd)} days, so predictions are rough. If cycles keep changing a lot, it's worth mentioning to a doctor.` });
@@ -358,7 +358,7 @@
       const lateBy = current.late;
       if (lateBy > (predictions[0].halfRange || 2)) {
         w.push({ level: lateBy > 10 ? 'warn' : 'info', title: `Period late by ${lateBy} days`, text: lateBy > 10
-          ? 'This is later than her usual range. Stress, illness and travel can all delay a period; if it continues, a pregnancy test or a doctor\'s visit may be sensible.'
+          ? 'This is later than her usual range. Stress, illness and travel can all delay a period. If it goes on, consider a pregnancy test or a doctor\'s visit.'
           : 'A little later than expected. A few days late is common. Log it when it starts.' });
       }
     }

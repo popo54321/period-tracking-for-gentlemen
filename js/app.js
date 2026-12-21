@@ -42,7 +42,7 @@
   const moodById = (id) => C.MOODS.find((m) => m.id === id);
   const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const dots = (n) => `<span class="dots" aria-hidden="true">${[1, 2, 3].map((i) => `<i class="${i <= n ? '' : 'off'}"></i>`).join('')}</span>`;
-  const evChip = (code) => { const n = { S: 3, M: 2, W: 1 }[code]; return `<span class="ev" aria-label="Research: ${C.EVIDENCE[code]}">${dots(n)} ${C.EVIDENCE[code]}</span>`; };
+  const evChip = (code) => `<span class="ev ev-${code}">${C.EVIDENCE[code]}</span>`;
   const pctText = (p) => p.pct === '?' ? '' : p.pct === '<1' ? ' · <1%' : ` · ~${p.pct}%`;
   const isBleed = (f) => ['unknown', 'light', 'medium', 'heavy', 'end'].includes(f);
   const isPeriodDay = (f) => isBleed(f) && f !== 'end';
@@ -408,7 +408,7 @@
       coming = `<div class="due-prompt"><p class="headline"><span class="emoji">🩸</span> ${cur.late > 0 ? `About ${plural(cur.late, 'day')} late. Did it start?` : 'Her period is due. Did it start?'}</p>
         <div class="btns"><button class="btn btn-period btn-sm" type="button" data-act="due-yes">Yes, today</button><button class="btn btn-secondary btn-sm" type="button" data-act="due-no">Not yet</button>
         ${cur.late > 3 ? '<button class="btn btn-secondary btn-sm" type="button" data-act="add-first" style="flex-basis:100%">It started earlier…</button>' : ''}</div>
-        ${cur.late > 10 ? '<p class="foot">This is later than her usual range. Stress, illness and travel can all delay a period; if it continues, a pregnancy test or a doctor\'s visit may be sensible.</p>'
+        ${cur.late > 10 ? '<p class="foot">This is later than her usual range. Stress, illness and travel can all delay a period. If it goes on, consider a pregnancy test or a doctor\'s visit.</p>'
           : cur.late > 3 ? '<p class="foot">Cycles drift: stress, travel and illness all do it.</p>' : ''}</div>`;
     } else {
       const npc = nextPhaseChange();
@@ -507,7 +507,7 @@
     const count = +(localStorage.getItem(LS.hint) || 0);
     if (standalone || count >= 3 || ui.hintShown === 'dismissed') return '';
     if (!ui.hintShown) { ui.hintShown = true; localStorage.setItem(LS.hint, count + 1); }
-    return `<div class="card install-hint"><span class="emoji" aria-hidden="true">📲</span><span class="txt">Add WATCHOUT! to your Home Screen for the full app feel.</span>
+    return `<div class="card install-hint"><span class="emoji" aria-hidden="true">📲</span><span class="txt">Add WATCHOUT! to your Home Screen so it opens like a normal app.</span>
       <button class="btn-text" type="button" data-act="install-how">How?</button>
       <button class="icon-btn" type="button" data-act="install-dismiss" aria-label="Dismiss">${IC.close}</button></div>`;
   }
@@ -566,7 +566,7 @@
       </div>
       ${(() => { const r = snackRadar(p); return `<div class="card" style="background:var(--surface-2);box-shadow:none;border:0"><p class="eyebrow">Snack radar</p><div class="snacks">${radarList(r)}</div><p class="foot" style="margin:6px 0 0">${r.hers ? 'From her own logs for this phase.' : esc(r.tip)}</p></div>`; })()}
       ${groups}
-      <button class="btn-text center" type="button" data-act="dots-help">What do the dots mean?</button>
+      <button class="btn-text center" type="button" data-act="dots-help">What do the research labels mean?</button>
       <p class="disclaimer">Not medical advice. Not contraception.</p>`;
   }
 
@@ -624,7 +624,7 @@
     if (prior && prior.ended && prior.end < date && flow !== 'end') return '<p class="helper">↳ Came back after it "ended"? No problem: I\'ll count it as the same period.</p>';
     if (flow === 'end') return isStart && !prior
       ? '<p class="helper">↳ Last day marked. Log the first day too if you know it, so I learn how long her periods last.</p>'
-      : '<p class="helper">↳ Marked as her last period day. If it comes back in the next few days, just log it: I\'ll treat it as a false alarm, same period.</p>';
+      : '<p class="helper">↳ Marked as her last period day. If it comes back in the next few days, just log it and I\'ll count it as the same period.</p>';
     if (isStart) return `<p class="helper">↳ Marked as a period start. I'll assume ~${P} days unless you mark the last day.</p>`;
     return '';
   }
@@ -927,14 +927,13 @@
     if (A.pregnancy) return head + pregnancyInsights();
     const [p1, ...rest] = A.predictions;
     const conf = A.confidence;
-    const confDots = { low: 1, medium: 2, high: 3 }[conf.level] || 0;
     const inD = diffDays(p1.start, t);
     const hero = `<div class="card" style="padding:20px">
       <p class="eyebrow">Next period</p>
       <p class="hero-date">${esc(fmtShort(p1.start))}</p>
       <p class="sub" style="margin:4px 0 0">${inD <= 1 ? 'tomorrow' : `in ${inD} days`} · likely ${esc(fmtDM(p1.earliest))}–${esc(fmtDM(p1.latest))}</p>
       <hr class="hairline">
-      <div class="conf">${dots(confDots)} ${esc(conf.label)} confidence</div>
+      <div class="conf">${esc(conf.label)} confidence</div>
       <p class="foot" style="margin:4px 0 0;color:var(--text-2)">${esc(conf.reason)}</p>
       <div style="text-align:right;margin:4px -12px -8px 0"><button class="btn-text" type="button" data-act="how">How it works ›</button></div>
     </div>`;
@@ -954,7 +953,7 @@
       <p class="eyebrow">Pregnancy chance (rough)</p>
       <div class="list-row"><span>Today</span><span class="level-badge">${esc(cur.pregnancy.label)}${pctText(cur.pregnancy)}</span></div>
       <div class="list-row"><span>${fertileStart <= t ? 'Fertile window now (est.)' : 'Next fertile window (est.)'}</span><span class="r">${esc(fmtDM(fertileStart))}–${esc(fmtDM(fertileEnd))}</span></div>
-      <p class="foot" style="margin:8px 0 0">Based on research into the chance of pregnancy from unprotected sex on each day around ovulation, widened because her ovulation date is only estimated. A rough estimate. Never use it as contraception.</p>
+      <p class="foot" style="margin:8px 0 0">Based on research into the chance of pregnancy from unprotected sex on each day around ovulation, widened because her ovulation date is only a guess. Never use it as contraception.</p>
     </div>`;
 
     const { stats, pattern, tune, hist } = insightsTail();
@@ -1092,7 +1091,7 @@
       <p class="eyebrow section-title">About</p>
       <div class="group">
         <button class="row" type="button" data-act="how"><span class="lbl">How predictions work</span><span class="chev">›</span></button>
-        <button class="row" type="button" data-act="dots-help"><span class="lbl">What the dots mean</span><span class="chev">›</span></button>
+        <button class="row" type="button" data-act="dots-help"><span class="lbl">What the research labels mean</span><span class="chev">›</span></button>
         <button class="row" type="button" data-act="install-how"><span class="lbl">Add to Home Screen</span><span class="chev">›</span></button>
         <div class="row"><span class="lbl">Version</span><span class="val">1.0.0</span></div>
       </div>
@@ -1159,13 +1158,14 @@
   // ======================================================================
   function infoSheet(title, html) { openSheet({ title, body: () => `<div class="prose">${html}</div>` }); }
   const HOW_HTML = `<p>I average the gaps between her period starts, with recent cycles counting more, and add a range based on how much they vary. With little data I lean on a typical 28-day cycle.</p>
-    <p>Phases are worked back from the next period: ovulation is about 14 days before it. As you log her mood, the phases shift to match when she's actually at her best and when the grumpy days start. After about 6 cycles of mood logs, the timing is fully hers.</p>
+    <p>Phases are worked back from the next period: ovulation is about 14 days before it. As you log her mood, the phases shift to match when she's at her best and when the grumpy days start. After about 6 cycles of mood logs, the timing is fully hers.</p>
     <p>Gaps that look like a missed entry, or that are far too short or long, are left out of the averages and flagged.</p>
-    <p>The more starts you log, the tighter it gets. It's a forecast, not a promise, and never use it as contraception.</p>`;
-  const DOTS_HTML = `<p>${dots(3)} <b>Strong</b>: consistent in research and very commonly reported.</p>
-    <p>${dots(2)} <b>Moderate</b>: shown in some studies, or commonly reported.</p>
-    <p>${dots(1)} <b>Weak</b>: small or mixed evidence. Many women won't notice it.</p>
-    <p>Every woman is different. After 3 cycles of mood logs, "Her pattern" shows what you've actually logged.</p>`;
+    <p>The more starts you log, the tighter it gets. It's still a guess, so never use it as contraception.</p>`;
+  const DOTS_HTML = `<p>Each line in the guide has a label saying how much research backs it up.</p>
+    <p><span class="ev ev-S">Well researched</span> Many studies agree, and most women notice it.</p>
+    <p><span class="ev ev-M">Some research</span> A few studies found it, or lots of women report it.</p>
+    <p><span class="ev ev-W">Little research</span> Small or mixed studies. Plenty of women won't notice it at all.</p>
+    <p>Every woman is different. Once you've logged moods for 3 cycles, "Her pattern" on the Insights tab shows what you logged.</p>`;
   const INSTALL_HTML = `<h3>iPhone (Safari)</h3><ol><li>Tap the Share button (square with an arrow).</li><li>Scroll and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>.</li></ol>
     <h3>Android (Chrome)</h3><ol><li>Tap the <b>⋮</b> menu.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li></ol>
     <p>It then opens full screen with its own icon and works offline. Your data stays in that browser on this phone.</p>`;
@@ -1458,7 +1458,7 @@
     'lock-now': () => showLock(() => render()),
     'install-how': () => infoSheet('Add to Home Screen', INSTALL_HTML),
     'install-dismiss': () => { ui.hintShown = 'dismissed'; localStorage.setItem(LS.hint, '3'); render('keep'); },
-    'dots-help': () => infoSheet('What the dots mean', DOTS_HTML),
+    'dots-help': () => infoSheet('Research labels', DOTS_HTML),
     'how': () => infoSheet('How predictions work', HOW_HTML),
     'cal-prev': () => changeMonth(-1),
     'cal-next': () => changeMonth(1),
