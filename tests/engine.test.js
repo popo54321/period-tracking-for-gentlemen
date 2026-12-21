@@ -1,0 +1,165 @@
+// Run with: node tests/engine.test.js
+const assert = require('assert');
+const E = require('../js/engine.js');
+
+let passed = 0;
+function test(name, fn) {
+  try { fn(); passed++; console.log('ok  ', name); }
+  catch (e) { console.error('FAIL', name, '\n     ', e.message); process.exitCode = 1; }
+}
+
+function logsFromStarts(starts, days = 1) {
+  const logs = {};
+  for (const s of starts) {
+    for (let i = 0; i < days; i++) logs[E.fromDay(E.toDay(s) + i)] = { flow: 'medium' };
+  }
+  return logs;
+}
+
+test('date round trip', () => {
+  assert.strictEqual(E.fromDay(E.toDay('2026-03-29')), '2026-03-29');
+  assert.strictEqual(E.toDay('2026-01-02') - E.toDay('2025-12-31'), 2);
+});
+
+test('no data', () => {
+  const a = E.analyse({ logs: {} }, '2026-12-21');
+  assert.strictEqual(a.hasData, false);
+  assert.strictEqual(a.current, null);
+  assert.strictEqual(a.confidence.level, 'none');
+});
+
+test('one period: uses default 28', () => {
+  const a = E.analyse({ logs: logsFromStarts(['2026-12-10']) }, '2026-12-21');
+  assert.strictEqual(a.current.day, 12);
+  assert.strictEqual(a.predictions[0].start, '2027-01-07');
+  assert.strictEqual(a.confidence.level, 'low');
+});
+
+test('flow days merge into one period, spotting ignored', () => {
+  const logs = { '2026-11-01': { flow: 'heavy' }, '2026-11-02': { flow: 'medium' }, '2026-11-04': { flow: 'light' }, '2026-11-20': { flow: 'spotting' } };
+  const p = E.derivePeriods(logs);
+  assert.strictEqual(p.length, 1);
+  assert.strictEqual(p[0].days, 4);
+});
+
+test('regular 30-day cycles → high confidence, ~30 day prediction', () => {
+  const starts = [];
+  let d = E.toDay('2026-01-01');
+  for (let i = 0; i < 9; i++) { starts.push(E.fromDay(d)); d += 30 + (i % 2 ? 1 : -1); }
+  const a = E.analyse({ logs: logsFromStarts(starts, 5) }, E.fromDay(E.toDay(starts[8]) + 3));
+  assert.ok(a.stats.cycleLength > 29 && a.stats.cycleLength < 30.5, 'len ' + a.stats.cycleLength);
+  assert.strictEqual(a.confidence.level, 'high');
+  assert.strictEqual(a.stats.periodLength, 5);
+});
+
+test('missed entry detected and excluded', () => {
+  const starts = ['2026-01-01', '2026-01-29', '2026-02-26', '2026-03-26', '2026-05-21', '2026-06-18'];
+  const a = E.analyse({ logs: logsFromStarts(starts) }, '2026-06-25');
+  assert.ok(a.cycles.some((c) => c.kind === 'missed'));
+  assert.ok(a.warnings.some((w) => w.title.includes('missed')));
+  assert.ok(Math.abs(a.stats.cycleLength - 28) < 0.5);
+});
+
+test('late period → warning and prediction rolls forward', () => {
+  const starts = ['2026-08-01', '2026-08-29', '2026-09-26', '2026-10-24'];
+  const a = E.analyse({ logs: logsFromStarts(starts) }, '2026-11-30');
+  assert.ok(a.current.late > 5);
+  assert.strictEqual(a.current.phase, 'watchout');
+  assert.ok(a.predictions[0].start > '2026-11-30');
+  assert.ok(a.warnings.some((w) => w.title.startsWith('Period late')));
+});
+
+test('phase layout covers every day exactly once', () => {
+  for (let L = 21; L <= 40; L++) {
+    for (const P of [3, 5, 7]) {
+      const lay = E.phaseLayout(L, P);
+      for (let d = 1; d <= L; d++) {
+        const hits = E.PHASES.filter((p) => d >= lay[p][0] && d <= lay[p][1]);
+        assert.strictEqual(hits.length, 1, `L=${L} P=${P} day ${d}: ${hits}`);
+      }
+    }
+  }
+});
+
+test('28-day layout matches guide', () => {
+  const lay = E.phaseLayout(28, 5);
+  assert.deepStrictEqual(lay.period, [1, 5]);
+  assert.strictEqual(lay.ovulation, 14);
+  assert.deepStrictEqual(lay.watchout, [23, 28]);
+});
+
+test('pattern learning finds rough days', () => {
+  const starts = ['2026-06-01', '2026-06-29', '2026-07-27', '2026-08-24', '2026-09-21'];
+  const logs = logsFromStarts(starts, 4);
+  for (let i = 1; i < starts.length; i++) {
+    const n = E.toDay(starts[i]);
+    for (const b of [2, 3, 4, 5]) logs[E.fromDay(n - b)] = { mood: 'irritable', source: 'guess' };
+    logs[E.fromDay(n - 18)] = { mood: 'happy', source: 'her' };
+    logs[E.fromDay(n - 14)] = { mood: 'affectionate' };
+  }
+  const a = E.analyse({ logs }, '2026-09-25');
+  assert.ok(a.pattern.ready);
+  assert.strictEqual(a.pattern.phases.watchout.topMoods[0].mood, 'irritable');
+  assert.deepStrictEqual(a.pattern.rough, { from: 5, to: 2 });
+});
+
+test('dayInfo for past, current and future', () => {
+  const starts = ['2026-10-01', '2026-10-29', '2026-11-26'];
+  const a = E.analyse({ logs: logsFromStarts(starts, 5) }, '2026-12-05');
+  assert.strictEqual(E.dayInfo('2026-10-02', a).period, true);
+  assert.strictEqual(E.dayInfo('2026-10-14', a).phase, 'peak');
+  const f = E.dayInfo(a.predictions[1].start, a);
+  assert.strictEqual(f.predictedPeriod, true);
+  assert.strictEqual(E.dayInfo('2026-09-01', a).phase, null);
+});
+
+
+test('phases personalise towards her mood logs', () => {
+  const starts = [];
+  let d = E.toDay('2026-01-05');
+  for (let i = 0; i < 9; i++) { starts.push(E.fromDay(d)); d += 30; }
+  const logs = logsFromStarts(starts, 5);
+  for (let i = 1; i < starts.length; i++) {
+    const n = E.toDay(starts[i]);
+    for (let b = 1; b <= 9; b++) logs[E.fromDay(n - b)] = { mood: 'irritable' };   // grumpy 9 days out
+    for (let b = 17; b <= 20; b++) logs[E.fromDay(n - b)] = { mood: 'happy' };     // best days 17–20 out
+    logs[E.fromDay(n - 12)] = { mood: 'fine' };
+  }
+  const a = E.analyse({ logs }, E.fromDay(E.toDay(starts[8]) + 2));
+  assert.strictEqual(a.tune.weight, 1);
+  assert.strictEqual(a.tune.watchLen, 9);
+  assert.strictEqual(a.tune.ovBefore, 18);
+  assert.deepStrictEqual(a.layout.watchout, [22, 30]);
+  // still covers every day exactly once
+  for (let day = 1; day <= 30; day++) {
+    assert.strictEqual(E.PHASES.filter((p) => day >= a.layout[p][0] && day <= a.layout[p][1]).length, 1, 'day ' + day);
+  }
+});
+
+test('personalisation is gradual with little data', () => {
+  const t = E.personalise({ cyclesWithLogs: 3, rough: { from: 10, to: 1 }, bright: null });
+  assert.strictEqual(t.weight, 0.5);
+  assert.strictEqual(t.watchLen, 8);
+  assert.strictEqual(E.personalise({ cyclesWithLogs: 1, rough: { from: 10, to: 1 } }).watchLen, 6);
+});
+
+test('layout stays valid for extreme tuning', () => {
+  for (let L = 21; L <= 40; L++) for (const ovBefore of [10, 14, 18]) for (const watchLen of [3, 6, 10]) {
+    const lay = E.phaseLayout(L, 5, { ovBefore, watchLen });
+    for (let day = 1; day <= L; day++) {
+      const hits = E.PHASES.filter((p) => day >= lay[p][0] && day <= lay[p][1]);
+      assert.strictEqual(hits.length, 1, `L=${L} ov=${ovBefore} w=${watchLen} day ${day}`);
+    }
+  }
+});
+
+test('pregnancy chance peaks around ovulation', () => {
+  const lay = E.phaseLayout(28, 5);
+  const at = (d) => E.pregnancyChance(d, lay, 1.5);
+  assert.strictEqual(at(2).level, 'verylow');
+  assert.ok(['high', 'medium'].includes(at(13).level));
+  assert.ok(at(13).p > at(8).p && at(13).p > at(20).p);
+  assert.strictEqual(at(26).level, 'verylow');
+});
+
+console.log(`\n${passed} passed`);
