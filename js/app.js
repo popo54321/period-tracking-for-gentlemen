@@ -437,7 +437,7 @@
     const preg = cur.pregnancy;
     const pregRow = `<hr class="hairline"><div class="preg-row"><span>Pregnancy chance today</span>
       <span class="level-badge">${esc(preg.label)}${pctText(preg)}</span></div>
-      <p class="foot" style="margin:4px 0 0">${preg.note ? esc(preg.note) + ' ' : ''}Rough estimate. Not contraception.</p>`;
+      <p class="foot" style="margin:4px 0 0">${preg.note ? esc(preg.note) + ' ' : ''}Rough estimate, not a contraception guide.</p>`;
 
     const cta = todayCTA();
 
@@ -567,7 +567,7 @@
       ${(() => { const r = snackRadar(p); return `<div class="card" style="background:var(--surface-2);box-shadow:none;border:0"><p class="eyebrow">Snack radar</p><div class="snacks">${radarList(r)}</div><p class="foot" style="margin:6px 0 0">${r.hers ? 'From her own logs for this phase.' : esc(r.tip)}</p></div>`; })()}
       ${groups}
       <button class="btn-text center" type="button" data-act="dots-help">What do the research labels mean?</button>
-      <p class="disclaimer">Not medical advice. Not contraception.</p>`;
+      <p class="disclaimer">Not medical advice, not a contraception guide.</p>`;
   }
 
   function guideHere() { return A.current ? (A.current.late ? 'watchout' : A.current.phase) : null; }
@@ -959,7 +959,7 @@
     const { stats, pattern, tune, hist } = insightsTail();
     return `${head}${hero}${rest.length ? `<p class="eyebrow section-title" style="margin-top:16px">Then</p>${then}` : ''}${warnHTML}${fert}${stats}
       <p class="eyebrow section-title">Her pattern</p>${pattern}${tune}${hist}
-      <p class="disclaimer">Not medical advice. Not contraception.</p>`;
+      <p class="disclaimer">Not medical advice, not a contraception guide.</p>`;
   }
 
   function warningsHTML() {
@@ -1095,7 +1095,7 @@
         <button class="row" type="button" data-act="install-how"><span class="lbl">Add to Home Screen</span><span class="chev">›</span></button>
         <div class="row"><span class="lbl">Version</span><span class="val">1.0.0</span></div>
       </div>
-      <p class="footnote">Not medical advice. Not contraception. Every woman is different: she's the expert.</p>
+      <p class="footnote">Not medical advice, not a contraception guide. Every woman is different: she's the expert.</p>
 
       <div class="group danger-group" style="margin-top:24px"><button class="row" type="button" data-act="erase">Erase all data</button></div>`;
   }

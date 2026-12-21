@@ -37,7 +37,7 @@ It then opens full screen with its own icon and works offline.
 - **Phases:** worked back from the next period, with ovulation about 14 days before it. As you log her mood, the phase timing shifts towards her real pattern. Her logs take over completely after about 6 cycles.
 - **Pregnancy chance:** based on published data on the chance of conception from unprotected sex on each day around ovulation, widened to allow for an uncertain ovulation date.
 
-**Not medical advice. Not contraception.**
+**Not medical advice, not a contraception guide.**
 
 ## For developers
 
