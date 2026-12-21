@@ -6,15 +6,15 @@
   'use strict';
 
   const PHASE_INFO = {
-    period:   { name: 'Period',      emoji: '🩸', short: 'Low battery. Comfort mode.',
+    period:   { name: 'Menstrual',      emoji: '🩸', short: 'Low battery. Comfort mode.',
                 outlook: 'Tired and tender. Comfort beats plans.' },
-    fresh:    { name: 'Fresh start', emoji: '🌱', short: 'Energy and mood climbing. The good stretch.',
+    fresh:    { name: 'Follicular', emoji: '🌱', short: 'Energy and mood climbing. The good stretch.',
                 outlook: 'Upbeat and open. Good days ahead.' },
-    peak:     { name: 'Peak',        emoji: '✨', short: 'Top energy, confidence and desire.',
+    peak:     { name: 'Ovulation',        emoji: '✨', short: 'Top energy, confidence and desire.',
                 outlook: 'Confident, social, flirty.' },
-    settling: { name: 'Settling',    emoji: '🌙', short: 'Calmer, slowing down, starting to tire.',
+    settling: { name: 'Luteal',    emoji: '🌙', short: 'Calmer, slowing down, starting to tire.',
                 outlook: 'Calm, home-body mode. Patience starting to thin.' },
-    watchout: { name: 'WATCHOUT!',   emoji: '⚠️', short: 'Shorter fuse, more sensitive. Tread gently.',
+    watchout: { name: 'PMS',   emoji: '⚠️', short: 'Shorter fuse, more sensitive. Tread gently.',
                 outlook: 'Sensitive, shorter fuse. Snacks and patience.' },
   };
 

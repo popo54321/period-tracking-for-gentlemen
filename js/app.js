@@ -1007,7 +1007,7 @@
     const tunePct = Math.round(tu.weight * 100);
     const tuneText = tunePct === 0
       ? 'Using the standard timing. Log her mood for 2+ cycles and the phases start shifting to fit her.'
-      : `Phases are ${tunePct}% based on her logs. WATCHOUT! starts about ${tu.watchLen} days before her period${tu.learnedPeak ? `, and her Peak sits about ${tu.ovBefore} days before it` : ''}.`;
+      : `Phases are ${tunePct}% based on her logs. PMS starts about ${tu.watchLen} days before her period${tu.learnedPeak ? `, and ovulation sits about ${tu.ovBefore} days before it` : ''}.`;
     const tune = `<div class="card"><p class="eyebrow">Phase timing</p><p style="margin:0">${esc(tuneText)}</p>
       <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${tunePct}" aria-label="Phase timing personalised"><i style="width:${tunePct}%"></i></div></div>`;
 

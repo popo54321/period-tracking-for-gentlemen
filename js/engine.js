@@ -145,7 +145,7 @@
     P = Math.max(2, Math.min(Math.round(P), 9));
     let ov = L - Math.round(tune.ovBefore || LUTEAL); // estimated ovulation day
     ov = Math.max(ov, P + 3);               // keep room after the period
-    ov = Math.min(ov, L - 6);               // keep room for Settling + WATCHOUT!
+    ov = Math.min(ov, L - 6);               // keep room for Luteal + PMS
     const watchLen = Math.min(Math.round(tune.watchLen || 6), Math.max(3, L - ov - 3));
     const r = {};
     r.period = [1, P];
