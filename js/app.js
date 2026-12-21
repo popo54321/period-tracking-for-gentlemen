@@ -253,7 +253,7 @@
     const large = a1 - a0 > 180 ? 1 : 0;
     return `M${x0.toFixed(2)},${y0.toFixed(2)} A${r},${r} 0 ${large} 1 ${x1.toFixed(2)},${y1.toFixed(2)}`;
   }
-  function ringPx() { return Math.max(208, Math.min(innerWidth * 0.68, innerHeight * 0.36, 300)); }
+  function ringPx() { const v = viewSize(); return Math.max(208, Math.min(v.w * 0.68, v.h * 0.36, 300)); }
 
   function ringSVG(animate) {
     if (!A.current) {
@@ -1391,6 +1391,43 @@
   // Re-render when the date changes (app left open overnight)
   let lastDay = today();
   setInterval(() => { if (today() !== lastDay && !ui.locked) { lastDay = today(); if (!sheetStack.length) render('keep'); } }, 60000);
+
+  // ======================================================================
+  //  FIT TO SCREEN
+  //  Some phone browsers (e.g. Edge / Samsung Internet with "desktop site"
+  //  on) ignore the viewport tag and lay pages out ~980 px wide, so the
+  //  app looks tiny. Detect that and zoom the app back to phone size.
+  // ======================================================================
+  let fitted = null;
+  function viewSize() { return fitted || { w: innerWidth, h: innerHeight }; }
+  function fitToScreen() {
+    const root = document.documentElement;
+    root.style.zoom = '';
+    root.style.removeProperty('--app-h');
+    root.style.removeProperty('--ring');
+    fitted = null;
+    const touch = navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
+    const landscape = innerWidth > innerHeight;
+    const sw = landscape === (screen.width > screen.height) ? screen.width : screen.height;
+    const ratio = innerWidth / sw;
+    if (touch && sw && sw < 600 && ratio > 1.3) {
+      const h = innerHeight / ratio;
+      fitted = { w: sw, h };
+      root.style.zoom = String(ratio);
+      root.style.setProperty('--app-h', h + 'px');
+      root.style.setProperty('--ring', Math.round(Math.max(208, Math.min(sw * 0.68, h * 0.36, 300))) + 'px');
+    }
+  }
+  fitToScreen();
+  let fitTimer = null;
+  addEventListener('resize', () => {
+    clearTimeout(fitTimer);
+    fitTimer = setTimeout(() => {
+      const before = fitted ? fitted.w : 0;
+      fitToScreen();
+      if ((fitted ? fitted.w : 0) !== before && !ui.locked && data.onboarded) render('keep');
+    }, 150);
+  });
 
   // ======================================================================
   //  BOOT
