@@ -8,6 +8,7 @@
     settings: { cycleLength: 28, periodLength: 5, theme: 'system' },
     pin: null, // { salt, hash }
     bio: null, // fingerprint/face unlock: { id, pub, alg }
+    ack: [],   // warnings he's dismissed, e.g. 'missed:2026-10-03'
     logs: {},  // 'YYYY-MM-DD': { flow, mood, symptoms: [], source: 'guess'|'her' }
   });
 
@@ -29,6 +30,7 @@
     // Starting guesses are fixed at the standard average; her logs take over from there.
     out.settings.cycleLength = 28;
     out.settings.periodLength = 5;
+    out.ack = Array.isArray(d && d.ack) ? d.ack.filter((x) => typeof x === 'string') : [];
     out.logs = {};
     const logs = (d && d.logs) || {};
     for (const k of Object.keys(logs)) {

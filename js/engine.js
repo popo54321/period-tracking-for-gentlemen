@@ -265,7 +265,8 @@
     if (n === 0) return { level: 'low', label: 'Low', reason: 'Only one period logged. Using a typical 28-day cycle until there are more.' };
     if (n < 3) return { level: 'low', label: 'Low', reason: `Only ${n} full cycle${n > 1 ? 's' : ''} logged. Predictions get sharper from 3 cycles.` };
     const s = sd == null ? 0 : sd;
-    const v = `cycle length varies by about ${Math.max(1, Math.round(s))} day${Math.round(s) === 1 ? '' : 's'}`;
+    const vd = Math.max(1, Math.round(s));
+    const v = `cycle length varies by about ${vd} day${vd === 1 ? '' : 's'}`;
     if (s > 6) return { level: 'low', label: 'Low', reason: `${n} cycles logged, but her ${v}. Dates are a rough guide.` };
     if (n >= 6 && s <= 2.5) return { level: 'high', label: 'High', reason: `${n} cycles logged and her ${v}.` };
     return { level: 'medium', label: 'Medium', reason: `${n} cycles logged; her ${v}.` };
@@ -275,9 +276,9 @@
     const w = [];
     const { cycles, usable, cycleLength, sd, current, predictions, periods, n } = ctx;
     const missed = cycles.filter((c) => c.kind === 'missed');
-    if (missed.length) {
-      const c = missed[missed.length - 1];
-      w.push({ level: 'info', title: 'Possible missed entry', text: `The ${c.length}-day gap starting ${c.start} looks like two cycles. A period may not have been logged. It's left out of the averages.`, date: c.start });
+    // One warning per suspicious gap (newest first), so each can be acknowledged separately
+    for (const c of missed.slice().reverse()) {
+      w.push({ id: `missed:${c.start}`, level: 'info', title: 'Possible missed entry', text: `The ${c.length}-day gap starting ${c.start} looks like two cycles. A period may not have been logged. It's left out of the averages.`, date: c.start });
     }
     const short = cycles.filter((c) => c.kind === 'short');
     if (short.length) {

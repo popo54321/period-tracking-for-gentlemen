@@ -908,11 +908,12 @@
     const then = `<div class="card" style="padding:4px 16px">${rest.map((p) => `<div class="list-row"><span><span class="emoji">🩸</span> ${esc(fmtShort(p.start))}</span><span class="r">±${plural(p.halfRange, 'day')}</span></div>`).join('')}</div>`;
 
     // warnings
-    const ws = A.warnings;
+    const ws = A.warnings.filter((w) => !(w.id && data.ack.includes(w.id)));
     const showAll = ui.showAllWarnings;
     const warnHTML = (showAll ? ws : ws.slice(0, 2)).map((w) => `<div class="card warn-card ${w.level === 'info' ? 'info' : ''}">
         <h3><span class="emoji" aria-hidden="true">${w.level === 'warn' ? '⚠️' : 'ℹ️'}</span>${esc(w.title)}</h3><p>${esc(friendlyDates(w.text))}</p>
         ${w.date ? `<button class="btn btn-secondary btn-sm" type="button" data-act="goto-month" data-date="${w.date}">Check calendar</button>` : ''}
+        ${w.id && w.id.startsWith('missed:') ? `<button class="btn btn-secondary btn-sm" type="button" data-act="ack-warning" data-id="${esc(w.id)}" style="margin-top:8px">Missed one, can't remember</button>` : ''}
       </div>`).join('') + (!showAll && ws.length > 2 ? `<button class="btn-text center" type="button" data-act="more-warnings">+${ws.length - 2} more</button>` : '');
 
     // fertility
@@ -968,7 +969,7 @@
     for (let i = A.cycles.length - 1; i >= 0; i--) {
       const c = A.cycles[i];
       const per = ps.find((p) => p.start === c.start);
-      rows.push({ label: `${fmtDM(c.start)} – ${fmtDM(addDays(c.end, -1))}`, r: `${c.length} days${per && per.loggedDays > 1 ? ` · ${per.days}d` : ''}${c.kind !== 'ok' ? ' ⚠️' : ''}`, date: c.start, odd: c.kind !== 'ok' });
+      rows.push({ label: `${fmtDM(c.start)} – ${fmtDM(addDays(c.end, -1))}`, r: c.kind === 'missed' && data.ack.includes(`missed:${c.start}`) ? `${c.length} days · missed entry` : `${c.length} days${per && per.loggedDays > 1 ? ` · ${per.days}d` : ''}${c.kind !== 'ok' ? ' ⚠️' : ''}`, date: c.start, odd: c.kind !== 'ok' && !data.ack.includes(`missed:${c.start}`) });
     }
     const showN = ui.showAllHistory ? rows.length : 5;
     const hist = `<p class="eyebrow section-title">Cycle history</p><div class="card" style="padding:0 16px">${rows.slice(0, showN).map((r) => `<button class="hist-row ${r.odd ? 'odd' : ''}" type="button" data-act="goto-month" data-date="${r.date}"><span>${esc(r.label)}</span><span class="r">${esc(r.r)} <span class="chev">›</span></span></button>`).join('')}</div>
@@ -1375,6 +1376,12 @@
     'cal-next': () => changeMonth(1),
     'cal-today': () => { const cur = ui.calMonth, t = monthOf(today()); ui.calMonth = t; render(t > cur ? 1 : -1); },
     'goto-month': (el) => { ui.calMonth = monthOf(el.dataset.date); switchTab('calendar'); },
+    'ack-warning': (el) => {
+      const id = el.dataset.id;
+      if (!data.ack.includes(id)) data.ack.push(id);
+      S.save(data); vib(15); render('keep');
+      toast('Got it. That gap stays out of the maths.', { undo: () => { data.ack = data.ack.filter((x) => x !== id); S.save(data); render('keep'); } });
+    },
     'more-warnings': () => { ui.showAllWarnings = true; render('keep'); },
     'all-history': () => { ui.showAllHistory = true; render('keep'); },
     'pin-toggle': () => data.pin ? openPinSetup(() => render('keep'), 'remove') : openPinSetup(() => render('keep'), 'set'),
