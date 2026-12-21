@@ -57,6 +57,7 @@
     calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/><circle cx="9" cy="14.5" r=".9" fill="currentColor"/><circle cx="15" cy="14.5" r=".9" fill="currentColor"/><circle cx="9" cy="17.5" r=".9" fill="currentColor"/><circle cx="15" cy="17.5" r=".9" fill="currentColor"/></svg>',
     insights: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20v-6M11 20v-9M17 20V8"/><path d="M19 2.5v3M17.5 4h3"/></svg>',
     settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+    guide: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10.3 5 7.8 4.5 4 4.5v14c3.8 0 6.3.5 8 2 1.7-1.5 4.2-2 8-2v-14c-3.8 0-6.3.5-8 2z"/><path d="M12 6.5v14"/></svg>',
     close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     left: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
     right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
@@ -196,7 +197,7 @@
   //  DIALOG (bottom-anchored confirm, optional hold-to-confirm)
   // ======================================================================
   let dialogEl = null, dialogScrim = null;
-  function confirmDialog({ title, message, confirm, danger = true, hold = false, extra = '', onConfirm }) {
+  function confirmDialog({ title, message, confirm, danger = true, hold = false, extra = '', onExtra = null, onConfirm }) {
     closeDialog(true);
     dialogScrim = document.createElement('div');
     dialogScrim.className = 'scrim dialog-scrim';
@@ -234,7 +235,7 @@
       ok.addEventListener('contextmenu', (e) => e.preventDefault());
     }
     const extraBtn = dialogEl.querySelector('[data-dlg-extra]');
-    if (extraBtn) extraBtn.onclick = () => { history.back(); setTimeout(() => doExport(), 50); };
+    if (extraBtn) extraBtn.onclick = () => { history.back(); setTimeout(() => (onExtra || doExport)(), 50); };
   }
   function closeDialog(immediate) {
     if (!dialogEl) return;
@@ -384,6 +385,8 @@
         <div class="today-cta"><button class="btn btn-primary" type="button" data-act="add-first"><span class="emoji">🩸</span> Add her last period</button></div>`;
     }
 
+    if (A.pregnancy) return head + hint + pregnancyToday();
+
     const cur = A.current, ph = cur.phase;
     const periodDay = onPeriodNow();
     const lowData = A.periods.length < 2;
@@ -395,7 +398,7 @@
     const pillPhase = due ? 'period' : ph;
     const pillText = due ? `<span class="emoji">🩸</span> Period due` : phaseLabel(ph);
     const pred = A.predictions[0];
-    const ariaRing = `Day ${cur.day} of about ${cur.length}. Phase: ${phaseName(ph)}. ${pred ? `Period expected around ${fmtLong(pred.start)}.` : ''} Tap for phase guide.`;
+    const ariaRing = `Day ${cur.day} of about ${cur.length}. Phase: ${phaseName(ph)}. ${pred ? `Period expected around ${fmtLong(pred.start)}.` : ''} Opens the phase guide.`;
     const animate = !ringAnimatedThisSession;
     ringAnimatedThisSession = true;
 
@@ -436,15 +439,7 @@
       <span class="level-badge">${esc(preg.label)}${pctText(preg)}</span></div>
       <p class="foot" style="margin:4px 0 0">${preg.note ? esc(preg.note) + ' ' : ''}Rough estimate. Not contraception.</p>`;
 
-    // CTA
-    const log = data.logs[t];
-    let cta;
-    if (log && (log.mood || log.flow || log.symptoms.length)) {
-      const m = log.mood && moodById(log.mood);
-      cta = `<button class="btn btn-secondary" type="button" data-act="log" data-date="${t}">${m ? `<span class="emoji">${m.emoji}</span> ${esc(m.label)} today · Edit` : '✓ Logged today · Edit'}</button>`;
-    } else {
-      cta = `<button class="btn btn-primary" type="button" data-act="log" data-date="${t}"><span class="emoji">🙂</span> How is she today?</button>`;
-    }
+    const cta = todayCTA();
 
     return `${head}${hint}
       <div class="ring-wrap">
@@ -458,7 +453,6 @@
           </div>
         </button>
       </div>
-      ${localStorage.getItem('watchout.ringHint') ? '' : '<p class="foot ring-hint">Tap the ring for her full phase guide</p>'}
       <div class="card outlook">
         <button class="card tappable" type="button" data-act="phase" data-phase="${ph}" style="box-shadow:none;border:0;padding:0;margin:0;background:none">
           <p class="eyebrow">Mood outlook</p>
@@ -470,6 +464,42 @@
         ${pregRow}
       </div>
       <div class="today-cta${due ? ' static' : ''}">${cta}</div>`;
+  }
+
+  function todayCTA() {
+    const t = today(), log = data.logs[t];
+    if (log && (log.mood || log.flow || log.symptoms.length)) {
+      const m = log.mood && moodById(log.mood);
+      return `<button class="btn btn-secondary" type="button" data-act="log" data-date="${t}">${m ? `<span class="emoji">${m.emoji}</span> ${esc(m.label)} today · Edit` : '✓ Logged today · Edit'}</button>`;
+    }
+    return `<button class="btn btn-primary" type="button" data-act="log" data-date="${t}"><span class="emoji">🙂</span> How is she today?</button>`;
+  }
+
+  function pregnancyToday() {
+    const pg = A.pregnancy;
+    const ring = `<svg viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="${R}" fill="none" stroke="${pg.active ? 'var(--preg)' : 'var(--surface-2)'}" stroke-width="${SW}"${pg.active ? '' : ' stroke-dasharray="2 10" stroke-linecap="round"'}/></svg>`;
+    if (pg.active) {
+      const big = pg.week != null ? pg.week : pg.days;
+      const cap = pg.week != null ? 'Week' : 'Day';
+      const of = pg.week != null ? (pg.weekDay ? `and ${plural(pg.weekDay, 'day')} (approx.)` : 'approx.') : 'in pregnancy mode';
+      return `<div class="ring-wrap"><div class="ring" role="img" aria-label="${esc(`Pregnancy mode. ${cap} ${big}.`)}">${ring}
+          <div class="ring-centre"><span class="cap">${cap}</span><span class="ring-num">${big}</span><span class="ring-of">${esc(of)}</span>
+          <span class="phase-pill" style="background:var(--preg-tint)"><span class="emoji">🤰</span> Pregnancy mode</span></div></div></div>
+        <div class="card">
+          <p class="eyebrow">Pregnancy mode</p>
+          <p style="margin:0">On since ${esc(fmtShort(pg.start))} · ${plural(pg.days, 'day')} so far.</p>
+          ${pg.week != null ? `<p class="foot" style="margin:6px 0 0">About week ${pg.week}, counted from the start of her last period (${esc(fmtDM(pg.lmp))}), the way doctors count. A rough guide only.</p>` : ''}
+          <hr class="hairline">
+          <p class="foot" style="margin:0">Period predictions, late warnings and the pregnancy chance are paused. Her mood logs still work. Turn it off in Settings.</p>
+        </div>
+        <div class="today-cta">${todayCTA()}</div>`;
+    }
+    return `<div class="ring-wrap"><div class="ring" role="img" aria-label="Waiting for her first period after pregnancy mode">${ring}
+        <div class="ring-centre"><span class="cap">Day</span><span class="ring-num">?</span><span class="ring-of">Waiting for her period</span></div></div></div>
+      <div class="due-prompt"><p class="headline"><span class="emoji">🩸</span> Has her period come back?</p>
+        <p class="foot" style="margin:0 0 10px">Pregnancy mode ended on ${esc(fmtDM(pg.end))} after ${plural(pg.days, 'day')}. Predictions restart from her first period after that.</p>
+        <div class="btns"><button class="btn btn-period btn-sm" type="button" data-act="due-yes">Yes, today</button><button class="btn btn-secondary btn-sm" type="button" data-act="add-first">Started earlier</button></div></div>
+      <div class="today-cta">${todayCTA()}</div>`;
   }
 
   function installHintHTML() {
@@ -540,35 +570,36 @@
       <p class="disclaimer">Not medical advice. Not contraception.</p>`;
   }
 
-  function openPhaseSheet(phase) {
-    localStorage.setItem('watchout.ringHint', '1');
-    let current = phase;
-    const here = A.current ? (A.current.late ? 'watchout' : A.current.phase) : null;
-    const entry = openSheet({
-      tall: true,
-      head: () => `<div class="phase-tabs" role="tablist">${E.PHASES.map((p) => `<button type="button" role="tab" class="ptab${p === here ? ' here' : ''}" aria-selected="${p === current}" data-ptab="${p}" aria-label="${esc(phaseName(p))}${p === here ? ' (now)' : ''}" style="${p === current ? `background:var(--ph-${p}-tint);box-shadow:inset 0 -2px 0 var(--ph-${p})` : ''}"><span class="emoji" aria-hidden="true">${phaseEmoji(p)}</span><span class="name">${esc(phaseName(p))}</span></button>`).join('')}</div>`,
-      body: () => phaseSheetBody(current),
-      mount: (sheet) => {
-        sheet.querySelectorAll('[data-ptab]').forEach((b) => b.onclick = () => { current = b.dataset.ptab; vib(8); rerender(); });
-        const active = sheet.querySelector('.ptab[aria-selected=true]');
-        if (active) active.scrollIntoView({ inline: 'nearest', block: 'nearest' });
-      },
-    });
-    function rerender(dir) {
-      entry.render();
-      const body = entry.sheet.querySelector('.sheet-body');
-      body.scrollTop = 0;
-      if (dir && !reducedMotion()) { body.classList.remove('slide-l', 'slide-r'); void body.offsetWidth; body.classList.add(dir > 0 ? 'slide-l' : 'slide-r'); }
-    }
-    // Horizontal swipe on content switches phase
-    const body = entry.sheet.querySelector('.sheet-body');
+  function guideHere() { return A.current ? (A.current.late ? 'watchout' : A.current.phase) : null; }
+  function renderGuide() {
+    const here = guideHere();
+    const p = ui.guidePhase || here || 'period';
+    ui.guidePhase = p;
+    const tabs = `<div class="phase-tabs guide-tabs" role="tablist" aria-label="Phases">${E.PHASES.map((x) => `<button type="button" role="tab" class="ptab${x === here ? ' here' : ''}" aria-selected="${x === p}" data-ptab="${x}" aria-label="${esc(phaseName(x))}${x === here ? ' (now)' : ''}" style="${x === p ? `background:var(--ph-${x}-tint);box-shadow:inset 0 -2px 0 var(--ph-${x})` : ''}"><span class="emoji" aria-hidden="true">${phaseEmoji(x)}</span><span class="name">${esc(phaseName(x))}</span></button>`).join('')}</div>`;
+    const note = A.pregnancy ? `<div class="banner">🤰 ${A.pregnancy.active ? 'Pregnancy mode is on, so her cycle phases are paused. This guide is for when they return.' : 'Phases come back once you log her first period after the pregnancy.'}</div>` : '';
+    return `<header class="screen-head"><h1 class="title1">Phase guide</h1></header>
+      <div class="guide-bar">${tabs}</div>${note}
+      <div class="guide-body" id="guide-body">${phaseSheetBody(p)}</div>`;
+  }
+  function afterGuide() {
+    const bar = app.querySelector('.guide-tabs');
+    if (!bar) return;
+    const go = (p, dir) => {
+      ui.guidePhase = p; vib(8); render('keep-top');
+      const b = document.getElementById('guide-body');
+      if (dir && b && !reducedMotion()) b.classList.add(dir > 0 ? 'slide-l' : 'slide-r');
+    };
+    bar.querySelectorAll('[data-ptab]').forEach((b) => b.onclick = () => go(b.dataset.ptab));
+    const active = bar.querySelector('.ptab[aria-selected=true]');
+    if (active) active.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    const body = document.getElementById('guide-body');
     let sx = 0, sy = 0;
     body.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
     body.addEventListener('touchend', (e) => {
       const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
       if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-        const i = E.PHASES.indexOf(current) + (dx < 0 ? 1 : -1);
-        if (i >= 0 && i < E.PHASES.length) { current = E.PHASES[i]; vib(8); rerender(dx < 0 ? 1 : -1); }
+        const i = E.PHASES.indexOf(ui.guidePhase) + (dx < 0 ? 1 : -1);
+        if (i >= 0 && i < E.PHASES.length) go(E.PHASES[i], dx < 0 ? 1 : -1);
       }
     }, { passive: true });
   }
@@ -633,7 +664,7 @@
       },
       body: () => {
         const info = E.dayInfo(date, A);
-        const sub = info.cycleDay && info.phase ? `Day ${info.cycleDay} · ${phaseLabel(info.phase)}` : '';
+        const sub = info.pregnant ? '🤰 Pregnancy mode' : info.cycleDay && info.phase ? `Day ${info.cycleDay} · ${phaseLabel(info.phase)}` : '';
         const isStart = startsNewPeriod(date, draft.flow);
         return `${sub ? `<p class="sub" style="text-align:center;margin:0 0 8px">${sub}</p>` : ''}
           <div class="section"><p class="eyebrow">Period</p>
@@ -800,6 +831,7 @@
       else if (assumed.has(iso) && !future) { cls.push('assumed'); state = 'Period (assumed)'; }
       else if (predicted.has(iso) && iso >= t) { cls.push('predicted'); state = 'Predicted period'; }
       else if (assumed.has(iso)) { cls.push('assumed'); state = 'Period (assumed)'; }
+      if (info.pregnant) { cls.push('preg'); state = state ? state + '. Pregnancy mode' : 'Pregnancy mode'; }
       const mood = log && log.mood ? moodById(log.mood) : null;
       // phase bar continuity
       const col = (lead + d - 1) % 7;
@@ -820,7 +852,7 @@
         ${bar}</button>`);
     }
 
-    const sub = A.current ? `Day ${A.current.day} today${A.predictions[0] ? ` · period ~${fmtDM(A.predictions[0].start)}` : ''}` : 'No periods logged yet';
+    const sub = A.pregnancy ? (A.pregnancy.active ? `🤰 Pregnancy mode · day ${A.pregnancy.days}` : 'Waiting for her first period after pregnancy mode') : A.current ? `Day ${A.current.day} today${A.predictions[0] ? ` · period ~${fmtDM(A.predictions[0].start)}` : ''}` : 'No periods logged yet';
     const banner = ui.calBanner || !A.hasData
       ? `<div class="banner">Tap the first day of any past period. <b>Long-press</b> to add starts fast.</div>` : '';
     return `<header class="screen-head"><h1 class="title1">${esc(fmtMonth(ym))}</h1></header>
@@ -829,7 +861,7 @@
       <div class="cal-grid ${dir ? (dir > 0 ? 'slide-l' : 'slide-r') : ''}" id="cal-grid">${cells.join('')}</div>
       <div class="legend" aria-label="Legend">
         ${E.PHASES.map((p) => `<span><i class="lg-dot" style="background:var(--ph-${p})"></i>${p === 'watchout' ? '⚠️ ' : ''}${esc(phaseName(p))}</span>`).join('')}
-        <span><i class="lg-solid"></i>logged</span><span><i class="lg-dash"></i>predicted</span><span><i class="lg-ov"></i>ovulation</span>
+        <span><i class="lg-solid"></i>logged</span><span><i class="lg-dash"></i>predicted</span><span><i class="lg-ov"></i>ovulation</span>${A.pregnancies.length ? '<span><i class="lg-preg"></i>pregnancy</span>' : ''}
       </div>
       <div class="cal-nav">
         <button class="icon-btn" type="button" data-act="cal-prev" aria-label="Previous month" ${ym <= b.min ? 'disabled' : ''}>${IC.left}</button>
@@ -892,6 +924,7 @@
         <button class="btn btn-primary" type="button" data-act="add-first">Add a period start</button>`;
     }
     const t = today();
+    if (A.pregnancy) return head + pregnancyInsights();
     const [p1, ...rest] = A.predictions;
     const conf = A.confidence;
     const confDots = { low: 1, medium: 2, high: 3 }[conf.level] || 0;
@@ -907,14 +940,8 @@
     </div>`;
     const then = `<div class="card" style="padding:4px 16px">${rest.map((p) => `<div class="list-row"><span><span class="emoji">🩸</span> ${esc(fmtShort(p.start))}</span><span class="r">±${plural(p.halfRange, 'day')}</span></div>`).join('')}</div>`;
 
-    // warnings
-    const ws = A.warnings.filter((w) => !(w.id && data.ack.includes(w.id)));
-    const showAll = ui.showAllWarnings;
-    const warnHTML = (showAll ? ws : ws.slice(0, 2)).map((w) => `<div class="card warn-card ${w.level === 'info' ? 'info' : ''}">
-        <h3><span class="emoji" aria-hidden="true">${w.level === 'warn' ? '⚠️' : 'ℹ️'}</span>${esc(w.title)}</h3><p>${esc(friendlyDates(w.text))}</p>
-        ${w.date ? `<button class="btn btn-secondary btn-sm" type="button" data-act="goto-month" data-date="${w.date}">Check calendar</button>` : ''}
-        ${w.id && w.id.startsWith('missed:') ? `<button class="btn btn-secondary btn-sm" type="button" data-act="ack-warning" data-id="${esc(w.id)}" style="margin-top:8px">Missed one, can't remember</button>` : ''}
-      </div>`).join('') + (!showAll && ws.length > 2 ? `<button class="btn-text center" type="button" data-act="more-warnings">+${ws.length - 2} more</button>` : '');
+    const warnHTML = warningsHTML();
+
 
     // fertility
     const cur = A.current;
@@ -930,6 +957,42 @@
       <p class="foot" style="margin:8px 0 0">Based on research into the chance of pregnancy from unprotected sex on each day around ovulation, widened because her ovulation date is only estimated. A rough estimate. Never use it as contraception.</p>
     </div>`;
 
+    const { stats, pattern, tune, hist } = insightsTail();
+    return `${head}${hero}${rest.length ? `<p class="eyebrow section-title" style="margin-top:16px">Then</p>${then}` : ''}${warnHTML}${fert}${stats}
+      <p class="eyebrow section-title">Her pattern</p>${pattern}${tune}${hist}
+      <p class="disclaimer">Not medical advice. Not contraception.</p>`;
+  }
+
+  function warningsHTML() {
+    const ws = A.warnings.filter((w) => !(w.id && data.ack.includes(w.id)));
+    const showAll = ui.showAllWarnings;
+    return (showAll ? ws : ws.slice(0, 2)).map((w) => {
+      const gap = w.id && /^(missed|long):/.test(w.id) ? w.id.split(':')[1] : null;
+      return `<div class="card warn-card ${w.level === 'info' ? 'info' : ''}">
+        <h3><span class="emoji" aria-hidden="true">${w.level === 'warn' ? '⚠️' : 'ℹ️'}</span>${esc(w.title)}</h3><p>${esc(friendlyDates(w.text))}</p>
+        ${gap ? `<p class="choice-q">What happened?</p><div class="warn-choices">
+          <button class="btn btn-secondary btn-sm" type="button" data-act="cycle-note" data-start="${gap}" data-note="missed">📝 I forgot to log a period</button>
+          <button class="btn btn-secondary btn-sm" type="button" data-act="cycle-note" data-start="${gap}" data-note="real">🌀 Her cycle really was that long</button></div>` : ''}
+        ${w.date ? `<button class="btn-text" type="button" data-act="goto-month" data-date="${w.date}" style="margin-top:4px">Check calendar ›</button>` : ''}
+      </div>`;
+    }).join('') + (!showAll && ws.length > 2 ? `<button class="btn-text center" type="button" data-act="more-warnings">+${ws.length - 2} more</button>` : '');
+  }
+
+  function pregnancyInsights() {
+    const pg = A.pregnancy;
+    const hero = `<div class="card" style="padding:20px">
+      <p class="eyebrow">🤰 Pregnancy mode</p>
+      ${pg.active
+        ? `<p class="hero-date">${plural(pg.days, 'day')}</p><p class="sub" style="margin:4px 0 0">On since ${esc(fmtShort(pg.start))}${pg.week != null ? ` · about week ${pg.week}` : ''}</p>`
+        : `<p class="hero-date">Waiting</p><p class="sub" style="margin:4px 0 0">Ended ${esc(fmtShort(pg.end))} after ${plural(pg.days, 'day')}. Log her first period to restart predictions.</p>`}
+      <hr class="hairline"><p class="foot" style="margin:0">Predictions are paused. Her earlier cycles are kept and nothing before ${esc(fmtDM(pg.start))} changes.</p>
+    </div>`;
+    const { stats, pattern, tune, hist } = insightsTail();
+    return `${hero}${warningsHTML()}${stats}<p class="eyebrow section-title">Her pattern</p>${pattern}${tune}${hist}
+      <p class="disclaimer">Not medical advice.</p>`;
+  }
+
+  function insightsTail() {
     const st = A.stats;
     const stats = `<p class="eyebrow section-title">Her numbers</p><div class="stats">
       <div class="stat"><b>${st.cyclesUsed ? Math.round(st.cycleLength) : '–'}${st.cyclesUsed ? ' days' : ''}</b><span>Avg cycle${st.cyclesUsed ? '' : ' (need 2 starts)'}</span></div>
@@ -965,19 +1028,22 @@
     const rows = [];
     const ps = A.periods;
     const last = ps[ps.length - 1];
-    rows.push({ label: `${fmtDM(last.start)} – now`, r: `day ${A.current.day} · current`, date: last.start, odd: false });
+    if (A.current) rows.push({ label: `${fmtDM(last.start)} – now`, r: `day ${A.current.day} · current`, date: last.start, odd: false });
+    else if (A.pregnancy && A.pregnancy.active) rows.push({ label: `🤰 ${fmtDM(A.pregnancy.start)} – now`, r: `${plural(A.pregnancy.days, 'day')} · pregnancy`, date: A.pregnancy.start, odd: false });
+    else if (last) rows.push({ label: `${fmtDM(last.start)} – now`, r: 'paused', date: last.start, odd: false });
     for (let i = A.cycles.length - 1; i >= 0; i--) {
       const c = A.cycles[i];
       const per = ps.find((p) => p.start === c.start);
-      rows.push({ label: `${fmtDM(c.start)} – ${fmtDM(addDays(c.end, -1))}`, r: c.kind === 'missed' && data.ack.includes(`missed:${c.start}`) ? `${c.length} days · missed entry` : `${c.length} days${per && per.loggedDays > 1 ? ` · ${per.days}d` : ''}${c.kind !== 'ok' ? ' ⚠️' : ''}`, date: c.start, odd: c.kind !== 'ok' && !data.ack.includes(`missed:${c.start}`) });
+      let r = `${c.length} days${per && per.loggedDays > 1 ? ` · ${per.days}d` : ''}${c.kind !== 'ok' ? ' ⚠️' : ''}`;
+      if (c.kind === 'pregnancy') r = `${c.length} days · 🤰 pregnancy`;
+      else if (c.acked) r = `${c.length} days · missed entry`;
+      else if (c.confirmed && c.length > 45) r = `${c.length} days · irregular`;
+      rows.push({ label: `${fmtDM(c.start)} – ${fmtDM(addDays(c.end, -1))}`, r, date: c.start, odd: c.kind !== 'ok' && c.kind !== 'pregnancy' && !c.acked });
     }
     const showN = ui.showAllHistory ? rows.length : 5;
     const hist = `<p class="eyebrow section-title">Cycle history</p><div class="card" style="padding:0 16px">${rows.slice(0, showN).map((r) => `<button class="hist-row ${r.odd ? 'odd' : ''}" type="button" data-act="goto-month" data-date="${r.date}"><span>${esc(r.label)}</span><span class="r">${esc(r.r)} <span class="chev">›</span></span></button>`).join('')}</div>
       ${rows.length > showN ? `<button class="btn-text center" type="button" data-act="all-history">Show all (${rows.length})</button>` : ''}`;
-
-    return `${head}${hero}${rest.length ? `<p class="eyebrow section-title" style="margin-top:16px">Then</p>${then}` : ''}${warnHTML}${fert}${stats}
-      <p class="eyebrow section-title">Her pattern</p>${pattern}${tune}${hist}
-      <p class="disclaimer">Not medical advice. Not contraception.</p>`;
+    return { stats, pattern, tune, hist };
   }
   function friendlyDates(text) { return text.replace(/\d{4}-\d{2}-\d{2}/g, (m) => fmtDM(m)); }
 
@@ -995,6 +1061,18 @@
         ${data.pin && (ui.bioAvail || data.bio) ? `<button class="row" type="button" data-act="bio-toggle" role="switch" aria-checked="${!!data.bio}"><span class="lbl">Fingerprint or face unlock</span><span class="switch" aria-checked="${!!data.bio}"></span></button>` : ''}
       </div>
       <p class="footnote">Hides the app behind a 6-digit PIN. It's a curtain, not a vault.${data.pin && (ui.bioAvail || data.bio) ? ' Fingerprint or face uses your phone\'s own screen lock; the PIN always works too.' : ''}</p>
+
+      <p class="eyebrow section-title">Pregnancy mode</p>
+      <div class="group">
+        <button class="row" type="button" data-act="preg-toggle" role="switch" aria-checked="${!!activePregnancy()}"><span class="emoji" aria-hidden="true">🤰</span><span class="lbl">She's pregnant</span><span class="switch" aria-checked="${!!activePregnancy()}"></span></button>
+        ${data.pregnancies.slice().reverse().map((r) => {
+          const i = data.pregnancies.indexOf(r);
+          const days = diffDays(r.end || today(), r.start) + 1;
+          return `<div class="row preg-rec"><span class="lbl">${esc(fmtDM(r.start))} – ${r.end ? esc(fmtDM(r.end)) : 'now'}<span class="val" style="margin-left:8px">${plural(days, 'day')}</span></span>
+            <button class="btn-text danger" type="button" data-act="preg-delete" data-i="${i}">Delete</button></div>`;
+        }).join('')}
+      </div>
+      <p class="footnote">Pauses period predictions and "missed period" warnings from the day you turn it on. Turn it off when it's over: predictions restart from her first period after that. Only the dates in between are affected. Switched it on just to see? Delete the record.</p>
 
       <p class="eyebrow section-title">Appearance</p>
       <div class="seg" role="radiogroup" aria-label="Theme">
@@ -1020,6 +1098,10 @@
 
       <div class="group danger-group" style="margin-top:24px"><button class="row" type="button" data-act="erase">Erase all data</button></div>`;
   }
+
+  function activePregnancy() { return data.pregnancies.find((r) => !r.end) || null; }
+  const snapshotPregs = () => JSON.parse(JSON.stringify(data.pregnancies));
+  function restorePregs(b) { data.pregnancies = b; S.save(data); render('keep'); }
 
   function applyTheme() {
     const th = data.settings.theme || 'system';
@@ -1305,7 +1387,7 @@
   // ======================================================================
   //  RENDER + TABS
   // ======================================================================
-  const TABS = [['today', 'Today'], ['calendar', 'Calendar'], ['insights', 'Insights'], ['settings', 'Settings']];
+  const TABS = [['today', 'Today'], ['guide', 'Guide'], ['calendar', 'Calendar'], ['insights', 'Insights'], ['settings', 'Settings']];
   function renderTabbar() {
     tabbar.hidden = false;
     tabbar.innerHTML = `<div class="tabbar-inner" role="tablist">${TABS.map(([id, label]) => `<button class="tab" type="button" role="tab" aria-selected="${ui.tab === id}" data-tab="${id}"><span class="ic">${IC[id]}</span><span>${label}</span></button>`).join('')}</div>`;
@@ -1319,22 +1401,26 @@
     if (ui.tab === 'today') html = renderToday();
     else if (ui.tab === 'calendar') html = renderCalendar(typeof dir === 'number' ? dir : 0);
     else if (ui.tab === 'insights') html = renderInsights();
+    else if (ui.tab === 'guide') html = renderGuide();
     else html = renderSettings();
-    const keepScroll = typeof dir === 'number' || dir === 'keep';
+    const keepScroll = typeof dir === 'number' || dir === 'keep' || dir === 'keep-top';
     const y = window.scrollY;
     app.innerHTML = `<main class="screen" data-screen="${ui.tab}" ${keepScroll ? 'style="animation:none"' : ''}>${html}</main>`;
     renderTabbar();
     if (ui.tab === 'today') afterToday();
     if (ui.tab === 'calendar') afterCalendar();
+    if (ui.tab === 'guide') afterGuide();
     if (ui.tab === 'settings') {
       const f = document.getElementById('import-file');
       if (f) f.onchange = () => { if (f.files[0]) doImport(f.files[0]); f.value = ''; };
     }
-    if (keepScroll) window.scrollTo(0, y);
+    if (dir === 'keep-top') window.scrollTo(0, 0);
+    else if (keepScroll) window.scrollTo(0, y);
   }
 
-  function switchTab(id) {
-    if (ui.tab === id) return;
+  function switchTab(id, opts) {
+    if (id === 'guide') ui.guidePhase = (opts && opts.phase) || null;
+    if (ui.tab === id) { if (id === 'guide') { render(); window.scrollTo(0, 0); } return; }
     ui.tab = id; vib(8);
     if (id !== 'calendar') ui.calBanner = false;
     history.replaceState(history.state, '', '#' + id);
@@ -1347,7 +1433,7 @@
   // ======================================================================
   const actions = {
     'log': (el) => openLogSheet(el.dataset.date),
-    'phase': (el) => openPhaseSheet(el.dataset.phase),
+    'phase': (el) => switchTab('guide', { phase: el.dataset.phase }),
     'add-first': () => { ui.calBanner = true; ui.calMonth = monthOf(today()); switchTab('calendar'); },
     'due-yes': () => {
       const t = today();
@@ -1376,11 +1462,68 @@
     'cal-next': () => changeMonth(1),
     'cal-today': () => { const cur = ui.calMonth, t = monthOf(today()); ui.calMonth = t; render(t > cur ? 1 : -1); },
     'goto-month': (el) => { ui.calMonth = monthOf(el.dataset.date); switchTab('calendar'); },
-    'ack-warning': (el) => {
-      const id = el.dataset.id;
-      if (!data.ack.includes(id)) data.ack.push(id);
+    'cycle-note': (el) => {
+      const start = el.dataset.start, note = el.dataset.note;
+      const before = data.cycleNotes[start] || null;
+      const ackBefore = data.ack.slice();
+      data.cycleNotes[start] = note;
+      data.ack = data.ack.filter((x) => x !== `missed:${start}`);
       S.save(data); vib(15); render('keep');
-      toast('Got it. That gap stays out of the maths.', { undo: () => { data.ack = data.ack.filter((x) => x !== id); S.save(data); render('keep'); } });
+      toast(note === 'missed' ? 'Got it. That gap stays out of the maths.' : 'Got it. Counted as a real, longer cycle.', { undo: () => {
+        if (before) data.cycleNotes[start] = before; else delete data.cycleNotes[start];
+        data.ack = ackBefore; S.save(data); render('keep');
+      } });
+    },
+    'preg-toggle': () => {
+      const act = activePregnancy();
+      const t = today();
+      if (!act) {
+        confirmDialog({
+          title: 'Turn on pregnancy mode?', danger: false, confirm: 'She\'s pregnant',
+          message: 'From today, period predictions, late warnings and the pregnancy chance pause. Everything before today stays exactly as it is. Turn it off any time.',
+          onConfirm: () => {
+            const b = snapshotPregs();
+            const lastRec = data.pregnancies[data.pregnancies.length - 1];
+            if (lastRec && lastRec.end && lastRec.end >= addDays(t, -1)) lastRec.end = null; // switched off and on again: same stretch
+            else data.pregnancies.push({ start: t, end: null });
+            S.save(data); vib(15); render('keep');
+            toast('Congratulations! Pregnancy mode on.', { undo: () => restorePregs(b) });
+          },
+        });
+        return;
+      }
+      const days = diffDays(t, act.start) + 1;
+      confirmDialog({
+        title: 'Turn off pregnancy mode?', danger: false, confirm: 'Turn off',
+        message: `It's been on for ${plural(days, 'day')} and stays on record. Predictions restart once you log her first period after today.`,
+        extra: '<button type="button" class="btn-text center danger" data-dlg-extra style="margin:-8px auto 8px">Turned it on by mistake? Delete it</button>',
+        onExtra: () => {
+          const b = snapshotPregs();
+          data.pregnancies = data.pregnancies.filter((r) => r !== act);
+          S.save(data); render('keep');
+          toast('Deleted. As if it never happened.', { undo: () => restorePregs(b) });
+        },
+        onConfirm: () => {
+          const b = snapshotPregs();
+          act.end = t;
+          S.save(data); vib(15); render('keep');
+          toast('Pregnancy mode off. Log her period when it returns.', { undo: () => restorePregs(b) });
+        },
+      });
+    },
+    'preg-delete': (el) => {
+      const i = +el.dataset.i, r = data.pregnancies[i];
+      if (!r) return;
+      confirmDialog({
+        title: 'Delete this record?', confirm: 'Delete',
+        message: `${fmtDM(r.start)} – ${r.end ? fmtDM(r.end) : 'now'}. Those dates go back to normal cycle tracking, as if pregnancy mode was never on.`,
+        onConfirm: () => {
+          const b = snapshotPregs();
+          data.pregnancies.splice(i, 1);
+          S.save(data); render('keep');
+          toast('Record deleted.', { undo: () => restorePregs(b) });
+        },
+      });
     },
     'more-warnings': () => { ui.showAllWarnings = true; render('keep'); },
     'all-history': () => { ui.showAllHistory = true; render('keep'); },

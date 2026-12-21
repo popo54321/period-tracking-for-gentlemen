@@ -102,18 +102,28 @@
    * Classify each gap between period starts.
    * kind: 'ok' | 'missed' (looks like two cycles) | 'short' | 'long'
    */
-  function classifyCycles(periods) {
+  function classifyCycles(periods, notes, pregs) {
+    notes = notes || {};
+    pregs = pregs || [];
     const raw = [];
     for (let i = 1; i < periods.length; i++) {
       raw.push({
         start: periods[i - 1].start,
         end: periods[i].start,
+        startN: periods[i - 1].startN,
+        endN: periods[i].startN,
         length: periods[i].startN - periods[i - 1].startN,
       });
     }
-    const plausible = raw.filter((c) => c.length >= MIN_CYCLE && c.length <= 45).map((c) => c.length);
+    // A gap that contains a pregnancy isn't a cycle at all
+    for (const c of raw) if (pregs.some((r) => c.startN <= r.endN && c.endN > r.startN)) c.kind = 'pregnancy';
+    const plausible = raw.filter((c) => !c.kind && c.length >= MIN_CYCLE && c.length <= 45).map((c) => c.length);
     const med = median(plausible);
     for (const c of raw) {
+      if (c.kind === 'pregnancy') continue;
+      const note = notes[c.start];
+      if (note === 'missed' && c.length >= MIN_CYCLE) { c.kind = 'missed'; c.acked = true; continue; }       // he forgot to log one
+      if (note === 'real' && c.length >= MIN_CYCLE) { c.kind = 'ok'; c.confirmed = true; continue; }        // really was that long
       if (c.length < MIN_CYCLE) c.kind = 'short';
       else if (med && plausible.length >= 2 && c.length >= 1.7 * med && c.length <= 2.3 * med && c.length > 40) c.kind = 'missed';
       else if (c.length > MAX_CYCLE) c.kind = 'long';
@@ -156,6 +166,20 @@
     return 'fresh';
   }
 
+  // ---------- pregnancy mode ----------
+  /** [{start, end}] → sorted ranges with day numbers; an open range runs to today. */
+  function pregnancyRanges(list, todayN) {
+    return (list || [])
+      .filter((r) => r && /^\d{4}-\d{2}-\d{2}$/.test(r.start))
+      .map((r) => {
+        const startN = toDay(r.start);
+        const active = !r.end;
+        const endN = active ? todayN : toDay(r.end);
+        return { start: r.start, end: active ? null : r.end, startN, endN: Math.max(startN, endN), active };
+      })
+      .sort((a, b) => a.startN - b.startN);
+  }
+
   // ---------- main analysis ----------
   /**
    * analyse(data, todayISO) → everything the UI needs.
@@ -166,7 +190,11 @@
     const logs = data.logs || {};
     const todayN = toDay(today);
     const periods = derivePeriods(logs).filter((p) => p.startN <= todayN);
-    const cycles = classifyCycles(periods);
+    const pregs = pregnancyRanges(data.pregnancies, todayN);
+    const inPreg = (d) => pregs.some((r) => d >= r.startN && d <= r.endN);
+    const notes = Object.assign({}, data.cycleNotes || {});
+    (data.ack || []).forEach((id) => { if (id.startsWith('missed:') && !notes[id.slice(7)]) notes[id.slice(7)] = 'missed'; });
+    const cycles = classifyCycles(periods, notes, pregs);
     const usable = cycles.filter((c) => c.kind === 'ok').slice(-12);
     const lengths = usable.map((c) => c.length);
 
@@ -187,14 +215,31 @@
 
     const L = Math.round(cycleLength);
     // Pass 1: learn from moods using the standard layout, then personalise.
-    const firstPattern = learnPattern(logs, periods, phaseLayout(L, periodLength), L, todayN, null);
+    const firstPattern = learnPattern(logs, periods, phaseLayout(L, periodLength), L, todayN, null, inPreg);
     const tune = personalise(firstPattern);
     const layout = phaseLayout(L, periodLength, tune);
 
-    // Current cycle
+    // Pregnancy mode: active now, or ended but no period logged since
     const last = periods[periods.length - 1] || null;
+    const activePreg = pregs.find((r) => r.active) || null;
+    const lastPreg = pregs[pregs.length - 1] || null;
+    let pregnancy = null;
+    if (activePreg) {
+      const before = periods.filter((p) => p.startN <= activePreg.startN).pop();
+      const lmpOk = before && activePreg.startN - before.startN <= 120;
+      pregnancy = {
+        active: true, start: activePreg.start, days: todayN - activePreg.startN + 1,
+        lmp: lmpOk ? before.start : null,
+        week: lmpOk ? Math.floor((todayN - before.startN) / 7) : null,
+        weekDay: lmpOk ? (todayN - before.startN) % 7 : null,
+      };
+    } else if (lastPreg && (!last || last.startN <= lastPreg.endN)) {
+      pregnancy = { active: false, waiting: true, start: lastPreg.start, end: lastPreg.end, days: lastPreg.endN - lastPreg.startN + 1 };
+    }
+
+    // Current cycle
     let current = null;
-    if (last) {
+    if (last && !pregnancy) {
       const day = todayN - last.startN + 1;
       const phase = phaseForDay(day, layout);
       const late = Math.max(0, day - L);
@@ -214,7 +259,7 @@
 
     // Predictions: next 3 starts
     const predictions = [];
-    if (last) {
+    if (last && !pregnancy) {
       for (let k = 1; k <= 3; k++) {
         let startN = k === 1 ? last.startN + L : predictions[k - 2].startN + L;
         // Already past the expected date (late): the next start is tomorrow at the earliest
@@ -233,7 +278,7 @@
 
     const confidence = rateConfidence(n, sd, periods.length);
     const warnings = buildWarnings({ cycles, usable, cycleLength, sd, current, predictions, periods, n });
-    const pattern = learnPattern(logs, periods, layout, L, todayN, tune);
+    const pattern = learnPattern(logs, periods, layout, L, todayN, tune, inPreg);
 
     return {
       today,
@@ -252,6 +297,8 @@
       },
       layout,
       tune,
+      pregnancy,
+      pregnancies: pregs,
       current,
       predictions,
       confidence,
@@ -277,7 +324,7 @@
     const { cycles, usable, cycleLength, sd, current, predictions, periods, n } = ctx;
     const missed = cycles.filter((c) => c.kind === 'missed');
     // One warning per suspicious gap (newest first), so each can be acknowledged separately
-    for (const c of missed.slice().reverse()) {
+    for (const c of missed.filter((x) => !x.acked).reverse()) {
       w.push({ id: `missed:${c.start}`, level: 'info', title: 'Possible missed entry', text: `The ${c.length}-day gap starting ${c.start} looks like two cycles. A period may not have been logged. It's left out of the averages.`, date: c.start });
     }
     const short = cycles.filter((c) => c.kind === 'short');
@@ -286,9 +333,8 @@
       w.push({ level: 'info', title: 'Very short gap', text: `Only ${c.length} days between periods starting ${c.start} and ${c.end}. One of these may be spotting or a typo. It's left out of the averages.`, date: c.end });
     }
     const long = cycles.filter((c) => c.kind === 'long');
-    if (long.length) {
-      const c = long[long.length - 1];
-      w.push({ level: 'info', title: 'Long gap', text: `${c.length} days between periods starting ${c.start}. Left out of the averages.`, date: c.start });
+    for (const c of long.slice().reverse()) {
+      w.push({ id: `long:${c.start}`, level: 'info', title: 'Long gap', text: `${c.length} days between periods starting ${c.start}. A period may not have been logged, or her cycle was irregular. Left out of the averages for now.`, date: c.start });
     }
     if (n >= 3 && sd != null && sd > 6) {
       w.push({ level: 'warn', title: 'Irregular cycles', text: `Her cycle length varies by about ${Math.round(sd)} days, so predictions are rough. If cycles keep changing a lot, it's worth mentioning to a doctor.` });
@@ -328,7 +374,7 @@
    * Each log is placed in a phase using the real cycle it falls in.
    * "She told me" entries count double.
    */
-  function learnPattern(logs, periods, layout, L, todayN, tune) {
+  function learnPattern(logs, periods, layout, L, todayN, tune, inPreg) {
     const byPhase = {};
     PHASES.forEach((p) => { byPhase[p] = { moods: {}, symptoms: {}, cravings: {}, cravingLogs: 0, total: 0, cycles: new Set(), cravingCycles: new Set() }; });
     const byDaysBefore = {}; // days before next period → {neg, pos, total}
@@ -339,7 +385,7 @@
       const entry = logs[iso];
       if (!entry || (!entry.mood && !(entry.symptoms && entry.symptoms.length) && !(entry.cravings && entry.cravings.length))) continue;
       const d = toDay(iso);
-      if (d > todayN) continue;
+      if (d > todayN || (inPreg && inPreg(d))) continue;
       // find cycle containing d
       let idx = -1;
       for (let i = periods.length - 1; i >= 0; i--) {
@@ -496,6 +542,8 @@
   function dayInfo(iso, a) {
     const d = toDay(iso);
     const info = { iso, phase: null, cycleDay: null, period: false, predictedPeriod: false, ovulation: false, fertile: false, future: d > toDay(a.today) };
+    const pr = (a.pregnancies || []).find((r) => d >= r.startN && d <= r.endN);
+    if (pr) { info.pregnant = true; return info; }
     if (!a.hasData) return info;
     const ps = a.periods;
     // logged period day?
@@ -514,6 +562,7 @@
     const P = a.stats.periodLength;
 
     // In the open (current) cycle, map future days onto predicted cycles
+    if (len == null && a.pregnancy) return info; // paused: no guesses after a pregnancy until her period returns
     if (len == null) {
       const preds = a.predictions;
       for (let k = preds.length - 1; k >= 0; k--) {
@@ -549,7 +598,7 @@
     return info;
   }
 
-  const Engine = { toDay, fromDay, todayISO, derivePeriods, classifyCycles, phaseLayout, phaseForDay, personalise, pregnancyChance, analyse, dayInfo, PHASES, NEGATIVE, POSITIVE };
+  const Engine = { toDay, fromDay, todayISO, derivePeriods, classifyCycles, phaseLayout, phaseForDay, pregnancyRanges, personalise, pregnancyChance, analyse, dayInfo, PHASES, NEGATIVE, POSITIVE };
   if (typeof module !== 'undefined' && module.exports) module.exports = Engine;
   else root.Engine = Engine;
 })(typeof window !== 'undefined' ? window : globalThis);

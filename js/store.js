@@ -8,7 +8,9 @@
     settings: { cycleLength: 28, periodLength: 5, theme: 'system' },
     pin: null, // { salt, hash }
     bio: null, // fingerprint/face unlock: { id, pub, alg }
-    ack: [],   // warnings he's dismissed, e.g. 'missed:2026-10-03'
+    ack: [],   // (old) dismissed warnings, e.g. 'missed:2026-10-03'
+    cycleNotes: {},   // cycle start → 'missed' (forgot to log) | 'real' (really that long)
+    pregnancies: [],  // [{ start, end|null }] pregnancy mode stretches
     logs: {},  // 'YYYY-MM-DD': { flow, mood, symptoms: [], source: 'guess'|'her' }
   });
 
@@ -31,6 +33,14 @@
     out.settings.cycleLength = 28;
     out.settings.periodLength = 5;
     out.ack = Array.isArray(d && d.ack) ? d.ack.filter((x) => typeof x === 'string') : [];
+    const iso = (x) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
+    out.cycleNotes = {};
+    const cn = (d && d.cycleNotes) || {};
+    for (const k of Object.keys(cn)) if (iso(k) && (cn[k] === 'missed' || cn[k] === 'real')) out.cycleNotes[k] = cn[k];
+    out.ack.forEach((id) => { if (id.startsWith('missed:') && iso(id.slice(7)) && !out.cycleNotes[id.slice(7)]) out.cycleNotes[id.slice(7)] = 'missed'; });
+    out.pregnancies = Array.isArray(d && d.pregnancies)
+      ? d.pregnancies.filter((r) => r && iso(r.start) && (r.end == null || iso(r.end))).map((r) => ({ start: r.start, end: r.end || null }))
+      : [];
     out.logs = {};
     const logs = (d && d.logs) || {};
     for (const k of Object.keys(logs)) {

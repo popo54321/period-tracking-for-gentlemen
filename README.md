@@ -24,15 +24,16 @@ It then opens full screen with its own icon and works offline.
 ## What it does
 
 - **Today:** a ring showing the cycle day and phase, a mood outlook, what's coming up, and a rough pregnancy-chance estimate.
-- **Phase guide:** 18 categories per phase (mood, patience, sex, appetite, self-worth, impulse, openness to plans, spending, conflict, sleep and more). Each one is labelled with how strong the evidence is.
+- **Guide tab:** 18 categories per phase (mood, patience, sex, appetite, self-worth, impulse, openness to plans, spending, conflict, sleep and more). Each one is labelled with how strong the evidence is.
 - **Daily log:** period: No / Period / Last day / Spotting (if it comes back after "Last day", it counts as the same period), her mood (one of 9 faces), symptoms, and whether it's your guess or she told you. Works for any past day.
 - **Calendar:** colour-coded phases, logged and predicted periods, and estimated ovulation. Long-press a past day to add a period start quickly.
-- **Insights:** next 3 periods with date ranges, how confident the app is, warnings for missed entries or irregular cycles, her stats, and her personal mood pattern.
+- **Insights:** next 3 periods with date ranges, how confident the app is, warnings for missed entries or irregular cycles, her stats, and her personal mood pattern. For an odd gap you can say "I forgot to log a period" (left out of the maths) or "Her cycle really was that long" (counted).
+- **Pregnancy mode (Settings):** pauses predictions, late warnings and the pregnancy chance from the day it's switched on. Earlier data is never changed. When it's switched off, predictions restart from her first period after that. Every stretch is kept on record, and any record can be deleted (for example if it was switched on just to try it).
 
 ## How the predictions work
 
 - **Next period:** the average gap between period starts, with recent cycles counting more. With little data it leans on a 28-day default. The range of likely dates is wider when her cycles vary more.
-- **Odd gaps:** gaps that look like a missed entry, or are far too short or long, are left out of the averages and flagged.
+- **Odd gaps:** gaps that look like a missed entry, or are far too short or long, are left out of the averages and flagged until you say what happened. Stretches in pregnancy mode are always left out.
 - **Phases:** worked back from the next period, with ovulation about 14 days before it. As you log her mood, the phase timing shifts towards her real pattern. Her logs take over completely after about 6 cycles.
 - **Pregnancy chance:** based on published data on the chance of conception from unprotected sex on each day around ovulation, widened to allow for an uncertain ovulation date.
 

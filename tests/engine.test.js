@@ -210,4 +210,63 @@ test('start + last day only gives period length', () => {
   assert.strictEqual(a.stats.periodLength, 6);
 });
 
+const regular = (from, n, len) => { const l = {}; for (let i = 0; i < n; i++) l[E.fromDay(E.toDay(from) + i * len)] = { flow: 'unknown' }; return l; };
+
+test('long gap: per-gap warning, "real" note counts it, "missed" note hides it', () => {
+  const logs = regular('2026-01-01', 5, 28); // to 2026-04-23
+  logs['2026-07-10'] = { flow: 'unknown' };  // 78-day gap
+  logs['2026-08-07'] = { flow: 'unknown' };
+  const a = E.analyse({ logs }, '2026-08-20');
+  const w = a.warnings.find((x) => x.id === 'long:2026-04-23');
+  assert.ok(w, 'long warning with id');
+  const real = E.analyse({ logs, cycleNotes: { '2026-04-23': 'real' } }, '2026-08-20');
+  assert.ok(!real.warnings.some((x) => x.id === 'long:2026-04-23'));
+  assert.ok(real.cycles.find((c) => c.start === '2026-04-23').kind === 'ok');
+  assert.ok(real.stats.cycleLength > a.stats.cycleLength);
+  const miss = E.analyse({ logs, cycleNotes: { '2026-04-23': 'missed' } }, '2026-08-20');
+  assert.ok(!miss.warnings.some((x) => x.id === 'long:2026-04-23'));
+  assert.strictEqual(Math.round(miss.stats.cycleLength), Math.round(a.stats.cycleLength));
+});
+
+test('old ack entries still hide missed-entry warnings', () => {
+  const logs = regular('2026-01-01', 4, 28);
+  logs['2026-05-21'] = { flow: 'unknown' }; // 56 days after 2026-03-26
+  const a = E.analyse({ logs }, '2026-06-01');
+  assert.ok(a.warnings.some((x) => x.id === 'missed:2026-03-26'));
+  const b = E.analyse({ logs, ack: ['missed:2026-03-26'] }, '2026-06-01');
+  assert.ok(!b.warnings.some((x) => x.id === 'missed:2026-03-26'));
+});
+
+test('pregnancy mode: active pauses predictions and late warnings', () => {
+  const logs = regular('2026-01-01', 5, 28); // last 2026-04-23
+  const a = E.analyse({ logs, pregnancies: [{ start: '2026-05-25', end: null }] }, '2026-08-01');
+  assert.ok(a.pregnancy && a.pregnancy.active);
+  assert.strictEqual(a.current, null);
+  assert.strictEqual(a.predictions.length, 0);
+  assert.ok(!a.warnings.some((w) => /late/i.test(w.title)));
+  assert.strictEqual(a.pregnancy.lmp, '2026-04-23');
+  assert.strictEqual(a.pregnancy.week, Math.floor((E.toDay('2026-08-01') - E.toDay('2026-04-23')) / 7));
+  assert.strictEqual(a.pregnancy.days, E.toDay('2026-08-01') - E.toDay('2026-05-25') + 1);
+  assert.ok(E.dayInfo('2026-06-10', a).pregnant);
+  assert.ok(!E.dayInfo('2026-04-01', a).pregnant);
+  assert.strictEqual(a.stats.cyclesUsed, 4); // earlier cycles untouched
+});
+
+test('pregnancy mode: after it ends, waits for a period, then the gap is left out', () => {
+  const logs = regular('2026-01-01', 5, 28);
+  const pregs = [{ start: '2026-05-25', end: '2027-01-10' }];
+  const w = E.analyse({ logs, pregnancies: pregs }, '2027-01-20');
+  assert.ok(w.pregnancy && w.pregnancy.waiting);
+  assert.strictEqual(w.predictions.length, 0);
+  logs['2027-02-15'] = { flow: 'unknown' };
+  const b = E.analyse({ logs, pregnancies: pregs }, '2027-02-20');
+  assert.strictEqual(b.pregnancy, null);
+  assert.ok(b.current && b.current.day === 6);
+  assert.ok(b.predictions.length > 0);
+  const gap = b.cycles.find((c) => c.start === '2026-04-23');
+  assert.strictEqual(gap.kind, 'pregnancy');
+  assert.ok(!b.warnings.some((x) => /gap|missed/i.test(x.title)));
+  assert.strictEqual(Math.round(b.stats.cycleLength), 28);
+});
+
 console.log(`\n${passed} passed`);
