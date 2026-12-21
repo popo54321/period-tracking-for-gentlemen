@@ -35,7 +35,9 @@
         mood: typeof e.mood === 'string' ? e.mood : null,
         symptoms: Array.isArray(e.symptoms) ? e.symptoms.filter((s) => typeof s === 'string') : [],
         source: e.source === 'her' ? 'her' : 'guess',
+        cravings: Array.isArray(e.cravings) ? e.cravings.filter((c) => typeof c === 'string') : [],
       };
+      if (clean.cravings.length && !clean.symptoms.includes('cravings')) clean.symptoms.push('cravings');
       if (clean.flow || clean.mood || clean.symptoms.length) out.logs[k] = clean;
     }
     return out;

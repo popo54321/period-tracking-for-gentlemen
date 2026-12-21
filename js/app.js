@@ -42,7 +42,7 @@
   const moodById = (id) => C.MOODS.find((m) => m.id === id);
   const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const dots = (n) => `<span class="dots" aria-hidden="true">${[1, 2, 3].map((i) => `<i class="${i <= n ? '' : 'off'}"></i>`).join('')}</span>`;
-  const evChip = (code) => { const n = { S: 3, M: 2, W: 1 }[code]; return `<span class="ev">${dots(n)} ${C.EVIDENCE[code]}</span>`; };
+  const evChip = (code) => { const n = { S: 3, M: 2, W: 1 }[code]; return `<span class="ev" aria-label="Research: ${C.EVIDENCE[code]}">${dots(n)} ${C.EVIDENCE[code]}</span>`; };
   const pctText = (p) => p.pct === '?' ? '' : p.pct === '<1' ? ' · <1%' : ` · ~${p.pct}%`;
   const rand = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
@@ -117,6 +117,7 @@
     };
     entry.render();
     document.body.classList.add('locked-scroll');
+    setInert(true);
     history.pushState({ sheet: sheetStack.length }, '');
     requestAnimationFrame(() => requestAnimationFrame(() => {
       scrim.classList.add('show'); sheet.classList.add('show');
@@ -128,6 +129,7 @@
     enableDrag(entry);
     return entry;
   }
+  function setInert(on) { app.inert = on; tabbar.inert = on; }
   function requestClose(entry) {
     if (entry.opts.beforeClose && entry.opts.beforeClose() === false) return;
     history.back(); // popstate does the closing
@@ -141,7 +143,7 @@
     sheet.style.transform = '';
     scrim.classList.remove('show');
     setTimeout(() => { sheet.remove(); scrim.remove(); }, animate ? 260 : 0);
-    if (!sheetStack.length) document.body.classList.remove('locked-scroll');
+    if (!sheetStack.length) { document.body.classList.remove('locked-scroll'); setInert(false); }
     if (entry.opts.onClose) entry.opts.onClose();
     if (entry.trigger && entry.trigger.focus && document.contains(entry.trigger)) entry.trigger.focus({ preventScroll: true });
   }
@@ -204,6 +206,8 @@
       <button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'} ${hold ? 'hold' : ''}" data-dlg-ok>${hold ? '<span class="fill"></span>' : ''}<span>${esc(confirm)}</span></button>
       <button type="button" class="btn btn-secondary" data-dlg-cancel>Cancel</button></div>`;
     overlays.append(dialogScrim, dialogEl);
+    setInert(true);
+    sheetStack.forEach((e) => { e.sheet.inert = true; });
     history.pushState({ dialog: 1 }, '');
     requestAnimationFrame(() => requestAnimationFrame(() => { dialogScrim.classList.add('show'); dialogEl.classList.add('show'); dialogEl.querySelector('h3').focus(); }));
     dialogScrim.onclick = () => history.back();
@@ -233,6 +237,8 @@
     if (!dialogEl) return;
     const d = dialogEl, s = dialogScrim;
     dialogEl = dialogScrim = null;
+    sheetStack.forEach((e) => { e.sheet.inert = false; });
+    if (!sheetStack.length) setInert(false);
     d.classList.remove('show'); s.classList.remove('show');
     setTimeout(() => { d.remove(); s.remove(); }, immediate ? 0 : 300);
   }
@@ -263,7 +269,7 @@
       const [a, b] = lay[p];
       if (b < a) continue;
       const a0 = (a - 1) / L * 360 + gap, a1 = b / L * 360 - gap;
-      out += `<path d="${arcPath(R, a0, a1)}" fill="none" stroke="var(--ph-${p}-track)" stroke-width="${SW}"/>`;
+      out += `<path d="${arcPath(R, a0, a1)}" fill="none" stroke="var(--ph-${p})" stroke-opacity=".38" stroke-width="${Math.round(SW * 0.55)}"/>`;
       const eEnd = Math.min(b, dayDone);
       if (eEnd >= a) {
         const e1 = Math.min(a1, eEnd / L * 360 - (eEnd === b ? gap : 0));
@@ -343,6 +349,21 @@
     return esc(C.OUTLOOK[ph]);
   }
 
+  /** Top cravings for a phase: hers once there's enough data, otherwise typical. */
+  function snackRadar(ph) {
+    const pat = A.pattern.phases[ph];
+    const typical = C.CRAVING_TYPICAL[ph];
+    let ids, hers = false;
+    if (pat && pat.cravingsEnough && pat.topCravings.length) {
+      hers = true;
+      ids = pat.topCravings.slice();
+      for (const t of typical.ids) if (ids.length < 3 && !ids.includes(t)) ids.push(t);
+    } else ids = typical.ids;
+    const items = ids.map((id) => C.CRAVINGS.find((c) => c.id === id)).filter(Boolean);
+    return { items, hers, tip: typical.tip };
+  }
+  const radarList = (r) => r.items.map((c) => `<span class="snack"><span class="emoji" aria-hidden="true">${c.emoji}</span>${esc(c.label)}</span>`).join('');
+
   function renderToday() {
     const t = today();
     const head = `<header class="screen-head">${wordmark()}${data.pin ? `<button class="icon-btn" type="button" data-act="lock-now" aria-label="Lock now">${IC.lock}</button>` : ''}</header>`;
@@ -378,8 +399,10 @@
     let coming;
     if (due) {
       coming = `<div class="due-prompt"><p class="headline"><span class="emoji">🩸</span> ${cur.late > 0 ? `About ${plural(cur.late, 'day')} late. Did it start?` : 'Her period is due. Did it start?'}</p>
-        <div class="btns"><button class="btn btn-secondary btn-sm" type="button" data-act="due-yes">Yes, today</button><button class="btn btn-secondary btn-sm" type="button" data-act="due-no">Not yet</button></div>
-        ${cur.late > 3 ? '<p class="foot">Cycles drift: stress, travel and illness all do it.</p>' : ''}</div>`;
+        <div class="btns"><button class="btn btn-period btn-sm" type="button" data-act="due-yes">Yes, today</button><button class="btn btn-secondary btn-sm" type="button" data-act="due-no">Not yet</button>
+        ${cur.late > 3 ? '<button class="btn btn-secondary btn-sm" type="button" data-act="add-first" style="flex-basis:100%">It started earlier…</button>' : ''}</div>
+        ${cur.late > 10 ? '<p class="foot">This is later than her usual range. Stress, illness and travel can all delay a period; if it continues, a pregnancy test or a doctor\'s visit may be sensible.</p>'
+          : cur.late > 3 ? '<p class="foot">Cycles drift: stress, travel and illness all do it.</p>' : ''}</div>`;
     } else {
       const npc = nextPhaseChange();
       const rows = [];
@@ -394,6 +417,9 @@
       }
       coming = `<p class="eyebrow">Coming up</p><div class="coming">${rows.join('')}</div>`;
     }
+    const radar = snackRadar(ph);
+    const radarRow = `<hr class="hairline"><p class="eyebrow">Snack radar</p><div class="snacks">${radarList(radar)}</div>
+      <p class="foot" style="margin:6px 0 0">${radar.hers ? 'From her own logs for this phase.' : esc(radar.tip)}</p>`;
     const preg = cur.pregnancy;
     const pregRow = `<hr class="hairline"><div class="preg-row"><span>Pregnancy chance today</span>
       <span class="level-badge">${esc(preg.label)}${pctText(preg)}</span></div>
@@ -421,6 +447,7 @@
           </div>
         </button>
       </div>
+      ${localStorage.getItem('watchout.ringHint') ? '' : '<p class="foot ring-hint">Tap the ring for her full phase guide</p>'}
       <div class="card outlook">
         <button class="card tappable" type="button" data-act="phase" data-phase="${ph}" style="box-shadow:none;border:0;padding:0;margin:0;background:none">
           <p class="eyebrow">Mood outlook</p>
@@ -428,9 +455,10 @@
         </button>
         <hr class="hairline">
         ${coming}
+        ${radarRow}
         ${pregRow}
       </div>
-      <div class="today-cta">${cta}</div>`;
+      <div class="today-cta${due ? ' static' : ''}">${cta}</div>`;
   }
 
   function installHintHTML() {
@@ -495,12 +523,14 @@
         <h4>✅ DO</h4><p>${pb.do.map(esc).join(' · ')}</p>
         <h4>🚫 DON'T</h4><p>${pb.dont.map(esc).join(' · ')}</p>
       </div>
+      ${(() => { const r = snackRadar(p); return `<div class="card" style="background:var(--surface-2);box-shadow:none;border:0"><p class="eyebrow">Snack radar</p><div class="snacks">${radarList(r)}</div><p class="foot" style="margin:6px 0 0">${r.hers ? 'From her own logs for this phase.' : esc(r.tip)}</p></div>`; })()}
       ${groups}
       <button class="btn-text center" type="button" data-act="dots-help">What do the dots mean?</button>
       <p class="disclaimer">Not medical advice. Not contraception.</p>`;
   }
 
   function openPhaseSheet(phase) {
+    localStorage.setItem('watchout.ringHint', '1');
     let current = phase;
     const here = A.current ? (A.current.late ? 'watchout' : A.current.phase) : null;
     const entry = openSheet({
@@ -550,12 +580,13 @@
     const load = () => {
       const e = data.logs[date];
       original = e ? JSON.stringify(e) : null;
-      draft = e ? JSON.parse(JSON.stringify(e)) : { flow: null, mood: null, symptoms: [], source: localStorage.getItem(LS.source) || 'guess' };
+      draft = e ? JSON.parse(JSON.stringify(e)) : { flow: null, mood: null, symptoms: [], cravings: [], source: localStorage.getItem(LS.source) || 'guess' };
+      if (!draft.cravings) draft.cravings = [];
       if (preset && preset.flow && !draft.flow) draft.flow = preset.flow;
       preset = null;
     };
     load();
-    const isEmpty = (d) => !d.flow && !d.mood && !d.symptoms.length;
+    const isEmpty = (d) => !d.flow && !d.mood && !d.symptoms.length && !d.cravings.length;
     const dirty = () => {
       const cur = isEmpty(draft) ? null : JSON.stringify(draft);
       if (!original) return !!cur;
@@ -595,6 +626,9 @@
           <div class="section"><p class="eyebrow">Symptoms</p>
             <div class="chips">${C.SYMPTOMS.map((s) => `<button type="button" class="chip" aria-pressed="${draft.symptoms.includes(s.id)}" data-sym="${s.id}"><span class="emoji" aria-hidden="true">${s.emoji}</span>${s.label}</button>`).join('')}</div>
           </div>
+          ${draft.symptoms.includes('cravings') ? `<div class="section craving-box"><p class="eyebrow">What's she craving?</p>
+            <div class="chips">${C.CRAVINGS.map((c) => `<button type="button" class="chip" aria-pressed="${draft.cravings.includes(c.id)}" data-crave="${c.id}"><span class="emoji" aria-hidden="true">${c.emoji}</span>${c.label}</button>`).join('')}</div>
+            <p class="helper">Pick any. This feeds her Snack radar.</p></div>` : ''}
           <div class="section"><p class="eyebrow">How do you know?</p>
             <div class="seg" role="radiogroup" aria-label="Source">
               <button type="button" role="radio" aria-checked="${draft.source !== 'her'}" data-src="guess"><span class="emoji" aria-hidden="true">🤔</span> My guess</button>
@@ -603,15 +637,28 @@
             <p class="helper">Her own answers count double when I learn her pattern.</p>
           </div>`;
       },
-      foot: () => `${original ? '<button class="btn-text danger" type="button" data-clear>Clear day</button>' : '<span style="flex:1"></span>'}
+      foot: () => `${original ? '<button class="btn-text danger" type="button" data-clear>Clear day</button>' : ''}
         <button class="btn btn-primary" type="button" data-save ${dirty() ? '' : 'disabled'}>Save</button>`,
       mount: (sheet) => {
-        const re = () => { const st = sheet.querySelector('.sheet-body').scrollTop; entry.render(); sheet.querySelector('.sheet-body').scrollTop = st; };
+        const re = () => {
+          const k = document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-flow],[data-mood],[data-sym],[data-src],[data-crave]');
+          const sel = k && [...k.attributes].find((a) => a.name.startsWith('data-'));
+          const st = sheet.querySelector('.sheet-body').scrollTop;
+          entry.render();
+          sheet.querySelector('.sheet-body').scrollTop = st;
+          if (sel) { const el = sheet.querySelector(`[${sel.name}="${CSS.escape(sel.value)}"]`); if (el) el.focus({ preventScroll: true }); }
+        };
         sheet.querySelectorAll('[data-flow]').forEach((b) => b.onclick = () => { draft.flow = b.dataset.flow || null; vib(8); re(); });
         sheet.querySelectorAll('[data-mood]').forEach((b) => b.onclick = () => { draft.mood = draft.mood === b.dataset.mood ? null : b.dataset.mood; vib(8); re(); });
         sheet.querySelectorAll('[data-sym]').forEach((b) => b.onclick = () => {
           const s = b.dataset.sym;
           draft.symptoms = draft.symptoms.includes(s) ? draft.symptoms.filter((x) => x !== s) : [...draft.symptoms, s];
+          if (s === 'cravings' && !draft.symptoms.includes('cravings')) draft.cravings = [];
+          vib(8); re();
+        });
+        sheet.querySelectorAll('[data-crave]').forEach((b) => b.onclick = () => {
+          const c = b.dataset.crave;
+          draft.cravings = draft.cravings.includes(c) ? draft.cravings.filter((x) => x !== c) : [...draft.cravings, c];
           vib(8); re();
         });
         sheet.querySelectorAll('[data-src]').forEach((b) => b.onclick = () => { draft.source = b.dataset.src; vib(8); re(); });
@@ -722,7 +769,8 @@
         const bc = ['pbar'];
         if (prev !== info.phase) bc.push('start');
         if (next !== info.phase) bc.push('end');
-        bar = `<span class="${bc.join(' ')}" style="background:var(--ph-${info.phase}${future || info.predicted ? '-track' : ''})"></span>`;
+        if (future || info.predicted) bc.push('pred');
+        bar = `<span class="${bc.join(' ')}" style="background:var(--ph-${info.phase})"></span>`;
       }
       const aria = [fmtLong(iso), state, mood ? `Mood: ${mood.label}` : '', info.phase ? `Phase: ${phaseName(info.phase)}${future ? ' (predicted)' : ''}` : '', info.ovulation ? 'Estimated ovulation' : ''].filter(Boolean).join('. ');
       cells.push(`<button type="button" class="${cls.join(' ')}" data-day="${iso}" aria-label="${esc(aria)}">
@@ -740,11 +788,11 @@
       <div class="cal-grid ${dir ? (dir > 0 ? 'slide-l' : 'slide-r') : ''}" id="cal-grid">${cells.join('')}</div>
       <div class="legend" aria-label="Legend">
         ${E.PHASES.map((p) => `<span><i class="lg-dot" style="background:var(--ph-${p})"></i>${p === 'watchout' ? '⚠️ ' : ''}${esc(phaseName(p))}</span>`).join('')}
-        <span><i class="lg-solid"></i>logged</span><span><i class="lg-dash"></i>predicted</span><span><i class="lg-ov"></i>ovulation (est.)</span>
+        <span><i class="lg-solid"></i>logged</span><span><i class="lg-dash"></i>predicted</span><span><i class="lg-ov"></i>ovulation</span>
       </div>
       <div class="cal-nav">
         <button class="icon-btn" type="button" data-act="cal-prev" aria-label="Previous month" ${ym <= b.min ? 'disabled' : ''}>${IC.left}</button>
-        <button class="btn btn-secondary" type="button" data-act="cal-today" ${ym === monthOf(t) ? 'disabled' : ''}>Today</button>
+        ${ym === monthOf(t) ? '<span class="spacer"></span>' : '<button class="btn btn-secondary" type="button" data-act="cal-today">Back to today</button>'}
         <button class="icon-btn" type="button" data-act="cal-next" aria-label="Next month" ${ym >= b.max ? 'disabled' : ''}>${IC.right}</button>
       </div>`;
   }
@@ -828,7 +876,7 @@
 
     // fertility
     const cur = A.current;
-    const ov = addDays(p1.start, -(A.tune.ovBefore || 14));
+    const ov = addDays((rest[0] || p1).start, -(A.tune.ovBefore || 14));
     let fertileStart = addDays(ov, -5), fertileEnd = addDays(ov, 1);
     // if this cycle's window hasn't passed, show it
     const thisOv = addDays(cur.start, A.layout.ovulation - 1);
@@ -836,7 +884,7 @@
     const fert = `<div class="card">
       <p class="eyebrow">Pregnancy chance (rough)</p>
       <div class="list-row"><span>Today</span><span class="level-badge">${esc(cur.pregnancy.label)}${pctText(cur.pregnancy)}</span></div>
-      <div class="list-row"><span>Most fertile days (est.)</span><span class="r">${esc(fmtDM(fertileStart))}–${esc(fmtDM(fertileEnd))}</span></div>
+      <div class="list-row"><span>${fertileStart <= t ? 'Fertile window now (est.)' : 'Next fertile window (est.)'}</span><span class="r">${esc(fmtDM(fertileStart))}–${esc(fmtDM(fertileEnd))}</span></div>
       <p class="foot" style="margin:8px 0 0">Based on research into the chance of pregnancy from unprotected sex on each day around ovulation, widened because her ovulation date is only estimated. A rough estimate. Never use it as contraception.</p>
     </div>`;
 
@@ -854,7 +902,7 @@
       ? 'Using the standard timing. Log her mood for 2+ cycles and the phases start shifting to fit her.'
       : `Phases are ${tunePct}% based on her logs. WATCHOUT! starts about ${tu.watchLen} days before her period${tu.learnedPeak ? `, and her Peak sits about ${tu.ovBefore} days before it` : ''}.`;
     const tune = `<div class="card"><p class="eyebrow">Phase timing</p><p style="margin:0">${esc(tuneText)}</p>
-      <div class="progress" aria-label="${tunePct}% personalised"><i style="width:${tunePct}%"></i></div></div>`;
+      <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${tunePct}" aria-label="Phase timing personalised"><i style="width:${tunePct}%"></i></div></div>`;
 
     // pattern
     let pattern;
@@ -862,12 +910,13 @@
       pattern = `<div class="card" style="padding:4px 16px">${E.PHASES.map((p) => {
         const pp = A.pattern.phases[p];
         const m = pp.topMoods[0] && moodById(pp.topMoods[0].mood);
-        return `<div class="pat-row"><span>${phaseLabel(p)}</span><span class="r sub">${m ? `<span class="emoji">${m.emoji}</span> ${esc(m.label)} · ${Math.round(pp.topMoods[0].share * 100)}%` : 'Not enough logs'}</span></div>`;
-      }).join('')}</div>${A.pattern.rough ? `<p class="foot" style="margin:-4px 4px 12px">Her toughest days usually run from ${A.pattern.rough.from} to ${A.pattern.rough.to} days before her period.</p>` : ''}`;
+        const ok = pp.enough && m;
+        return `<div class="pat-row"><span>${phaseLabel(p)}</span><span class="r sub">${ok ? `<span class="emoji">${m.emoji}</span> ${esc(m.label)} · ${Math.round(pp.topMoods[0].share * 100)}% of logs` : 'Not enough logs yet'}</span></div>`;
+      }).join('')}</div>${(() => { const w = A.pattern.phases.watchout; if (!w.cravingsEnough) return ''; const names = w.topCravings.map((id) => { const c = C.CRAVINGS.find((x) => x.id === id); return c ? c.emoji + ' ' + c.label.toLowerCase() : ''; }).filter(Boolean); return `<p class="foot" style="margin:-4px 4px 8px">Before her period she mostly craves ${esc(names.join(', '))}.</p>`; })()}${A.pattern.rough ? `<p class="foot" style="margin:-4px 4px 12px">Her toughest stretch: the last ${A.pattern.rough.from} days before her period.</p>` : ''}`;
     } else {
       const c = Math.min(3, A.pattern.cyclesWithLogs);
       pattern = `<div class="card"><p style="margin:0">Log her mood for 3 cycles to unlock her pattern.</p>
-        <div class="progress"><i style="width:${c / 3 * 100}%"></i></div><p class="foot" style="margin:6px 0 0">${c} / 3 cycles</p></div>`;
+        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="3" aria-valuenow="${c}" aria-label="Cycles of mood logs"><i style="width:${c / 3 * 100}%"></i></div><p class="foot" style="margin:6px 0 0">${c} / 3 cycles</p></div>`;
     }
 
     // history

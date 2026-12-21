@@ -321,14 +321,14 @@
    */
   function learnPattern(logs, periods, layout, L, todayN, tune) {
     const byPhase = {};
-    PHASES.forEach((p) => { byPhase[p] = { moods: {}, symptoms: {}, total: 0, cycles: new Set() }; });
+    PHASES.forEach((p) => { byPhase[p] = { moods: {}, symptoms: {}, cravings: {}, cravingLogs: 0, total: 0, cycles: new Set(), cravingCycles: new Set() }; });
     const byDaysBefore = {}; // days before next period → {neg, pos, total}
     let totalLogs = 0;
     const cyclesWithLogs = new Set();
 
     for (const iso of Object.keys(logs)) {
       const entry = logs[iso];
-      if (!entry || (!entry.mood && !(entry.symptoms && entry.symptoms.length))) continue;
+      if (!entry || (!entry.mood && !(entry.symptoms && entry.symptoms.length) && !(entry.cravings && entry.cravings.length))) continue;
       const d = toDay(iso);
       if (d > todayN) continue;
       // find cycle containing d
@@ -363,6 +363,11 @@
         }
       }
       (entry.symptoms || []).forEach((s) => { bucket.symptoms[s] = (bucket.symptoms[s] || 0) + weight; });
+      if (entry.cravings && entry.cravings.length) {
+        bucket.cravingLogs++;
+        bucket.cravingCycles.add(idx);
+        entry.cravings.forEach((c) => { bucket.cravings[c] = (bucket.cravings[c] || 0) + weight; });
+      }
     }
 
     const phases = {};
@@ -376,6 +381,10 @@
         total: b.total,
         topMoods: moods.slice(0, 3).map(([mood, c]) => ({ mood, share: c / b.total })),
         topSymptoms: symptoms.slice(0, 3).map(([s]) => s),
+        // Her own cravings for this phase, once logged on 3+ days across 2+ cycles
+        cravingsEnough: b.cravingLogs >= 3 && b.cravingCycles.size >= 2,
+        cravingLogs: b.cravingLogs,
+        topCravings: Object.entries(b.cravings).sort((a, c) => c[1] - a[1]).slice(0, 3).map(([c]) => c),
       };
     }
 

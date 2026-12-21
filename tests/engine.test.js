@@ -162,4 +162,20 @@ test('pregnancy chance peaks around ovulation', () => {
   assert.strictEqual(at(26).level, 'verylow');
 });
 
+
+test('learns her cravings per phase', () => {
+  const starts = ['2026-06-01', '2026-06-29', '2026-07-27', '2026-08-24'];
+  const logs = logsFromStarts(starts, 4);
+  for (let i = 1; i < starts.length; i++) {
+    const n = E.toDay(starts[i]);
+    logs[E.fromDay(n - 3)] = { symptoms: ['cravings'], cravings: ['salty', 'cheesy'] };
+    logs[E.fromDay(n - 2)] = { symptoms: ['cravings'], cravings: ['salty'] };
+  }
+  const a = E.analyse({ logs }, '2026-08-30');
+  const w = a.pattern.phases.watchout;
+  assert.ok(w.cravingsEnough);
+  assert.deepStrictEqual(w.topCravings.slice(0, 2), ['salty', 'cheesy']);
+  assert.strictEqual(a.pattern.phases.peak.cravingsEnough, false);
+});
+
 console.log(`\n${passed} passed`);

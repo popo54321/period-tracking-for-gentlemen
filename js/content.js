@@ -183,6 +183,28 @@
     { id: 'energy', emoji: '🔋', label: 'Low energy' },
   ];
 
+  // Food cravings. Typical by phase: the strongest research signal is sweet / high-fat /
+  // carb cravings in the week or so before a period; comfort food during it.
+  const CRAVINGS = [
+    { id: 'chocolate', emoji: '🍫', label: 'Chocolate' },
+    { id: 'sweet',     emoji: '🍬', label: 'Sweets' },
+    { id: 'salty',     emoji: '🍟', label: 'Salty' },
+    { id: 'carbs',     emoji: '🍕', label: 'Carbs' },
+    { id: 'cheesy',    emoji: '🧀', label: 'Cheesy' },
+    { id: 'spicy',     emoji: '🌶️', label: 'Spicy' },
+    { id: 'icecream',  emoji: '🍦', label: 'Ice cream' },
+    { id: 'warm',      emoji: '🍜', label: 'Warm food' },
+    { id: 'fizzy',     emoji: '🥤', label: 'Fizzy drinks' },
+    { id: 'fruit',     emoji: '🍓', label: 'Fruit' },
+  ];
+  const CRAVING_TYPICAL = {
+    period:   { ids: ['chocolate', 'warm', 'carbs'],  tip: 'Comfort food. A warm meal and a bar of chocolate never lose.' },
+    fresh:    { ids: ['fruit', 'spicy', 'fizzy'],     tip: 'Appetite is calm. Lighter, fresher food goes down well.' },
+    peak:     { ids: ['fruit', 'spicy', 'icecream'],  tip: 'Appetite at its lowest. She may skip the snacks entirely.' },
+    settling: { ids: ['carbs', 'cheesy', 'sweet'],    tip: 'Hunger is creeping up. Keep the cupboard stocked.' },
+    watchout: { ids: ['chocolate', 'salty', 'sweet'], tip: 'Peak craving season. Chocolate and crisps are diplomacy.' },
+  };
+
   const FLOWS = [
     { id: 'spotting', label: 'Spotting' },
     { id: 'light',    label: 'Light' },
@@ -200,9 +222,9 @@
     watchout: 'Short fuse, big feelings. Snacks, patience, listen.',
   };
 
-  const EVIDENCE = { S: 'Strong', M: 'Moderate', W: 'Weak' };
+  const EVIDENCE = { S: 'Strong evidence', M: 'Some evidence', W: 'Thin evidence' };
 
-  const Content = { GROUPS, OUTLOOK, PHASE_INFO, CATEGORIES, PLAYBOOK, MOODS, SYMPTOMS, FLOWS, EVIDENCE };
+  const Content = { CRAVINGS, CRAVING_TYPICAL, GROUPS, OUTLOOK, PHASE_INFO, CATEGORIES, PLAYBOOK, MOODS, SYMPTOMS, FLOWS, EVIDENCE };
   if (typeof module !== 'undefined' && module.exports) module.exports = Content;
   else root.Content = Content;
 })(typeof window !== 'undefined' ? window : globalThis);
