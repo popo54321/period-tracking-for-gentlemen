@@ -414,3 +414,7 @@ button.row:active { background: var(--surface-2); }
 .craving-box { background: var(--surface-2); border-radius: 18px; padding: 12px; }
 .craving-box .chip { background: var(--surface); }
 .craving-box .chip[aria-pressed=true] { background: var(--ink); }
+
+/* ---------- fingerprint / face ---------- */
+.bio-btn { gap: 8px; margin-top: 8px; color: var(--text-1); }
+.bio-btn svg { width: 24px; height: 24px; }

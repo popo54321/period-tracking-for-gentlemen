@@ -178,4 +178,11 @@ test('learns her cravings per phase', () => {
   assert.strictEqual(a.pattern.phases.peak.cravingsEnough, false);
 });
 
+
+test('"Not sure" flow still counts as a period day', () => {
+  const p = E.derivePeriods({ '2026-11-01': { flow: 'unknown' }, '2026-11-02': { flow: 'unknown' }, '2026-11-29': { flow: 'unknown' } });
+  assert.strictEqual(p.length, 2);
+  assert.strictEqual(p[0].days, 2);
+});
+
 console.log(`\n${passed} passed`);

@@ -7,6 +7,7 @@
     onboarded: false,
     settings: { cycleLength: 28, periodLength: 5, theme: 'system' },
     pin: null, // { salt, hash }
+    bio: null, // fingerprint/face unlock: { id, pub, alg }
     logs: {},  // 'YYYY-MM-DD': { flow, mood, symptoms: [], source: 'guess'|'her' }
   });
 
@@ -31,7 +32,7 @@
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) continue;
       const e = logs[k] || {};
       const clean = {
-        flow: ['spotting', 'light', 'medium', 'heavy'].includes(e.flow) ? e.flow : null,
+        flow: ['spotting', 'unknown', 'light', 'medium', 'heavy'].includes(e.flow) ? e.flow : null,
         mood: typeof e.mood === 'string' ? e.mood : null,
         symptoms: Array.isArray(e.symptoms) ? e.symptoms.filter((s) => typeof s === 'string') : [],
         source: e.source === 'her' ? 'her' : 'guess',
@@ -73,7 +74,7 @@
     return 'f' + (h >>> 0).toString(16);
   }
   async function setPin(data, pin) {
-    if (!pin) { data.pin = null; save(data); return; }
+    if (!pin) { data.pin = null; data.bio = null; save(data); return; }
     const salt = Array.from(root.crypto.getRandomValues(new Uint8Array(8))).map((b) => b.toString(16).padStart(2, '0')).join('');
     data.pin = { salt, hash: await hashPin(pin, salt) };
     save(data);
@@ -87,6 +88,7 @@
   function exportJSON(data) {
     const copy = JSON.parse(JSON.stringify(data));
     delete copy.pin; // never export the PIN
+    delete copy.bio; // or the fingerprint/face key
     copy.exportedAt = new Date().toISOString();
     copy.app = 'WATCHOUT!';
     return JSON.stringify(copy, null, 2);
@@ -96,6 +98,7 @@
     if (!parsed || typeof parsed !== 'object' || !parsed.logs) throw new Error('This file is not a WATCHOUT! backup.');
     const next = normalise(parsed);
     next.pin = current.pin; // keep this phone's PIN
+    next.bio = current.bio;
     next.onboarded = true;
     save(next);
     return next;

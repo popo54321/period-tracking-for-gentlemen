@@ -44,6 +44,7 @@
   const dots = (n) => `<span class="dots" aria-hidden="true">${[1, 2, 3].map((i) => `<i class="${i <= n ? '' : 'off'}"></i>`).join('')}</span>`;
   const evChip = (code) => { const n = { S: 3, M: 2, W: 1 }[code]; return `<span class="ev" aria-label="Research: ${C.EVIDENCE[code]}">${dots(n)} ${C.EVIDENCE[code]}</span>`; };
   const pctText = (p) => p.pct === '?' ? '' : p.pct === '<1' ? ' · <1%' : ` · ~${p.pct}%`;
+  const isBleed = (f) => ['unknown', 'light', 'medium', 'heavy'].includes(f);
   const rand = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
   function recompute() { A = E.analyse(data, today()); }
@@ -60,6 +61,7 @@
     right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
     lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>',
     back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="M16 9.5l-5 5M11 9.5l5 5"/></svg>',
+    finger: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M7.5 4.6A8 8 0 0 1 20 11v1.5"/><path d="M4.3 8.2A8 8 0 0 0 4 11v2"/><path d="M8 20.5c-.8-1.6-1-3.4-1-5.5v-4a5 5 0 0 1 10 0v2"/><path d="M12 11v4c0 2.6.7 4.6 2 6"/><path d="M17 16.5c0 1.6.3 2.9.9 4"/><path d="M9.7 11a2.3 2.3 0 0 1 4.6 0v4"/></svg>',
     mark: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 4a8 8 0 1 1-5.66 2.34"/></svg>',
   };
   const wordmark = (big) => `<span class="wordmark${big ? ' big' : ''}">WATCHOUT<span class="bang">!</span></span>`;
@@ -614,8 +616,15 @@
         return `${sub ? `<p class="sub" style="text-align:center;margin:0 0 8px">${sub}</p>` : ''}
           <div class="section"><p class="eyebrow">Period</p>
             <div class="seg small" role="radiogroup" aria-label="Period flow">
-              ${[{ id: null, label: 'None' }, ...C.FLOWS].map((f) => `<button type="button" role="radio" aria-checked="${draft.flow === f.id}" data-flow="${f.id || ''}">${draft.flow === f.id && f.id ? '<span class="dot"></span>' : ''}${f.label}</button>`).join('')}
+              ${[['', 'No'], ['yes', 'Yes'], ['spotting', 'Spotting']].map(([id, label]) => {
+                const on = id === '' ? !draft.flow : id === 'yes' ? isBleed(draft.flow) : draft.flow === id;
+                return `<button type="button" role="radio" aria-checked="${on}" data-flow="${id}">${on && id ? '<span class="dot"></span>' : ''}${label}</button>`;
+              }).join('')}
             </div>
+            ${isBleed(draft.flow) ? `<p class="eyebrow" style="margin-top:12px">How heavy? <span style="text-transform:none;letter-spacing:0;font-weight:500">(optional)</span></p>
+            <div class="seg small" role="radiogroup" aria-label="How heavy">
+              ${[['unknown', 'Not sure'], ['light', 'Light'], ['medium', 'Medium'], ['heavy', 'Heavy']].map(([id, label]) => `<button type="button" role="radio" aria-checked="${draft.flow === id}" data-heavy="${id}">${label}</button>`).join('')}
+            </div>` : ''}
             ${isStart ? `<p class="helper">↳ Marked as a period start. I'll assume ~${A.stats.periodLength} days unless you log more.</p>` : ''}
           </div>
           <div class="section"><p class="eyebrow">Her mood</p>
@@ -641,14 +650,19 @@
         <button class="btn btn-primary" type="button" data-save ${dirty() ? '' : 'disabled'}>Save</button>`,
       mount: (sheet) => {
         const re = () => {
-          const k = document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-flow],[data-mood],[data-sym],[data-src],[data-crave]');
+          const k = document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-flow],[data-heavy],[data-mood],[data-sym],[data-src],[data-crave]');
           const sel = k && [...k.attributes].find((a) => a.name.startsWith('data-'));
           const st = sheet.querySelector('.sheet-body').scrollTop;
           entry.render();
           sheet.querySelector('.sheet-body').scrollTop = st;
           if (sel) { const el = sheet.querySelector(`[${sel.name}="${CSS.escape(sel.value)}"]`); if (el) el.focus({ preventScroll: true }); }
         };
-        sheet.querySelectorAll('[data-flow]').forEach((b) => b.onclick = () => { draft.flow = b.dataset.flow || null; vib(8); re(); });
+        sheet.querySelectorAll('[data-flow]').forEach((b) => b.onclick = () => {
+          const v = b.dataset.flow;
+          draft.flow = v === '' ? null : v === 'yes' ? (isBleed(draft.flow) ? draft.flow : 'unknown') : v;
+          vib(8); re();
+        });
+        sheet.querySelectorAll('[data-heavy]').forEach((b) => b.onclick = () => { draft.flow = b.dataset.heavy; vib(8); re(); });
         sheet.querySelectorAll('[data-mood]').forEach((b) => b.onclick = () => { draft.mood = draft.mood === b.dataset.mood ? null : b.dataset.mood; vib(8); re(); });
         sheet.querySelectorAll('[data-sym]').forEach((b) => b.onclick = () => {
           const s = b.dataset.sym;
@@ -755,7 +769,7 @@
       if (iso === t) cls.push('today');
       let state = '';
       if (log && log.flow === 'spotting') { cls.push('spotting'); state = 'Spotting'; }
-      else if (log && log.flow) { cls.push('period'); state = `Period, ${log.flow}`; }
+      else if (log && log.flow) { cls.push('period'); state = log.flow === 'unknown' ? 'Period' : `Period, ${log.flow}`; }
       else if (assumed.has(iso) && !future) { cls.push('assumed'); state = 'Period (assumed)'; }
       else if (predicted.has(iso) && iso >= t) { cls.push('predicted'); state = 'Predicted period'; }
       else if (assumed.has(iso)) { cls.push('assumed'); state = 'Period (assumed)'; }
@@ -835,7 +849,7 @@
     const before = data.logs[iso] ? JSON.parse(JSON.stringify(data.logs[iso])) : null;
     const e = before ? JSON.parse(JSON.stringify(before)) : { flow: null, mood: null, symptoms: [], source: 'guess' };
     const had = e.flow && e.flow !== 'spotting';
-    e.flow = had ? null : 'medium';
+    e.flow = had ? null : 'unknown';
     S.setLog(data, iso, e); recompute(); vib(15); render();
     toast(had ? `Period removed · ${fmtDM(iso)}` : `Period start added · ${fmtDM(iso)}`, { undo: () => { S.setLog(data, iso, before || {}); recompute(); render(); } });
   }
@@ -950,8 +964,9 @@
       <div class="group">
         <button class="row" type="button" data-act="pin-toggle" role="switch" aria-checked="${!!data.pin}"><span class="emoji" aria-hidden="true">🔐</span><span class="lbl">PIN lock</span><span class="switch" aria-checked="${!!data.pin}"></span></button>
         ${data.pin ? '<button class="row" type="button" data-act="pin-change"><span class="lbl">Change PIN</span><span class="chev">›</span></button>' : ''}
+        ${data.pin && (ui.bioAvail || data.bio) ? `<button class="row" type="button" data-act="bio-toggle" role="switch" aria-checked="${!!data.bio}"><span class="lbl">Fingerprint or face unlock</span><span class="switch" aria-checked="${!!data.bio}"></span></button>` : ''}
       </div>
-      <p class="footnote">Hides the app behind a 6-digit PIN. It's a curtain, not a vault.</p>
+      <p class="footnote">Hides the app behind a 6-digit PIN. It's a curtain, not a vault.${data.pin && (ui.bioAvail || data.bio) ? ' Fingerprint or face uses your phone\'s own screen lock; the PIN always works too.' : ''}</p>
 
       <p class="eyebrow section-title">Her defaults</p>
       <div class="group">
@@ -1109,14 +1124,26 @@
     lock.setAttribute('aria-label', 'Locked');
     lock.innerHTML = `<div style="text-align:center;color:var(--text-1)">${IC.mark.replace('width="18" height="18"', 'width="40" height="40"')}<div style="margin-top:8px">${wordmark()}</div></div>
       <h1 class="title2" style="margin-top:28px">Enter your PIN</h1>${pinDots}<p class="pin-msg" aria-live="assertive"></p>
+      ${data.bio ? `<button class="btn-text bio-btn" type="button" data-bio>${IC.finger}<span>Use fingerprint or face</span></button>` : ''}
       <div class="spacer"></div>${keypadHTML(true)}`;
     document.body.append(lock);
     app.setAttribute('aria-hidden', 'true');
     tabbar.hidden = true;
     app.innerHTML = '';
+    const unlock = () => { lockFails = 0; ui.locked = false; lock.remove(); app.removeAttribute('aria-hidden'); onUnlock && onUnlock(); };
+    const bioBtn = lock.querySelector('[data-bio]');
+    let bioBusy = false;
+    const tryBio = async () => {
+      if (!data.bio || bioBusy || !document.contains(lock)) return;
+      bioBusy = true;
+      try { if (await window.Bio.verify(data.bio)) { vib(15); unlock(); return; } lock.querySelector('.pin-msg').textContent = 'Didn\'t work. Use your PIN.'; }
+      catch (e) { /* cancelled or not allowed: the PIN is right there */ }
+      finally { bioBusy = false; }
+    };
+    if (bioBtn) { bioBtn.onclick = tryBio; setTimeout(tryBio, 350); }
     const kp = wireKeypad(lock, async (pin, reset) => {
       if (await S.checkPin(data, pin)) {
-        lockFails = 0; ui.locked = false; lock.remove(); app.removeAttribute('aria-hidden'); onUnlock && onUnlock();
+        unlock();
       } else {
         lockFails++; reset();
         if (lockFails >= 5) {
@@ -1305,7 +1332,7 @@
       const t = today();
       const before = data.logs[t] ? JSON.parse(JSON.stringify(data.logs[t])) : null;
       const e = before ? JSON.parse(JSON.stringify(before)) : { flow: null, mood: null, symptoms: [], source: 'guess' };
-      e.flow = 'medium';
+      e.flow = 'unknown';
       S.setLog(data, t, e); vib(15); render();
       toast('Logged. Hot water bottle o\'clock.', { undo: () => { S.setLog(data, t, before || {}); render(); } });
     },
@@ -1323,6 +1350,18 @@
     'all-history': () => { ui.showAllHistory = true; render('keep'); },
     'pin-toggle': () => data.pin ? openPinSetup(() => render('keep'), 'remove') : openPinSetup(() => render('keep'), 'set'),
     'pin-change': () => openPinSetup(() => render('keep'), 'change'),
+    'bio-toggle': async () => {
+      if (data.bio) { data.bio = null; S.save(data); render('keep'); toast('Fingerprint and face unlock off.'); return; }
+      try {
+        data.bio = await window.Bio.register();
+        // prove it works before relying on it
+        if (!(await window.Bio.verify(data.bio))) throw new Error('verify failed');
+        S.save(data); vib(15); render('keep'); toast('Done. Your finger or face is the key now.');
+      } catch (e) {
+        data.bio = null; S.save(data); render('keep');
+        if (!e || e.name !== 'NotAllowedError') toast('Couldn\'t set that up on this phone. Your PIN still works.');
+      }
+    },
     'step': (el) => {
       const k = el.dataset.k, d = +el.dataset.d;
       const lim = k === 'cycleLength' ? [21, 45] : [2, 10];
@@ -1349,7 +1388,7 @@
       const iso = el.dataset.date;
       const e = data.logs[iso] ? JSON.parse(JSON.stringify(data.logs[iso])) : { flow: null, mood: null, symptoms: [], source: 'guess' };
       const isStart = A.periods.some((p) => p.start === iso);
-      e.flow = isStart ? null : 'medium';
+      e.flow = isStart ? null : 'unknown';
       S.setLog(data, iso, e); vib(8); render();
     },
   };
@@ -1365,7 +1404,7 @@
         const info = E.dayInfo(iso, A);
         toast(`Can't log the future. Yet. 🔮${info.phase ? ` Predicted: ${phaseEmoji(info.phase)} ${phaseName(info.phase)}` : ''}`);
       } else {
-        const preset = ui.calBanner && !A.hasData ? { flow: 'medium' } : null;
+        const preset = ui.calBanner && !A.hasData ? { flow: 'unknown' } : null;
         openLogSheet(iso, preset);
       }
       return;
@@ -1434,6 +1473,7 @@
   // ======================================================================
   function boot() {
     applyTheme();
+    if (window.Bio) window.Bio.available().then((v) => { ui.bioAvail = v; if (ui.tab === 'settings' && !ui.locked && data.onboarded) render('keep'); });
     recompute();
     const hash = location.hash.slice(1);
     if (TABS.some(([id]) => id === hash)) ui.tab = hash;

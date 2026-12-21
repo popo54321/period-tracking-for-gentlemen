@@ -30,7 +30,7 @@
 
   // ---------- constants ----------
   const PHASES = ['period', 'fresh', 'peak', 'settling', 'watchout'];
-  const BLEED = { light: 1, medium: 1, heavy: 1 }; // spotting does not start a period
+  const BLEED = { unknown: 1, light: 1, medium: 1, heavy: 1 }; // spotting does not start a period
   const MERGE_GAP = 2;        // flow days at most 2 days apart belong to one period
   const MIN_CYCLE = 15;       // shorter gaps are treated as data errors
   const MAX_CYCLE = 60;       // longer gaps are excluded from averages

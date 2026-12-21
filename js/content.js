@@ -207,6 +207,7 @@
 
   const FLOWS = [
     { id: 'spotting', label: 'Spotting' },
+    { id: 'unknown',  label: 'Not sure' },
     { id: 'light',    label: 'Light' },
     { id: 'medium',   label: 'Medium' },
     { id: 'heavy',    label: 'Heavy' },

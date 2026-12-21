@@ -1,5 +1,5 @@
 /* WATCHOUT! — offline support. Bump VERSION when files change. */
-const VERSION = 'watchout-v3';
+const VERSION = 'watchout-v5';
 const FILES = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const FILES = [
   './js/engine.js',
   './js/content.js',
   './js/store.js',
+  './js/bio.js',
   './js/app.js',
   './manifest.webmanifest',
   './icons/icon.svg',
