@@ -1038,7 +1038,7 @@
       const per = ps.find((p) => p.start === c.start);
       let r = `${c.length} days${per && per.loggedDays > 1 ? ` · ${per.days}d` : ''}${c.kind !== 'ok' ? ' ⚠️' : ''}`;
       if (c.kind === 'pregnancy') r = `${c.length} days · 🤰 pregnancy`;
-      else if (c.acked) r = `${c.length} days · missed entry`;
+      else if (c.acked) r = `${c.length} days`; // he said he forgot: no label, no fuss
       else if (c.confirmed && c.length > 45) r = `${c.length} days · irregular`;
       rows.push({ label: `${fmtDM(c.start)} – ${fmtDM(addDays(c.end, -1))}`, r, date: c.start, odd: c.kind !== 'ok' && c.kind !== 'pregnancy' && !c.acked });
     }
@@ -1471,7 +1471,7 @@
       data.cycleNotes[start] = note;
       data.ack = data.ack.filter((x) => x !== `missed:${start}`);
       S.save(data); vib(15); render('keep');
-      toast(note === 'missed' ? 'Got it. That gap stays out of the maths.' : 'Got it. Counted as a real, longer cycle.', { undo: () => {
+      toast(note === 'missed' ? 'Got it. 👍' : 'Got it. Counted as a real, longer cycle.', { undo: () => {
         if (before) data.cycleNotes[start] = before; else delete data.cycleNotes[start];
         data.ack = ackBefore; S.save(data); render('keep');
       } });
