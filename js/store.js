@@ -26,6 +26,9 @@
     const base = DEFAULTS();
     const out = Object.assign(base, d || {});
     out.settings = Object.assign(DEFAULTS().settings, (d && d.settings) || {});
+    // Starting guesses are fixed at the standard average; her logs take over from there.
+    out.settings.cycleLength = 28;
+    out.settings.periodLength = 5;
     out.logs = {};
     const logs = (d && d.logs) || {};
     for (const k of Object.keys(logs)) {

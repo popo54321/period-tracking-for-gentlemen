@@ -995,13 +995,6 @@
       </div>
       <p class="footnote">Hides the app behind a 6-digit PIN. It's a curtain, not a vault.${data.pin && (ui.bioAvail || data.bio) ? ' Fingerprint or face uses your phone\'s own screen lock; the PIN always works too.' : ''}</p>
 
-      <p class="eyebrow section-title">Her defaults</p>
-      <div class="group">
-        <div class="row"><span class="lbl">Typical cycle</span><div class="stepper"><button type="button" data-act="step" data-k="cycleLength" data-d="-1" aria-label="Shorter cycle">−</button><b>${s.cycleLength}</b><button type="button" data-act="step" data-k="cycleLength" data-d="1" aria-label="Longer cycle">+</button></div></div>
-        <div class="row"><span class="lbl">Typical period</span><div class="stepper"><button type="button" data-act="step" data-k="periodLength" data-d="-1" aria-label="Shorter period">−</button><b>${s.periodLength}</b><button type="button" data-act="step" data-k="periodLength" data-d="1" aria-label="Longer period">+</button></div></div>
-      </div>
-      <p class="footnote">Starting guesses in days. Her own logged data takes over as it builds up.</p>
-
       <p class="eyebrow section-title">Appearance</p>
       <div class="seg" role="radiogroup" aria-label="Theme">
         ${['system', 'light', 'dark'].map((th) => `<button type="button" role="radio" aria-checked="${theme === th}" data-act="theme" data-theme-val="${th}">${th[0].toUpperCase() + th.slice(1)}</button>`).join('')}
@@ -1397,12 +1390,6 @@
         data.bio = null; S.save(data); render('keep');
         if (!e || e.name !== 'NotAllowedError') toast('Couldn\'t set that up on this phone. Your PIN still works.');
       }
-    },
-    'step': (el) => {
-      const k = el.dataset.k, d = +el.dataset.d;
-      const lim = k === 'cycleLength' ? [21, 45] : [2, 10];
-      data.settings[k] = Math.max(lim[0], Math.min(lim[1], data.settings[k] + d));
-      vib(8); persist(); render('keep');
     },
     'theme': (el) => { data.settings.theme = el.dataset.themeVal; persist(); applyTheme(); render('keep'); },
     'export': () => doExport(),
