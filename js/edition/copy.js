@@ -18,8 +18,8 @@ export const copy = {
 
   today: {
     noData: 'No data yet',
-    emptyTitle: "Tell me when her last period started and I'll do the maths.",
-    emptyHint: 'Any old dates help too.',
+    emptyTitle: "Tell me when her last period started and I'll work out the rest.",
+    emptyHint: 'Older dates help too, if you remember them.',
     addFirstPeriod: 'Add her last period',
     ofAbout: (length, isGuess) => `of ~${length}${isGuess ? ' (guess)' : ''}`,
     daysLate: (days) => `~${days} late`,
@@ -27,25 +27,25 @@ export const copy = {
     periodDue: 'Period due',
     ringLabel: (day, length, phase, expected) =>
       `Day ${day} of about ${length}. Phase: ${phase}. ${expected ? `Period expected around ${expected}.` : ''} Opens the phase guide.`,
-    moodOutlook: 'Mood outlook',
-    usualMood: (emoji, mood, share) => html`Usually ${emoji} ${mood} around now (${share}% of her logs).`,
+    moodOutlook: 'Mood forecast',
+    usualMood: (emoji, mood, share) => html`She's usually ${emoji} ${mood} around now (${share}% of your logs).`,
     comingUp: 'Coming up',
     phaseSoon: (phase, days, name) => html`${phase} ${days === 1 ? 'from tomorrow' : `in ${days} days`}${name === 'follicular' ? '. Hang in there.' : ''}`,
     periodExpected: (date, days) => `Period ~${date} · ${inDays(days)}`,
     periodMargin: (margin, confidence) => `±${margin} · ${confidence} confidence`,
-    dueQuestion: 'Her period is due. Did it start?',
-    lateQuestion: (days) => `About ${days} late. Did it start?`,
+    dueQuestion: "Her period's due. Has it started?",
+    lateQuestion: (days) => `About ${days} late. Has it started?`,
     yesToday: 'Yes, today',
     notYet: 'Not yet',
     startedEarlier: 'It started earlier…',
-    veryLate: "This is later than her usual range. Stress, illness and travel can all delay a period. If it goes on, consider a pregnancy test or a doctor's visit.",
-    cyclesDrift: 'Cycles drift: stress, travel and illness all do it.',
+    veryLate: "That's later than her usual range. Stress, illness and travel can all push a period back. If it carries on, she may want to do a pregnancy test or see a doctor.",
+    cyclesDrift: 'Cycles drift. Stress, travel and being ill can all shift them.',
     stillGoing: (day) => `Period day ${day}. Still going?`,
     endedToday: 'It ended today',
     stillOn: 'Still on',
     startedToast: "Logged. Hot water bottle o'clock.",
     endedToast: 'Last day logged. If it comes back, just log it.',
-    askHowToday: 'How is she today?',
+    askHowToday: "How's she doing today?",
     logged: '✓ Logged today · Edit',
     loggedMood: (mood) => `${mood} today · Edit`,
     loggedMoods: (moods) => `${moods} today · Edit`,
@@ -54,57 +54,57 @@ export const copy = {
   chance: {
     today: 'Pregnancy chance today',
     levels: { veryLow: 'Very low', low: 'Low', medium: 'Medium', high: 'High', unknown: 'Unknown' },
-    lateNote: 'Period is late; the estimate no longer applies.',
-    disclaimer: 'Rough estimate, not a contraception guide.',
+    lateNote: "Her period's late, so this estimate no longer works.",
+    disclaimer: "A rough estimate. Don't use it as contraception.",
   },
 
   confidence: {
     title: (level) => `${level} confidence`,
     levels: { none: 'No data', low: 'Low', medium: 'Medium', high: 'High' },
     reasons: {
-      noPeriods: () => 'Add her last period start to begin.',
-      onePeriod: () => 'Only one period logged. Using a typical 28-day cycle until there are more.',
-      fewCycles: ({ countedCycles }) => `Only ${count(countedCycles, 'full cycle')} logged. Predictions get sharper from 3 cycles.`,
-      irregular: ({ countedCycles, variation }) => `${countedCycles} cycles logged, but her ${variesBy(variation)}. Dates are a rough guide.`,
+      noPeriods: () => 'Add the day her last period started to get going.',
+      onePeriod: () => "Only one period so far, so I'm assuming a typical 28-day cycle for now.",
+      fewCycles: ({ countedCycles }) => `Only ${count(countedCycles, 'full cycle')} so far. Predictions get sharper from 3.`,
+      irregular: ({ countedCycles, variation }) => `${countedCycles} cycles logged, but her ${variesBy(variation)}, so treat the dates as rough.`,
       steady: ({ countedCycles, variation }) => `${countedCycles} cycles logged and her ${variesBy(variation)}.`,
-      settling: ({ countedCycles, variation }) => `${countedCycles} cycles logged; her ${variesBy(variation)}.`,
+      settling: ({ countedCycles, variation }) => `${countedCycles} cycles logged. Her ${variesBy(variation)}.`,
     },
   },
 
   warnings: {
     missedEntry: {
-      title: () => 'Possible missed entry',
-      body: ({ length, gapStart }) => `The ${length}-day gap starting ${dayAndMonth(gapStart)} looks like two cycles. A period may not have been logged. It's left out of the averages.`,
+      title: () => 'A period may be missing',
+      body: ({ length, gapStart }) => `The ${length}-day gap from ${dayAndMonth(gapStart)} looks like two cycles. It's left out of the averages until you say what happened.`,
     },
     longGap: {
       title: () => 'Long gap',
-      body: ({ length, gapStart }) => `${length} days between periods starting ${dayAndMonth(gapStart)}. Either a period wasn't logged or her cycle really was that long. Left out of the averages for now.`,
+      body: ({ length, gapStart }) => `${length} days between periods from ${dayAndMonth(gapStart)}. Either one didn't get logged or her cycle really was that long. Left out of the averages for now.`,
     },
     shortGap: {
       title: () => 'Very short gap',
-      body: ({ length, from, to }) => `Only ${length} days between periods starting ${dayAndMonth(from)} and ${dayAndMonth(to)}. One of these may be spotting or a typo. It's left out of the averages.`,
+      body: ({ length, from, to }) => `Only ${length} days between the periods on ${dayAndMonth(from)} and ${dayAndMonth(to)}. One of them may be spotting or a mis-tap. Left out of the averages.`,
     },
     irregular: {
       title: () => 'Irregular cycles',
-      body: ({ variation }) => `Her cycle length varies by about ${variation} days, so predictions are rough. If cycles keep changing a lot, it's worth mentioning to a doctor.`,
+      body: ({ variation }) => `Her cycle length varies by about ${variation} days, so predictions are rough. If it keeps jumping around, it's worth her bringing up with a doctor.`,
     },
     unusualLastCycle: {
       title: () => 'Last cycle was unusual',
-      body: ({ length, usual }) => `Her last cycle was ${length} days, against her usual ${usual}. One odd cycle is common (stress, travel, illness).`,
+      body: ({ length, usual }) => `Her last cycle was ${length} days. She's usually around ${usual}. One odd cycle is common: stress, travel and illness can all do it.`,
     },
     outsideTypicalRange: {
       title: () => 'Outside the typical range',
-      body: ({ average }) => `Her average cycle is ${average} days. Typical is 21–35. Worth mentioning to a doctor if it stays that way.`,
+      body: ({ average }) => `Her average cycle is ${average} days. The typical range is 21 to 35. If it stays like this, it's worth her bringing up with a doctor.`,
     },
     late: {
-      title: ({ days }) => `Period late by ${days} days`,
+      title: ({ days }) => `Period ${days} days late`,
       body: ({ veryLate }) => (veryLate
-        ? "This is later than her usual range. Stress, illness and travel can all delay a period. If it goes on, consider a pregnancy test or a doctor's visit."
-        : 'A little later than expected. A few days late is common. Log it when it starts.'),
+        ? "That's later than her usual range. Stress, illness and travel can all push a period back. If it carries on, she may want to do a pregnancy test or see a doctor."
+        : 'A bit later than expected. A few days late is common. Log it when it starts.'),
     },
     longPeriod: {
       title: () => 'Long period',
-      body: ({ start, days }) => `The period starting ${dayAndMonth(start)} lasted ${days} days. Periods over 8 days are worth mentioning to a doctor if they happen often.`,
+      body: ({ start, days }) => `Her period from ${dayAndMonth(start)} lasted ${days} days. If periods over 8 days keep happening, it's worth her seeing a doctor.`,
     },
   },
 
@@ -115,33 +115,33 @@ export const copy = {
     ringWeeks: (extraDays) => (extraDays ? `and ${extraDays} (approx.)` : 'approx.'),
     ringLabel: (caption, number) => `Pregnancy mode. ${caption} ${number}.`,
     onSince: (date, days) => `On since ${date} · ${days} so far.`,
-    weekExplained: (week, lastPeriod) => `About week ${week}, counted from the start of her last period (${lastPeriod}), the way doctors count. A rough guide only.`,
-    pausedOnToday: 'Period predictions, late warnings and the pregnancy chance are paused. Her mood logs still work. Turn it off in Settings.',
+    weekExplained: (week, lastPeriod) => `About week ${week}, counted from the start of her last period (${lastPeriod}). That's how doctors count it. Treat it as a rough guide.`,
+    pausedOnToday: 'Period predictions, late warnings and the pregnancy chance are on hold. You can still log her mood. Turn it off in Settings.',
     waitingLabel: 'Waiting for her first period after pregnancy mode',
     waitingShort: 'Waiting for her period',
     periodBackQuestion: 'Has her period come back?',
-    endedOn: (date, days) => `Pregnancy mode ended on ${date} after ${days}. Predictions restart from her first period after that.`,
+    endedOn: (date, days) => `Pregnancy mode ended on ${date} after ${days}. Predictions start again from her first period after that.`,
     startedEarlier: 'Started earlier',
     waiting: 'Waiting',
     insightsActive: (date, week) => `On since ${date}${week === null ? '' : ` · about week ${week}`}`,
-    insightsEnded: (date, days) => `Ended ${date} after ${days}. Log her first period to restart predictions.`,
-    historyKept: (date) => `Predictions are paused. Her earlier cycles are kept and nothing before ${date} changes.`,
+    insightsEnded: (date, days) => `Ended ${date} after ${days}. Log her first period to get predictions going again.`,
+    historyKept: (date) => `Predictions are on hold. Her earlier cycles are kept, and nothing before ${date} changes.`,
     switchLabel: "She's pregnant",
     now: 'now',
     delete: 'Delete',
-    settingsNote: 'Pauses period predictions and "missed period" warnings from the day you turn it on. Turn it off when it\'s over: predictions restart from her first period after that. Only the dates in between are affected. Switched it on just to see? Delete the record.',
+    settingsNote: "Puts period predictions and late warnings on hold from the day you switch it on. Switch it off when it's over and predictions restart from her first period after that. Only the dates in between are affected. Only flicked it on to see what happens? Delete the record.",
     turnOnTitle: 'Turn on pregnancy mode?',
-    turnOnMessage: 'From today, period predictions, late warnings and the pregnancy chance pause. Everything before today stays exactly as it is. Turn it off any time.',
+    turnOnMessage: 'From today, period predictions, late warnings and the pregnancy chance go on hold. Everything before today stays as it is. You can turn it off any time.',
     turnOnConfirm: "She's pregnant",
-    turnedOn: 'Congratulations! Pregnancy mode on.',
+    turnedOn: 'Congratulations! Pregnancy mode is on.',
     turnOffTitle: 'Turn off pregnancy mode?',
-    turnOffMessage: (days) => `It's been on for ${days} and stays on record. Predictions restart once you log her first period after today.`,
+    turnOffMessage: (days) => `It's been on for ${days} and stays on record. Predictions start again once you log her first period after today.`,
     turnOffConfirm: 'Turn off',
-    turnedOff: 'Pregnancy mode off. Log her period when it returns.',
-    deleteMistake: 'Turned it on by mistake? Delete it',
-    deletedMistake: 'Deleted. As if it never happened.',
+    turnedOff: 'Pregnancy mode off. Log her period when it comes back.',
+    deleteMistake: 'Switched it on by mistake? Delete it',
+    deletedMistake: 'Deleted. Never happened.',
     deleteTitle: 'Delete this record?',
-    deleteMessage: (from, to) => `${from} – ${to}. Those dates go back to normal cycle tracking, as if pregnancy mode was never on.`,
+    deleteMessage: (from, to) => `${from} – ${to}. Those dates go back to normal tracking, as if pregnancy mode was never on.`,
     deleted: 'Record deleted.',
   },
 
@@ -157,8 +157,8 @@ export const copy = {
     commonSymptoms: (symptoms) => `Common: ${symptoms}`,
     advice: { title: "Gentleman's playbook", do: '✅ DO', avoid: "🚫 DON'T" },
     whatLabelsMean: 'What do the research labels mean?',
-    pausedForPregnancy: 'Pregnancy mode is on, so her cycle phases are paused. This guide is for when they return.',
-    backAfterPregnancy: 'Phases come back once you log her first period after the pregnancy.',
+    pausedForPregnancy: 'Pregnancy mode is on, so her phases are on hold. This guide is for when they come back.',
+    backAfterPregnancy: 'The phases come back once you log her first period after the pregnancy.',
   },
 
   log: {
@@ -171,14 +171,14 @@ export const copy = {
     flowOptions: { none: 'No', period: 'Period', lastDay: 'Last day', spotting: 'Spotting' },
     flowStates: {
       '': 'Not on her period today.',
-      unknown: "She's on her period today. No need to know how heavy.",
+      unknown: "She's on her period. No need to ask how heavy.",
       end: 'Her period finished today.',
-      spotting: "Just a few drops of blood, not a real period (common around ovulation or just before a period). It doesn't count as a period start.",
+      spotting: "A few drops of blood, not a proper period. It's common around ovulation or just before a period, and it won't count as a period start.",
     },
     flowNotes: {
-      cameBack: '↳ Came back after it "ended"? No problem: I\'ll count it as the same period.',
-      lastDayWithoutStart: '↳ Last day marked. Log the first day too if you know it, so I learn how long her periods last.',
-      lastDay: "↳ Marked as her last period day. If it comes back in the next few days, just log it and I'll count it as the same period.",
+      cameBack: '↳ Came back after it "ended"? No problem. I\'ll count it as the same period.',
+      lastDayWithoutStart: '↳ Last day marked. Add the first day too if you know it, so I learn how long her periods last.',
+      lastDay: "↳ Marked as her last day. If it comes back in the next few days, log it and I'll count it as the same period.",
       start: (days) => `↳ Marked as a period start. I'll assume ~${days} unless you mark the last day.`,
     },
     mood: 'Her mood',
@@ -191,15 +191,15 @@ export const copy = {
       group: 'Source',
       guess: 'My guess',
       sheSaid: 'She told me',
-      helper: 'Her own answers count double when I learn her pattern.',
+      helper: 'What she tells you counts double when I learn her pattern.',
     },
     clear: 'Clear day',
     save: 'Save',
     savedDay: (date) => `Saved ${date}`,
-    savedMessages: ['Saved. Noted, gentleman.', 'Logged. Knowledge is power.', 'Saved. Future you says thanks.'],
+    savedMessages: ['Saved. Noted, gentleman.', 'Logged. Good man.', 'Saved. Future you says thanks.'],
     cleared: 'Day cleared.',
     discardTitle: 'Discard changes?',
-    discardMessage: "You picked some things for this day but haven't saved them.",
+    discardMessage: "You've picked a few things for this day but haven't saved them.",
     discard: 'Discard',
   },
 
@@ -220,7 +220,7 @@ export const copy = {
     waitingAfterPregnancy: 'Waiting for her first period after pregnancy mode',
     today: (day, nextPeriod) => `Day ${day} today${nextPeriod ? ` · period ~${nextPeriod}` : ''}`,
     noPeriods: 'No periods logged yet',
-    hint: html`Tap the first day of any past period. <b>Long-press</b> to add starts fast.`,
+    hint: html`Tap the first day of any past period. <b>Long-press</b> to add starts quickly.`,
     legend: 'Legend',
     legendPrefix: { premenstrual: '⚠️ ' },
     logged: 'logged',
@@ -269,9 +269,9 @@ export const copy = {
     },
     timing: {
       title: 'Phase timing',
-      standard: 'Using the standard timing. Log her mood for 2+ cycles and the phases start shifting to fit her.',
+      standard: 'Using the standard timing for now. Log her mood for 2+ cycles and the phases start shifting to fit her.',
       personal: (share, premenstrualDays, ovulationDays) =>
-        `Phases are ${share}% based on her logs. PMS starts about ${premenstrualDays} days before her period${ovulationDays ? `, and ovulation sits about ${ovulationDays} days before it` : ''}.`,
+        `Phases are ${share}% based on your logs. PMS starts about ${premenstrualDays} days before her period${ovulationDays ? `, and ovulation is about ${ovulationDays} days before it` : ''}.`,
       progress: 'Phase timing personalised',
     },
     pattern: {
@@ -307,7 +307,7 @@ export const copy = {
     yourData: 'Your data',
     exportBackup: 'Export backup',
     importBackup: 'Import backup',
-    dataNote: "Lives only on this phone. Export now and then so a lost phone isn't a lost history.",
+    dataNote: "It all lives on this phone. Export a backup now and then so a lost phone doesn't mean a lost history.",
     about: 'About',
     howPredictionsWork: 'How predictions work',
     researchLabels: 'What the research labels mean',
@@ -316,7 +316,7 @@ export const copy = {
     aboutNote: "Not medical advice, not a contraception guide. Every woman is different: she's the expert.",
     erase: 'Erase all data',
     eraseTitle: 'Erase everything?',
-    eraseMessage: "All her cycles, moods and settings on this phone will be gone. This can't be undone.",
+    eraseMessage: "Every cycle, mood and setting on this phone will be gone. You can't undo this.",
     eraseConfirm: 'Hold to erase everything',
     exportFirst: 'Export a backup first',
     erased: 'All clear. Fresh start.',
@@ -328,34 +328,34 @@ export const copy = {
     downloaded: 'Backup downloaded.',
     notABackup: "That's not a WATCHOUT! backup.",
     replaceTitle: 'Replace everything with this backup?',
-    replaceMessage: (periods, lastEntry) => `${periods} logged, last entry ${lastEntry}. What's on this phone now will be replaced.`,
+    replaceMessage: (periods, lastEntry) => `${periods} logged, last entry ${lastEntry}. Whatever's on this phone now gets replaced.`,
     none: 'none',
     replace: 'Replace',
     restored: 'Backup restored.',
   },
 
   install: {
-    hint: 'Add WATCHOUT! to your Home Screen so it opens like a normal app.',
+    hint: 'Add WATCHOUT! to your Home Screen and it opens like any other app.',
     how: 'How?',
     dismiss: 'Dismiss',
     title: 'Add to Home Screen',
     steps: html`<h3>iPhone (Safari)</h3><ol><li>Tap the Share button (square with an arrow).</li><li>Scroll and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>.</li></ol>
       <h3>Android (Chrome)</h3><ol><li>Tap the <b>⋮</b> menu.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li></ol>
-      <p>It then opens full screen with its own icon and works offline. Your data stays in that browser on this phone.</p>`,
+      <p>It then opens full screen with its own icon and works offline. The data stays in that browser on this phone.</p>`,
   },
 
   info: {
     predictionsTitle: 'How predictions work',
-    predictions: html`<p>I average the gaps between her period starts, with recent cycles counting more, and add a range based on how much they vary. With little data I lean on a typical 28-day cycle.</p>
-      <p>Phases are worked back from the next period: ovulation is about 14 days before it. As you log her mood, the phases shift to match when she's at her best and when the grumpy days start. After about 6 cycles of mood logs, the timing is fully hers.</p>
-      <p>Gaps that look like a missed entry, or that are far too short or long, are left out of the averages and flagged.</p>
+    predictions: html`<p>I take the gaps between her period starts, count recent cycles a bit more, and add a range based on how much they vary. With little data I lean on a typical 28-day cycle.</p>
+      <p>Phases are worked back from the next period, with ovulation about 14 days before it. As you log her mood, the phases shift to match when she's at her best and when the tough days start. After about 6 cycles of mood logs, the timing is all hers.</p>
+      <p>Gaps that look like a missed entry, or are far too short or long, are left out of the averages and flagged.</p>
       <p>The more starts you log, the tighter it gets. It's still a guess, so never use it as contraception.</p>`,
     researchLabelsTitle: 'Research labels',
-    researchLabels: (label) => html`<p>Each line in the guide has a label saying how much research backs it up.</p>
-      <p>${label('well')} Many studies agree, and most women notice it.</p>
+    researchLabels: (label) => html`<p>Each line in the guide has a label for how much research backs it up.</p>
+      <p>${label('well')} Lots of studies agree, and most women notice it.</p>
       <p>${label('some')} A few studies found it, or lots of women report it.</p>
       <p>${label('little')} Small or mixed studies. Plenty of women won't notice it at all.</p>
-      <p>Every woman is different. Once you've logged moods for 3 cycles, "Her pattern" on the Insights tab shows what you logged.</p>`,
+      <p>Every woman is different. After 3 cycles of mood logs, "Her pattern" on the Insights tab shows what you've actually seen.</p>`,
   },
 
   onboarding: {
@@ -364,18 +364,18 @@ export const copy = {
     features: [
       ['🗓', 'Know what day of her cycle it is'],
       ['🔮', 'See her next period coming'],
-      ['🧭', 'Read the mood forecast and playbook'],
+      ['🧭', 'Get a heads-up on her mood, and a game plan'],
     ],
-    private: '🔒 Private. Everything stays on this phone. No account. No cloud.',
+    private: '🔒 Private. Everything stays on this phone. No account, no cloud.',
     start: "Let's go",
     skip: 'Skip setup',
     whenTitle: 'When did her last period start?',
-    whenHint: 'Tap the first day. Add older ones too: more data, sharper guesses.',
+    whenHint: 'Tap the first day. Add older ones too: the more you add, the better the guesses.',
     periodStart: ', period start',
     startsAdded: (starts) => {
       if (starts === 0) return 'No starts yet';
       if (starts === 1) return '1 start added';
-      return `${starts} starts added${starts >= 3 ? ' – nice' : ''}`;
+      return `${starts} starts added${starts >= 3 ? '. Nice one.' : ''}`;
     },
     next: 'Next',
     done: 'Done',
@@ -384,7 +384,7 @@ export const copy = {
 
   snackRadar: {
     title: 'Snack radar',
-    fromHerLogs: 'From her own logs for this phase.',
+    fromHerLogs: "From what you've logged for her in this phase.",
   },
 
   pin: {
@@ -396,9 +396,9 @@ export const copy = {
     usePasskey: 'Use fingerprint or face',
     passkeyFailed: "Didn't work. Use your PIN.",
     wrong: 'Nope. Try again.',
-    tooManyTries: (wait) => `Too many tries. Breathe. Try again in ${wait}`,
+    tooManyTries: (wait) => `Too many tries. Take a breath and try again in ${wait}`,
     forgotTitle: 'Forgot your PIN?',
-    forgotMessage: "There's no account and no server, so there's no reset. The only way in is to erase all data on this phone.",
+    forgotMessage: "There's no account and no server, so there's nothing to reset. The only way back in is to erase all data on this phone.",
     forgotConfirm: 'Hold to erase and start over',
     setupTitles: { set: 'Set a PIN', change: 'Change PIN', remove: 'Turn off PIN' },
     steps: { current: 'Enter your current PIN', choose: 'Choose a 6-digit PIN', repeat: 'Type it again' },
@@ -410,12 +410,12 @@ export const copy = {
     change: 'Change PIN',
     passkeySwitch: 'Fingerprint or face unlock',
     settingsNote: "Hides the app behind a 6-digit PIN. It's a curtain, not a vault.",
-    passkeyNote: "Fingerprint or face uses your phone's own screen lock; the PIN always works too.",
+    passkeyNote: "Fingerprint or face uses your phone's own screen lock. The PIN always works too.",
     passkeyOff: 'Fingerprint and face unlock off.',
     passkeyOn: 'Done. Your finger or face is the key now.',
     passkeyUnavailable: "Couldn't set that up on this phone. Your PIN still works.",
     offerTitle: 'Lock it up?',
-    offerText: 'Add a 6-digit PIN so nobody stumbles into her cycle data. You can change this later.',
+    offerText: 'Add a 6-digit PIN so nobody stumbles into her cycle data. You can change it later.',
     offerAccept: 'Set a PIN',
     offerDecline: 'Not now',
   },

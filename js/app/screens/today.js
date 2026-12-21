@@ -165,7 +165,7 @@ function trackingToday() {
     <div class="card outlook">
       <button class="card tappable bare" type="button" data-act="open-guide" data-phase="${phase}">
         <p class="eyebrow">${copy.today.moodOutlook}</p>
-        <p class="mood-line">${moodOutlook(phase)} <span class="chev">›</span></p>
+        <p class="mood-line">${moodOutlook(phase)}\u00a0<span class="chev">›</span></p>
       </button>
       <hr class="hairline">
       ${due ? duePrompt(current.daysLate) : comingUp()}
