@@ -44,7 +44,8 @@
   const dots = (n) => `<span class="dots" aria-hidden="true">${[1, 2, 3].map((i) => `<i class="${i <= n ? '' : 'off'}"></i>`).join('')}</span>`;
   const evChip = (code) => { const n = { S: 3, M: 2, W: 1 }[code]; return `<span class="ev" aria-label="Research: ${C.EVIDENCE[code]}">${dots(n)} ${C.EVIDENCE[code]}</span>`; };
   const pctText = (p) => p.pct === '?' ? '' : p.pct === '<1' ? ' · <1%' : ` · ~${p.pct}%`;
-  const isBleed = (f) => ['unknown', 'light', 'medium', 'heavy'].includes(f);
+  const isBleed = (f) => ['unknown', 'light', 'medium', 'heavy', 'end'].includes(f);
+  const isPeriodDay = (f) => isBleed(f) && f !== 'end';
   const rand = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
   function recompute() { A = E.analyse(data, today()); }
@@ -324,6 +325,7 @@
     const last = A.periods[A.periods.length - 1];
     const t = today();
     const P = A.stats.periodLength;
+    if (last.ended) return t <= last.end ? diffDays(t, last.start) + 1 : null;
     if (diffDays(t, last.start) < Math.max(P, last.days)) return diffDays(t, last.start) + 1;
     return null;
   }
@@ -409,7 +411,7 @@
       const npc = nextPhaseChange();
       const rows = [];
       if (npc && (!pred || npc.inDays < diffDays(pred.start, t))) {
-        const when = npc.inDays === 1 ? 'starts tomorrow' : `starts in ${npc.inDays} days`;
+        const when = npc.inDays === 1 ? 'from tomorrow' : `in ${npc.inDays} days`;
         rows.push(`<div class="crow">${phaseLabel(npc.phase)} ${when}${npc.phase === 'fresh' ? '. Hang in there.' : ''}</div>`);
       }
       if (pred) {
@@ -418,6 +420,13 @@
           <span class="foot">±${plural(pred.halfRange, 'day')} · ${A.confidence.label.toLowerCase()} confidence</span></div>`);
       }
       coming = `<p class="eyebrow">Coming up</p><div class="coming">${rows.join('')}</div>`;
+      const lastP = A.periods[A.periods.length - 1];
+      const tl = data.logs[t];
+      if (periodDay && periodDay >= 2 && !lastP.ended && !(tl && tl.flow === 'end') && localStorage.getItem('watchout.endSnooze') !== t) {
+        coming = `<div class="due-prompt"><p class="headline"><span class="emoji">🩸</span> Period day ${periodDay}. Still going?</p>
+          <div class="btns"><button class="btn btn-period btn-sm" type="button" data-act="period-ended">It ended today</button><button class="btn btn-secondary btn-sm" type="button" data-act="period-on">Still on</button></div></div>
+          <hr class="hairline">${coming}`;
+      }
     }
     const radar = snackRadar(ph);
     const radarRow = `<hr class="hairline"><p class="eyebrow">Snack radar</p><div class="snacks">${radarList(radar)}</div>
@@ -576,6 +585,19 @@
     return true;
   }
 
+  function periodHelper(date, flow, isStart) {
+    if (!isBleed(flow)) return '';
+    const P = A.stats.periodLength;
+    // Did she already have a period that was marked as ended a few days ago?
+    const prior = A.periods.filter((p) => p.start < date && E.toDay(date) - p.startN < 10).pop();
+    if (prior && prior.ended && prior.end < date && flow !== 'end') return '<p class="helper">↳ Came back after it "ended"? No problem: I\'ll count it as the same period.</p>';
+    if (flow === 'end') return isStart && !prior
+      ? '<p class="helper">↳ Last day marked. Log the first day too if you know it, so I learn how long her periods last.</p>'
+      : '<p class="helper">↳ Marked as her last period day. If it comes back in the next few days, just log it: I\'ll treat it as a false alarm, same period.</p>';
+    if (isStart) return `<p class="helper">↳ Marked as a period start. I'll assume ~${P} days unless you mark the last day.</p>`;
+    return '';
+  }
+
   function openLogSheet(iso, preset) {
     let date = iso;
     let draft, original;
@@ -616,16 +638,12 @@
         return `${sub ? `<p class="sub" style="text-align:center;margin:0 0 8px">${sub}</p>` : ''}
           <div class="section"><p class="eyebrow">Period</p>
             <div class="seg small" role="radiogroup" aria-label="Period flow">
-              ${[['', 'No'], ['yes', 'Yes'], ['spotting', 'Spotting']].map(([id, label]) => {
-                const on = id === '' ? !draft.flow : id === 'yes' ? isBleed(draft.flow) : draft.flow === id;
+              ${[['', 'No'], ['unknown', 'Period'], ['end', 'Last day'], ['spotting', 'Spotting']].map(([id, label]) => {
+                const on = id === '' ? !draft.flow : id === 'unknown' ? isPeriodDay(draft.flow) : draft.flow === id;
                 return `<button type="button" role="radio" aria-checked="${on}" data-flow="${id}">${on && id ? '<span class="dot"></span>' : ''}${label}</button>`;
               }).join('')}
             </div>
-            ${isBleed(draft.flow) ? `<p class="eyebrow" style="margin-top:12px">How heavy? <span style="text-transform:none;letter-spacing:0;font-weight:500">(optional)</span></p>
-            <div class="seg small" role="radiogroup" aria-label="How heavy">
-              ${[['unknown', 'Not sure'], ['light', 'Light'], ['medium', 'Medium'], ['heavy', 'Heavy']].map(([id, label]) => `<button type="button" role="radio" aria-checked="${draft.flow === id}" data-heavy="${id}">${label}</button>`).join('')}
-            </div>` : ''}
-            ${isStart ? `<p class="helper">↳ Marked as a period start. I'll assume ~${A.stats.periodLength} days unless you log more.</p>` : ''}
+            ${periodHelper(date, draft.flow, isStart)}
           </div>
           <div class="section"><p class="eyebrow">Her mood</p>
             <div class="moods ${draft.mood ? 'has-sel' : ''}" role="radiogroup" aria-label="Her mood">
@@ -659,10 +677,9 @@
         };
         sheet.querySelectorAll('[data-flow]').forEach((b) => b.onclick = () => {
           const v = b.dataset.flow;
-          draft.flow = v === '' ? null : v === 'yes' ? (isBleed(draft.flow) ? draft.flow : 'unknown') : v;
+          draft.flow = v === '' ? null : v === 'unknown' ? (isPeriodDay(draft.flow) ? draft.flow : 'unknown') : v;
           vib(8); re();
         });
-        sheet.querySelectorAll('[data-heavy]').forEach((b) => b.onclick = () => { draft.flow = b.dataset.heavy; vib(8); re(); });
         sheet.querySelectorAll('[data-mood]').forEach((b) => b.onclick = () => { draft.mood = draft.mood === b.dataset.mood ? null : b.dataset.mood; vib(8); re(); });
         sheet.querySelectorAll('[data-sym]').forEach((b) => b.onclick = () => {
           const s = b.dataset.sym;
@@ -725,7 +742,12 @@
     const set = new Set();
     const P = A.stats.periodLength;
     for (const p of A.periods) {
-      if (p.loggedDays === 1) for (let i = 1; i < P; i++) set.add(addDays(p.start, i));
+      // Ended periods: every day from start to the last day. Otherwise assume her usual length.
+      const until = p.ended ? p.days : Math.max(P, p.days);
+      for (let i = 0; i < until; i++) {
+        const iso = addDays(p.start, i);
+        if (!(data.logs[iso] && isBleed(data.logs[iso].flow))) set.add(iso);
+      }
     }
     return set;
   }
@@ -769,7 +791,7 @@
       if (iso === t) cls.push('today');
       let state = '';
       if (log && log.flow === 'spotting') { cls.push('spotting'); state = 'Spotting'; }
-      else if (log && log.flow) { cls.push('period'); state = log.flow === 'unknown' ? 'Period' : `Period, ${log.flow}`; }
+      else if (log && log.flow) { cls.push('period'); state = log.flow === 'end' ? 'Period, last day' : log.flow === 'unknown' ? 'Period' : `Period, ${log.flow}`; }
       else if (assumed.has(iso) && !future) { cls.push('assumed'); state = 'Period (assumed)'; }
       else if (predicted.has(iso) && iso >= t) { cls.push('predicted'); state = 'Predicted period'; }
       else if (assumed.has(iso)) { cls.push('assumed'); state = 'Period (assumed)'; }
@@ -1336,6 +1358,15 @@
       S.setLog(data, t, e); vib(15); render();
       toast('Logged. Hot water bottle o\'clock.', { undo: () => { S.setLog(data, t, before || {}); render(); } });
     },
+    'period-ended': () => {
+      const t = today();
+      const before = data.logs[t] ? JSON.parse(JSON.stringify(data.logs[t])) : null;
+      const e = before ? JSON.parse(JSON.stringify(before)) : { flow: null, mood: null, symptoms: [], source: 'guess' };
+      e.flow = 'end';
+      S.setLog(data, t, e); vib(15); render();
+      toast('Last day logged. If it comes back, just log it.', { undo: () => { S.setLog(data, t, before || {}); render(); } });
+    },
+    'period-on': () => { localStorage.setItem('watchout.endSnooze', today()); vib(8); render(); },
     'due-no': () => { localStorage.setItem(LS.snooze, today()); render(); },
     'lock-now': () => showLock(() => render()),
     'install-how': () => infoSheet('Add to Home Screen', INSTALL_HTML),

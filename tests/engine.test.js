@@ -185,4 +185,29 @@ test('"Not sure" flow still counts as a period day', () => {
   assert.strictEqual(p[0].days, 2);
 });
 
+
+test('last day marks period length; false alarm merges into same period', () => {
+  // Start 1 Nov, "ended" 4 Nov, came back 6–7 Nov (false alarm), next period 29 Nov
+  const logs = {
+    '2026-11-01': { flow: 'unknown' }, '2026-11-04': { flow: 'end' },
+    '2026-11-06': { flow: 'unknown' }, '2026-11-07': { flow: 'end' },
+    '2026-11-29': { flow: 'unknown' },
+  };
+  const p = E.derivePeriods(logs);
+  assert.strictEqual(p.length, 2);
+  assert.strictEqual(p[0].days, 7);
+  assert.strictEqual(p[0].ended, true);
+  assert.strictEqual(p[0].falseAlarm, true);
+  const a = E.analyse({ logs }, '2026-12-05');
+  assert.strictEqual(a.cycles[0].length, 28);
+  assert.ok(!a.cycles.some((c) => c.kind === 'short'));
+});
+
+test('start + last day only gives period length', () => {
+  const logs = { '2026-10-01': { flow: 'unknown' }, '2026-10-06': { flow: 'end' }, '2026-10-29': { flow: 'unknown' }, '2026-11-03': { flow: 'end' }, '2026-11-26': { flow: 'unknown' } };
+  const a = E.analyse({ logs }, '2026-12-01');
+  assert.strictEqual(a.periods[0].days, 6);
+  assert.strictEqual(a.stats.periodLength, 6);
+});
+
 console.log(`\n${passed} passed`);

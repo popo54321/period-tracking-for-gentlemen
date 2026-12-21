@@ -25,7 +25,7 @@ It then opens full screen with its own icon and works offline.
 
 - **Today:** a ring showing the cycle day and phase, a mood outlook, what's coming up, and a rough pregnancy-chance estimate.
 - **Phase guide:** 18 categories per phase (mood, patience, sex, appetite, self-worth, impulse, openness to plans, spending, conflict, sleep and more). Each one is labelled with how strong the evidence is.
-- **Daily log:** period yes/no/spotting (how heavy is optional: "Not sure" is fine), her mood (one of 9 faces), symptoms, and whether it's your guess or she told you. Works for any past day.
+- **Daily log:** period: No / Period / Last day / Spotting (if it comes back after "Last day", it counts as the same period), her mood (one of 9 faces), symptoms, and whether it's your guess or she told you. Works for any past day.
 - **Calendar:** colour-coded phases, logged and predicted periods, and estimated ovulation. Long-press a past day to add a period start quickly.
 - **Insights:** next 3 periods with date ranges, how confident the app is, warnings for missed entries or irregular cycles, her stats, and her personal mood pattern.
 

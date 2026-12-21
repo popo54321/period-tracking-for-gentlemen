@@ -32,7 +32,7 @@
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) continue;
       const e = logs[k] || {};
       const clean = {
-        flow: ['spotting', 'unknown', 'light', 'medium', 'heavy'].includes(e.flow) ? e.flow : null,
+        flow: ['spotting', 'unknown', 'light', 'medium', 'heavy', 'end'].includes(e.flow) ? e.flow : null,
         mood: typeof e.mood === 'string' ? e.mood : null,
         symptoms: Array.isArray(e.symptoms) ? e.symptoms.filter((s) => typeof s === 'string') : [],
         source: e.source === 'her' ? 'her' : 'guess',

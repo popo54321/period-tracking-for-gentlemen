@@ -30,8 +30,9 @@
 
   // ---------- constants ----------
   const PHASES = ['period', 'fresh', 'peak', 'settling', 'watchout'];
-  const BLEED = { unknown: 1, light: 1, medium: 1, heavy: 1 }; // spotting does not start a period
+  const BLEED = { unknown: 1, light: 1, medium: 1, heavy: 1, end: 1 }; // 'end' = her last period day // spotting does not start a period
   const MERGE_GAP = 2;        // flow days at most 2 days apart belong to one period
+  const SAME_PERIOD = 10;     // bleeding within 10 days of a start is the same period (e.g. it came back after 'ended')
   const MIN_CYCLE = 15;       // shorter gaps are treated as data errors
   const MAX_CYCLE = 60;       // longer gaps are excluded from averages
   const LUTEAL = 14;          // ovulation ≈ 14 days before the next period
@@ -42,20 +43,25 @@
   const FULL_TRUST_CYCLES = 6; // cycles of mood logs before her data fully replaces the standard
 
   // ---------- periods from logs ----------
-  /** Group bleeding days into periods: [{start, end, days, loggedDays}] */
+  /**
+   * Group bleeding days into periods: [{start, end, days, loggedDays, ended, falseAlarm}]
+   * ended: her last day was marked. falseAlarm: it was marked as ended, then came back.
+   */
   function derivePeriods(logs) {
     const days = Object.keys(logs || {})
       .filter((k) => logs[k] && BLEED[logs[k].flow])
-      .map(toDay)
-      .sort((a, b) => a - b);
+      .map((k) => ({ n: toDay(k), end: logs[k].flow === 'end' }))
+      .sort((a, b) => a.n - b.n);
     const periods = [];
-    for (const d of days) {
+    for (const { n: d, end } of days) {
       const last = periods[periods.length - 1];
-      if (last && d - last.endN <= MERGE_GAP) {
+      if (last && (d - last.endN <= MERGE_GAP || d - last.startN < SAME_PERIOD)) {
+        if (last.ended && d > last.endN) last.falseAlarm = true;
         last.endN = d;
+        last.ended = end;
         last.loggedDays++;
       } else {
-        periods.push({ startN: d, endN: d, loggedDays: 1 });
+        periods.push({ startN: d, endN: d, loggedDays: 1, ended: end, falseAlarm: false });
       }
     }
     return periods.map((p) => ({
@@ -65,6 +71,8 @@
       endN: p.endN,
       days: p.endN - p.startN + 1,
       loggedDays: p.loggedDays,
+      ended: p.ended,
+      falseAlarm: p.falseAlarm,
     }));
   }
 
@@ -172,7 +180,7 @@
     const spreadSD = sd == null ? 3.5 : Math.max(1, (sd * n + 3.5 * 1) / (n + 1));
 
     // Period length: from periods where more than one day was logged.
-    const known = periods.filter((p) => p.loggedDays >= 2 && p.days <= 10).map((p) => p.days).slice(-8);
+    const known = periods.filter((p) => (p.ended || p.loggedDays >= 2) && p.days <= 10).map((p) => p.days).slice(-8);
     const periodLength = known.length
       ? Math.round((known.reduce((a, b) => a + b, 0) + settings.periodLength) / (known.length + 1))
       : settings.periodLength;
@@ -533,7 +541,7 @@
     const lay = phaseLayout(len, P, a.tune);
     const cd = d - start + 1;
     info.cycleDay = cd;
-    info.phase = phaseForDay(cd, lay);
+    info.phase = info.period ? 'period' : phaseForDay(cd, lay); // a logged period day is always 'period'
     info.ovulation = cd === lay.ovulation;
     info.fertile = cd >= lay.fertile[0] && cd <= lay.fertile[1];
     if (cd <= len) info.pregnancy = pregnancyChance(cd, lay, a.stats.variation);
