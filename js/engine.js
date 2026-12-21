@@ -125,8 +125,10 @@
       if (note === 'missed' && c.length >= MIN_CYCLE) { c.kind = 'missed'; c.acked = true; continue; }       // he forgot to log one
       if (note === 'real' && c.length >= MIN_CYCLE) { c.kind = 'ok'; c.confirmed = true; continue; }        // really was that long
       if (c.length < MIN_CYCLE) c.kind = 'short';
-      else if (med && plausible.length >= 2 && c.length >= 1.7 * med && c.length <= 2.3 * med && c.length > 40) c.kind = 'missed';
-      else if (c.length > MAX_CYCLE) c.kind = 'long';
+      // Roughly two (or three) of her usual cycles: probably a period that wasn't logged
+      else if (c.length > 40 && (med && plausible.length >= 2 ? c.length >= 1.6 * med && c.length <= 3.3 * med : c.length >= 45 && c.length <= 95)) c.kind = 'missed';
+      // Anything over 45 days is left out until he says what happened
+      else if (c.length > 45) c.kind = 'long';
       else c.kind = 'ok';
     }
     return raw;

@@ -964,7 +964,9 @@
   }
 
   function warningsHTML() {
-    const ws = A.warnings.filter((w) => !(w.id && data.ack.includes(w.id)));
+    const isGap = (w) => /^(missed|long):/.test(w.id || '');
+    // gaps that need an answer first: once answered, the rest of the maths is clean
+    const ws = A.warnings.filter((w) => !(w.id && data.ack.includes(w.id))).sort((a, b) => isGap(b) - isGap(a));
     const showAll = ui.showAllWarnings;
     return (showAll ? ws : ws.slice(0, 2)).map((w) => {
       const gap = w.id && /^(missed|long):/.test(w.id) ? w.id.split(':')[1] : null;

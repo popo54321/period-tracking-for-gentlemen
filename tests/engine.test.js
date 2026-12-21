@@ -217,14 +217,14 @@ test('long gap: per-gap warning, "real" note counts it, "missed" note hides it',
   logs['2026-07-10'] = { flow: 'unknown' };  // 78-day gap
   logs['2026-08-07'] = { flow: 'unknown' };
   const a = E.analyse({ logs }, '2026-08-20');
-  const w = a.warnings.find((x) => x.id === 'long:2026-04-23');
-  assert.ok(w, 'long warning with id');
+  const w = a.warnings.find((x) => /^(long|missed):2026-04-23$/.test(x.id || ''));
+  assert.ok(w, 'gap warning with id');
   const real = E.analyse({ logs, cycleNotes: { '2026-04-23': 'real' } }, '2026-08-20');
-  assert.ok(!real.warnings.some((x) => x.id === 'long:2026-04-23'));
+  assert.ok(!real.warnings.some((x) => /2026-04-23/.test(x.id || '')));
   assert.ok(real.cycles.find((c) => c.start === '2026-04-23').kind === 'ok');
   assert.ok(real.stats.cycleLength > a.stats.cycleLength);
   const miss = E.analyse({ logs, cycleNotes: { '2026-04-23': 'missed' } }, '2026-08-20');
-  assert.ok(!miss.warnings.some((x) => x.id === 'long:2026-04-23'));
+  assert.ok(!miss.warnings.some((x) => /2026-04-23/.test(x.id || '')));
   assert.strictEqual(Math.round(miss.stats.cycleLength), Math.round(a.stats.cycleLength));
 });
 
@@ -267,6 +267,19 @@ test('pregnancy mode: after it ends, waits for a period, then the gap is left ou
   assert.strictEqual(gap.kind, 'pregnancy');
   assert.ok(!b.warnings.some((x) => /gap|missed/i.test(x.title)));
   assert.strictEqual(Math.round(b.stats.cycleLength), 28);
+});
+
+test('forgotten periods: once marked, no warnings at all', () => {
+  // Roughly monthly, with gaps of 52 and 89 days where periods weren't logged
+  const starts = ['2026-01-03', '2026-02-01', '2026-03-04', '2026-04-25', '2026-05-26', '2026-08-23', '2026-09-22', '2026-10-21', '2026-11-20'];
+  const logs = {}; starts.forEach((d) => { logs[d] = { flow: 'unknown' }; });
+  const a = E.analyse({ logs }, '2026-12-01');
+  const gaps = a.warnings.filter((w) => /^(missed|long):/.test(w.id || ''));
+  assert.strictEqual(gaps.length, 2, 'both gaps offered as a choice');
+  const notes = {}; gaps.forEach((g) => { notes[g.id.split(':')[1]] = 'missed'; });
+  const b = E.analyse({ logs, cycleNotes: notes }, '2026-12-01');
+  assert.deepStrictEqual(b.warnings.map((w) => w.title), []);
+  assert.ok(Math.abs(b.stats.cycleLength - 29.5) < 1.5);
 });
 
 console.log(`\n${passed} passed`);
