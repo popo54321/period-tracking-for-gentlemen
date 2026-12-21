@@ -16,17 +16,14 @@
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/edition.css">
 </head>
 <body>
   <div class="app" id="app"></div>
   <nav class="tabbar" id="tabbar" hidden></nav>
   <div id="overlays"></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <noscript><p style="padding:24px">WATCHOUT! needs JavaScript turned on.</p></noscript>
-  <script src="js/engine.js"></script>
-  <script src="js/content.js"></script>
-  <script src="js/store.js"></script>
-  <script src="js/bio.js"></script>
-  <script src="js/app.js"></script>
+  <noscript><p class="noscript">WATCHOUT! needs JavaScript turned on.</p></noscript>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>

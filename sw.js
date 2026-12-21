@@ -1,44 +1,96 @@
-/* WATCHOUT! — offline support. Bump VERSION when files change. */
-const VERSION = 'watchout-v15';
+const VERSION = 'watchout-v16';
 const FILES = [
   './',
   './index.html',
-  './css/app.css',
-  './js/engine.js',
-  './js/content.js',
-  './js/store.js',
-  './js/bio.js',
-  './js/app.js',
   './manifest.webmanifest',
-  './icons/icon.svg',
+  './css/app.css',
+  './css/edition.css',
+  './js/app/actions.js',
+  './js/app/app.js',
+  './js/app/backup.js',
+  './js/app/day-edits.js',
+  './js/app/device-memory.js',
+  './js/app/edition.js',
+  './js/app/info-sheets.js',
+  './js/app/install-hint.js',
+  './js/app/log-sections.js',
+  './js/app/log-sheet.js',
+  './js/app/phase-view.js',
+  './js/app/pregnancy-mode.js',
+  './js/app/screens/calendar.js',
+  './js/app/screens/guide.js',
+  './js/app/screens/insights.js',
+  './js/app/screens/onboarding.js',
+  './js/app/screens/settings.js',
+  './js/app/screens/today.js',
+  './js/app/settings-rows.js',
+  './js/app/shell.js',
+  './js/app/state.js',
+  './js/app/theme.js',
+  './js/core/analysis.js',
+  './js/core/assessment.js',
+  './js/core/cycles.js',
+  './js/core/dates.js',
+  './js/core/fertility.js',
+  './js/core/mood-pattern.js',
+  './js/core/period-status.js',
+  './js/core/periods.js',
+  './js/core/phases.js',
+  './js/core/pregnancy.js',
+  './js/core/statistics.js',
+  './js/core/store.js',
+  './js/edition/content.js',
+  './js/edition/copy.js',
+  './js/edition/edition.js',
+  './js/edition/features/log-source.js',
+  './js/edition/features/passkey.js',
+  './js/edition/features/pin-lock.js',
+  './js/edition/features/snack-radar.js',
+  './js/main.js',
+  './js/ui/device.js',
+  './js/ui/dialog.js',
+  './js/ui/fit-to-screen.js',
+  './js/ui/format.js',
+  './js/ui/gestures.js',
+  './js/ui/html.js',
+  './js/ui/icons.js',
+  './js/ui/layers.js',
+  './js/ui/ring.js',
+  './js/ui/sheet.js',
+  './js/ui/toast.js',
+  './icons/apple-touch-icon.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './icons/apple-touch-icon.png',
   './icons/icon-maskable-512.png',
+  './icons/icon.svg',
 ];
 
-self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(FILES)).then(() => self.skipWaiting()));
 });
 
-self.addEventListener('activate', (e) => {
-  e.waitUntil(
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
+      .then((names) => Promise.all(names.filter((name) => name !== VERSION).map((name) => caches.delete(name))))
+      .then(() => self.clients.claim()),
   );
 });
 
-// Network first (so updates arrive), fall back to cache when offline.
-self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(
-    fetch(e.request)
-      .then((res) => {
-        const copy = res.clone();
-        caches.open(VERSION).then((c) => c.put(e.request, copy));
-        return res;
-      })
-      .catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || caches.match('./index.html')))
-  );
+function fetchAndRemember(request) {
+  return fetch(request).then((response) => {
+    const saved = response.clone();
+    caches.open(VERSION).then((cache) => cache.put(request, saved));
+    return response;
+  });
+}
+
+function fromCache(request) {
+  return caches.match(request, { ignoreSearch: true }).then((cached) => cached || caches.match('./index.html'));
+}
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return;
+  event.respondWith(fetchAndRemember(request).catch(() => fromCache(request)));
 });

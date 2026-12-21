@@ -1,0 +1,110 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createStore } from '../js/core/store.js';
+import { MemoryStorage } from './fixtures.js';
+
+const KEY = 'test.v1';
+
+const yesOrNothing = (value) => (value === true ? true : undefined);
+const annotation = (value) => (typeof value === 'string' ? value : undefined);
+
+function makeStore(storage = new MemoryStorage()) {
+  const store = createStore({
+    key: KEY,
+    appName: 'Test',
+    logFields: [{ key: 'pill', clean: yesOrNothing }, { key: 'source', clean: annotation, annotatesOnly: true }],
+    settings: { reminders: false, nickname: '' },
+    deviceOnly: ['secret'],
+    storage,
+  });
+  return { store, storage };
+}
+
+test('a new phone starts with blank data and default settings', () => {
+  const { store } = makeStore();
+  const data = store.load();
+  assert.equal(data.onboarded, false);
+  assert.deepEqual(data.settings, { theme: 'system', reminders: false, nickname: '' });
+  assert.deepEqual(data.logs, {});
+  assert.equal(data.secret, null);
+});
+
+test('a single mood saved by the old app becomes a list of moods', () => {
+  const { store } = makeStore();
+  assert.deepEqual(store.cleanEntry({ mood: 'tired' }).moods, ['tired']);
+  assert.deepEqual(store.cleanEntry({ mood: 'tired', moods: ['happy'] }).moods, ['happy']);
+});
+
+test('logged cravings also tick the cravings symptom', () => {
+  const { store } = makeStore();
+  assert.deepEqual(store.cleanEntry({ cravings: ['salty'] }).symptoms, ['cravings']);
+});
+
+test('a day with nothing on it is removed', () => {
+  const { store } = makeStore();
+  const data = store.load();
+  store.writeDay(data, '2026-12-01', { flow: 'medium' });
+  assert.ok(data.logs['2026-12-01']);
+  store.writeDay(data, '2026-12-01', { flow: null, moods: [] });
+  assert.equal(data.logs['2026-12-01'], undefined);
+});
+
+test('a note-only field keeps a day only alongside something else', () => {
+  const { store } = makeStore();
+  assert.equal(store.cleanEntry({ source: 'guess' }), null);
+  assert.equal(store.cleanEntry({ moods: ['happy'], source: 'guess' }).source, 'guess');
+  assert.equal(store.cleanEntry({ pill: true }).pill, true);
+  assert.equal('pill' in store.cleanEntry({ moods: ['happy'], pill: 'yes' }), false);
+});
+
+test('bad values are cleaned out when loading', () => {
+  const storage = new MemoryStorage();
+  storage.setItem(KEY, JSON.stringify({
+    onboarded: 1,
+    settings: { theme: 'purple', reminders: 'yes', nickname: 42 },
+    logs: { 'not-a-date': { flow: 'heavy' }, '2026-12-01': { flow: 'gushing', moods: ['happy', 'happy', 7] } },
+    pregnancies: [{ start: '2026-01-01' }, { start: 'soon' }],
+    leftover: 'from an old version',
+  }));
+  const data = makeStore(storage).store.load();
+  assert.equal(data.onboarded, true);
+  assert.deepEqual(data.settings, { theme: 'system', reminders: false, nickname: '' });
+  assert.deepEqual(data.logs, { '2026-12-01': { flow: null, moods: ['happy'], symptoms: [], cravings: [] } });
+  assert.deepEqual(data.pregnancies, [{ start: '2026-01-01', end: null }]);
+  assert.equal('leftover' in data, false);
+});
+
+test('unreadable saved data is set aside, never thrown away', () => {
+  const storage = new MemoryStorage();
+  storage.setItem(KEY, '{broken');
+  const data = makeStore(storage).store.load();
+  assert.deepEqual(data.logs, {});
+  assert.equal(storage.getItem(`${KEY}.unreadable`), '{broken');
+});
+
+test('a backup leaves out device-only data and restoring keeps this phone\'s copy', () => {
+  const { store } = makeStore();
+  const data = { ...store.load(), onboarded: true, secret: 'this phone' };
+  store.writeDay(data, '2026-12-01', { flow: 'light' });
+  const backup = store.exportBackup(data);
+  assert.equal(JSON.parse(backup).secret, undefined);
+
+  const otherPhone = { ...store.load(), secret: 'other phone' };
+  const restored = store.restoreBackup(otherPhone, store.readBackup(backup));
+  assert.equal(restored.secret, 'other phone');
+  assert.equal(restored.logs['2026-12-01'].flow, 'light');
+  assert.deepEqual(store.load(), restored);
+});
+
+test('a file that is not a backup is refused', () => {
+  const { store } = makeStore();
+  assert.throws(() => store.readBackup('{"hello":"world"}'), /Not a Test backup/);
+  assert.throws(() => store.readBackup('not json'));
+});
+
+test('wiping removes the saved data', () => {
+  const { store, storage } = makeStore();
+  store.save(store.load());
+  store.wipe();
+  assert.equal(storage.getItem(KEY), null);
+});

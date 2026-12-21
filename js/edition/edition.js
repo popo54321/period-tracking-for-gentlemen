@@ -1,0 +1,18 @@
+import { flowSection, moodSection, symptomsSection } from '../app/log-sections.js';
+import * as content from './content.js';
+import { copy } from './copy.js';
+import { pinLock } from './features/pin-lock.js';
+import { snackRadar } from './features/snack-radar.js';
+import { sourceSection } from './features/log-source.js';
+
+export const edition = {
+  id: 'watchout',
+  name: 'WATCHOUT!',
+  version: '1.0.0',
+  wordmark: { text: 'WATCHOUT', mark: '!' },
+  storageKey: 'watchout.v1',
+  copy,
+  content,
+  features: [pinLock, snackRadar],
+  logSheet: [flowSection(), moodSection({ canPickSeveral: true, helper: copy.log.severalMoods }), symptomsSection, sourceSection],
+};

@@ -25,7 +25,7 @@ It then opens full screen with its own icon and works offline.
 
 - **Today:** a ring showing the cycle day and phase, a mood outlook, what's coming up, and a rough pregnancy-chance estimate.
 - **Guide tab:** 18 categories per phase (mood, patience, sex, appetite, self-worth, impulse, openness to plans, spending, conflict, sleep and more). Each one is labelled with how strong the evidence is.
-- **Daily log:** period: No / Period / Last day / Spotting (if it comes back after "Last day", it counts as the same period), her mood (one of 9 faces), symptoms, and whether it's your guess or she told you. Works for any past day.
+- **Daily log:** period: No / Period / Last day / Spotting (if it comes back after "Last day", it counts as the same period), her mood (pick as many of the 9 faces as fit), symptoms, and whether it's your guess or she told you. Works for any past day.
 - **Calendar:** colour-coded phases, logged and predicted periods, and estimated ovulation. Long-press a past day to add a period start quickly.
 - **Insights:** next 3 periods with date ranges, how confident the app is, warnings for missed entries or irregular cycles, her stats, and her personal mood pattern. For an odd gap you can say "I forgot to log a period" (left out of the maths) or "Her cycle really was that long" (counted).
 - **Pregnancy mode (Settings):** pauses predictions, late warnings and the pregnancy chance from the day it's switched on. Earlier data is never changed. When it's switched off, predictions restart from her first period after that. Every stretch is kept on record, and any record can be deleted (for example if it was switched on just to try it).
@@ -41,20 +41,25 @@ It then opens full screen with its own icon and works offline.
 
 ## For developers
 
-Plain HTML, CSS and JavaScript. There's no build step and no dependencies.
+Plain HTML, CSS and JavaScript. There's no build step and no dependencies to install.
 
 ```
-index.html            app shell
-css/app.css           styles (tokens from docs/design-spec.md)
-js/engine.js          cycle maths: periods, predictions, phases, pattern learning
-js/content.js         all phase text, moods, symptoms
-js/store.js           localStorage, PIN hash, backup import/export
-js/bio.js             fingerprint/face unlock (WebAuthn passkey, verified on the phone)
-js/app.js             UI
-sw.js                 offline cache (bump VERSION when files change)
-docs/phase-guide.md   phase content with evidence levels
-docs/design-spec.md   UX/UI specification
-tests/engine.test.js  run with: node tests/engine.test.js
+index.html          page shell
+css/app.css         shared styles (tokens from docs/design-spec.md)
+css/edition.css     WATCHOUT!'s colours, the PIN lock and Snack radar
+js/main.js          starts the app with this edition
+js/core/            cycle maths and storage, with no screen code
+js/ui/              small screen helpers: templates, sheets, dialogs, the ring
+js/app/             screens, the log sheet and the app's actions
+js/edition/         what makes this WATCHOUT!: wording, guide content and features
+sw.js               offline copy (bump VERSION when files change)
+tests/              run with: npm test
+tools/              compare-shared-code.mjs checks the shared files match My Cycle's
+docs/               phase guide and design spec
 ```
 
-To run it locally: `python3 -m http.server`, then open http://localhost:8000.
+WATCHOUT! and [My Cycle](https://github.com/popo54321/period-tracking) run on the same code. `css/app.css`, `js/main.js`, `js/core`, `js/ui`, `js/app`, `tests` and `tools` must stay identical in both repos. Each app differs only in `index.html`, the manifest, `sw.js`, `css/edition.css`, `js/edition`, its icons and its docs. After changing a shared file, copy it to the other repo and run `node tools/compare-shared-code.mjs ../period-tracking`.
+
+A feature in `js/edition/features` adds to the screens through named hooks (`todayCards`, `guideAfterAdvice`, `settingsSections` and others). Each part of the log sheet is a section listed in `js/edition/edition.js`.
+
+To run it locally: `python3 -m http.server`, then open http://localhost:8000. The browser test in `tests/app.test.js` needs Playwright and is skipped without it.
