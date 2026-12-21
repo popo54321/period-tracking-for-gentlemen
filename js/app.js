@@ -643,7 +643,12 @@
                 return `<button type="button" role="radio" aria-checked="${on}" data-flow="${id}">${on && id ? '<span class="dot"></span>' : ''}${label}</button>`;
               }).join('')}
             </div>
-            ${periodHelper(date, draft.flow, isStart)}
+            ${periodHelper(date, draft.flow, isStart) || `<p class="helper">${{
+              '': 'Not on her period today.',
+              unknown: 'She\'s on her period today. No need to know how heavy.',
+              end: 'Her period finished today.',
+              spotting: 'Just a few drops of blood, not a real period (common around ovulation or just before a period). It doesn\'t count as a period start.',
+            }[draft.flow && isPeriodDay(draft.flow) ? 'unknown' : (draft.flow || '')]}</p>`}
           </div>
           <div class="section"><p class="eyebrow">Her mood</p>
             <div class="moods ${draft.mood ? 'has-sel' : ''}" role="radiogroup" aria-label="Her mood">

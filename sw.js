@@ -1,5 +1,5 @@
 /* WATCHOUT! — offline support. Bump VERSION when files change. */
-const VERSION = 'watchout-v6';
+const VERSION = 'watchout-v7';
 const FILES = [
   './',
   './index.html',
