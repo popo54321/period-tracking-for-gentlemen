@@ -4,7 +4,7 @@ A private cycle tracker for brave gentlemen.
 
 WATCHOUT! helps you keep track of your partner's cycle: what day it is, which phase she's in, when her next period is likely, and what that usually means for mood, energy and everything in between. Each tip comes with a short "do / don't" playbook.
 
-**Open the app:** https://popo54321.github.io/period-tracking/
+**Open the app:** https://popo54321.github.io/period-tracking-for-gentlemen/
 
 ## Install it on your phone
 
