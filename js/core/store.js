@@ -1,7 +1,9 @@
 import { isIsoDate } from './dates.js';
 import { FLOWS } from './periods.js';
 import { CYCLE_NOTE } from './cycles.js';
+import { applyEdits, blankLog, combineLogs, parseLog } from './shared-log.js';
 
+const LOG_PARTS = ['logs', 'cycleNotes', 'pregnancies'];
 const THEMES = ['system', 'light', 'dark'];
 const LEGACY_FORGOTTEN_PREFIX = 'missed:';
 
@@ -41,11 +43,17 @@ function cleanCycleNotes(notes, legacyAcknowledgements) {
 function cleanPregnancies(records) {
   return (Array.isArray(records) ? records : [])
     .filter((record) => isObject(record) && isIsoDate(record.start) && (record.end == null || isIsoDate(record.end)))
-    .map((record) => ({ start: record.start, end: record.end ?? null }));
+    .map((record) => ({
+      start: record.start,
+      end: record.end ?? null,
+      ...(record.end && typeof record.outcome === 'string' ? { outcome: record.outcome } : {}),
+    }));
 }
 
-export function createStore({ key, appName, logFields = [], settings = {}, deviceOnly = [], otherApp = null, storage = globalThis.localStorage }) {
+export function createStore({ key, logKey = `${key}.log`, appName, logFields = [], settings = {}, deviceOnly = [], otherApp = null, storage = globalThis.localStorage }) {
   const defaultSettings = { theme: 'system', ...settings };
+  let lastSeen = blankLog();
+  let lastLogText = null;
 
   function blankData() {
     return {
@@ -102,20 +110,63 @@ export function createStore({ key, appName, logFields = [], settings = {}, devic
     };
   }
 
-  function load() {
-    const saved = storage.getItem(key);
-    if (!saved) return blankData();
+  const logOf = (data) => Object.fromEntries(LOG_PARTS.map((name) => [name, data[name]]));
+  const holdsALog = (data) => LOG_PARTS.some((name) => Object.keys(data[name]).length > 0);
+
+  function readSaved(from, parse) {
+    const saved = storage.getItem(from);
+    if (!saved) return null;
     try {
-      return normalise(JSON.parse(saved));
+      return parse(saved);
     } catch {
-      storage.setItem(`${key}.unreadable`, saved);
-      return blankData();
+      storage.setItem(`${from}.unreadable`, saved);
+      return null;
     }
   }
 
+  const readLog = () => readSaved(logKey, parseLog) ?? blankLog();
+
+  function writeLog(log) {
+    const text = JSON.stringify(log);
+    storage.setItem(logKey, text);
+    lastLogText = text;
+  }
+
+  function writeOwn(data) {
+    storage.setItem(key, JSON.stringify(Object.fromEntries(Object.entries(data).filter(([name]) => !LOG_PARTS.includes(name)))));
+  }
+
+  function moveIntoSharedLog(own) {
+    const log = combineLogs(readLog(), { ...blankLog(), ...logOf(own) });
+    try {
+      storage.setItem(`${logKey}.before.${key}`, storage.getItem(key));
+      writeLog(log);
+      writeOwn(own);
+    } catch {
+      return log;
+    }
+    return log;
+  }
+
+  function load() {
+    const own = readSaved(key, (text) => normalise(JSON.parse(text)));
+    lastLogText = storage.getItem(logKey);
+    const log = own && holdsALog(own) ? moveIntoSharedLog(own) : readLog();
+    const seen = logOf(normalise(otherApp?.seenHere?.(log) ?? log));
+    lastSeen = structuredClone(seen);
+    return { ...(own ?? { ...blankData(), onboarded: holdsALog(seen) }), ...seen };
+  }
+
+  const hasNews = () => storage.getItem(logKey) !== lastLogText;
+
   function save(data) {
     try {
-      storage.setItem(key, JSON.stringify(data));
+      const edited = logOf(data);
+      if (JSON.stringify(edited) !== JSON.stringify(lastSeen)) {
+        writeLog(applyEdits(readLog(), lastSeen, edited, { onDayChanged: otherApp?.onDayChanged }));
+        lastSeen = structuredClone(edited);
+      }
+      writeOwn(data);
       return true;
     } catch {
       return false;
@@ -159,7 +210,10 @@ export function createStore({ key, appName, logFields = [], settings = {}, devic
     return updated;
   }
 
-  const wipe = () => storage.removeItem(key);
+  function wipe() {
+    const names = Array.from({ length: storage.length }, (_, index) => storage.key(index));
+    for (const name of names) if (name === key || name === logKey || name.startsWith(`${logKey}.`)) storage.removeItem(name);
+  }
 
-  return { load, save, normalise, cleanEntry, writeDay, exportBackup, readBackup, restoreBackup, readOtherAppsLog, replaceLog, wipe };
+  return { load, save, hasNews, normalise, cleanEntry, writeDay, exportBackup, readBackup, restoreBackup, readOtherAppsLog, replaceLog, wipe };
 }

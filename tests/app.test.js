@@ -63,7 +63,7 @@ async function openApp(t) {
   await page.clock.install({ time: new Date(`${TODAY}T10:00:00`) });
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   const storageKey = await page.evaluate(async () => (await import('./js/edition/edition.js')).edition.storageKey);
-  const savedData = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), storageKey);
+  const savedData = () => page.evaluate((key) => ({ ...JSON.parse(localStorage.getItem(key)), ...JSON.parse(localStorage.getItem('cyclelog.v1') ?? '{}') }), storageKey);
   return { page, errors, storageKey, savedData };
 }
 
@@ -94,7 +94,7 @@ test('the app runs through every screen and saves a day', { skip: whyItCannotRun
   await page.click('.today-cta [data-act=open-log]');
   await page.click('[data-log=mood][data-value=happy]');
   await page.click('[data-save]');
-  await page.waitForFunction(({ key, date }) => JSON.parse(localStorage.getItem(key)).logs[date], { key: storageKey, date: TODAY });
+  await page.waitForFunction(({ date }) => JSON.parse(localStorage.getItem('cyclelog.v1'))?.logs[date], { date: TODAY });
   assert.deepEqual((await savedData()).logs[TODAY].moods, ['happy']);
 
   assert.deepEqual(errors, []);

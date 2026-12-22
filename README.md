@@ -20,6 +20,7 @@ It then opens full screen with its own icon and works offline.
 - You can send the link to friends: each phone keeps its own data.
 - Optional 6-digit PIN lock, plus fingerprint or face unlock on phones that support it (it uses the phone's own screen lock). It's a privacy curtain, not encryption.
 - Use **Settings → Export backup** now and then. If you clear your browser data or change phones, the backup is the only way to get your history back.
+- **One log with My Cycle:** if both apps are installed from the same browser on one phone (Android), they show and edit the same log. Days logged in My Cycle count as "She told me". Each app keeps its own settings. On iPhone, home-screen apps keep their data apart, so use a backup file there. My Cycle has no PIN.
 - **Her My Cycle backup** can be imported in the same place. It replaces the log, marks every day "She told me", and leaves your settings alone. Her notes, pain details and any symptoms this app doesn't have are left out.
 
 ## What it does
