@@ -1,15 +1,15 @@
 export const phases = {
   menstrual: { name: 'Menstrual', emoji: '🩸', summary: 'Low battery. Comfort mode.' },
   follicular: { name: 'Follicular', emoji: '🌱', summary: 'Energy and mood on the way up. The good stretch.' },
-  ovulation: { name: 'Ovulation', emoji: '✨', summary: 'Often her most energetic, confident and keen.' },
+  ovulation: { name: 'Ovulation', emoji: '✨', summary: "Often when she's most confident and keen." },
   luteal: { name: 'Luteal', emoji: '🌙', summary: 'Calmer and slower. Starting to run out of steam.' },
   premenstrual: { name: 'PMS', emoji: '⚠️', summary: 'Shorter fuse, more sensitive. Tread carefully.' },
 };
 
 export const outlook = {
   menstrual: { feeling: 'Low battery.', tip: 'Comfort mode: warm food, heat pad, zero drama.' },
-  follicular: { feeling: 'The good stretch.', tip: "She's upbeat and easygoing. Pitch that trip now." },
-  ovulation: { feeling: 'Top energy and confidence.', tip: 'Book the date night.' },
+  follicular: { feeling: 'The good stretch.', tip: 'Often her easiest stretch. Good time to pitch that trip.' },
+  ovulation: { feeling: 'Often confident and keen.', tip: 'Book the date night.' },
   luteal: { feeling: 'Slowing down.', tip: 'A cosy night in beats a big plan.' },
   premenstrual: { feeling: 'Short fuse, big feelings.', tip: 'Bring snacks and listen.' },
 };
@@ -24,10 +24,10 @@ export const topics = [
     name: 'Energy',
     byPhase: {
       menstrual: { text: "She's tired and heavy. Cramps and back pain are common.", research: 'well' },
-      follicular: { text: 'Her energy builds day by day, and she feels lighter.', research: 'some' },
-      ovulation: { text: 'The most energetic days of the cycle for a lot of women.', research: 'some' },
+      follicular: { text: 'Her energy builds day by day, and she feels lighter.', research: 'little' },
+      ovulation: { text: 'Some women feel their most energetic around now.', research: 'little' },
       luteal: { text: "Energy dips. She runs hot this week, so don't fight her over the duvet.", research: 'some' },
-      premenstrual: { text: 'Bloating, sore breasts, headaches and heavy legs.', research: 'well' },
+      premenstrual: { text: 'Bloating, sore breasts and tiredness are common.', research: 'well' },
     },
   },
   {
@@ -37,10 +37,16 @@ export const topics = [
     name: 'Sex & desire',
     byPhase: {
       menstrual: { text: 'Usually lower, though some women want it more during or just after.', research: 'some' },
-      follicular: { text: "She's getting keener. Notice.", research: 'some' },
-      ovulation: { text: 'Peak desire for a lot of women. Make the most of it.', research: 'well' },
-      luteal: { text: 'Desire drops off. Cuddles over sex.', research: 'some' },
-      premenstrual: { text: 'Often low. Bloating and sore breasts don\'t help. If she says no, don\'t take it personally.', research: 'some' },
+      follicular: { text: 'Desire often picks up after her period. See if hers does.', research: 'some' },
+      ovulation: {
+        text: "Desire often peaks around now, though some women notice nothing, or the opposite. It's also when she's most likely to get pregnant, so sort contraception unless you're trying.",
+        research: 'some',
+      },
+      luteal: { text: 'Desire often dips a bit. Cuddles may beat sex.', research: 'some' },
+      premenstrual: {
+        text: "Lower for some women, higher for others. Bloating and sore breasts don't help. If she says no, don't take it personally.",
+        research: 'some',
+      },
     },
   },
   {
@@ -49,10 +55,10 @@ export const topics = [
     emoji: '🍫',
     name: 'Appetite',
     byPhase: {
-      menstrual: { text: 'Comfort food, warm food, chocolate.', research: 'some' },
-      follicular: { text: 'Appetite normal or lower. The easiest time to eat healthily.', research: 'some' },
+      menstrual: { text: 'Comfort food, warm food, chocolate.', research: 'little' },
+      follicular: { text: 'Appetite normal or a little lower.', research: 'some' },
       ovulation: { text: 'Appetite at its lowest for many women.', research: 'some' },
-      luteal: { text: 'She gets hungrier. Her body burns a bit more energy now.', research: 'well' },
+      luteal: { text: 'She may get a bit hungrier. Her body burns slightly more energy now.', research: 'some' },
       premenstrual: { text: 'Cravings for a lot of women, often sweet, salty or carbs. Hungry means angrier, so keep snacks nearby.', research: 'some' },
     },
   },
@@ -68,7 +74,7 @@ export const topics = [
       },
       follicular: { text: 'Her most stable, positive mood. Things roll off her.', research: 'some' },
       ovulation: { text: 'Upbeat and outgoing.', research: 'some' },
-      luteal: { text: 'Calmer and more inward. Small things start to land harder.', research: 'some' },
+      luteal: { text: 'Calmer and more inward. Small things start to land harder.', research: 'little' },
       premenstrual: { text: 'Her most sensitive, for a lot of women. Quicker to cry, mood swings, feels everything more.', research: 'some' },
     },
   },
@@ -81,7 +87,7 @@ export const topics = [
       menstrual: { text: 'Low on heavy or painful days.', research: 'some' },
       follicular: { text: 'Plenty of it.', research: 'some' },
       ovulation: { text: 'Still plenty.', research: 'some' },
-      luteal: { text: 'Slowly shrinking.', research: 'some' },
+      luteal: { text: 'Slowly shrinking.', research: 'little' },
       premenstrual: {
         text: 'Shortest fuse, for a lot of women. Habits she ignores all month (dishes, loud chewing, being late) suddenly matter.',
         research: 'some',
@@ -96,7 +102,7 @@ export const topics = [
     byPhase: {
       menstrual: { text: 'She may feel puffy and unattractive. Compliments help.', research: 'some' },
       follicular: { text: 'Confidence coming back.', research: 'some' },
-      ovulation: { text: 'Feels her most attractive, and may dress up more.', research: 'little' },
+      ovulation: { text: 'Often feels a bit more attractive. Tell her she is.', research: 'some' },
       luteal: { text: 'Confidence steady, maybe slipping.', research: 'little' },
       premenstrual: {
         text: 'Harder on herself about her weight, looks, work and the two of you. Reassurance goes a long way.',
@@ -109,6 +115,7 @@ export const topics = [
     group: 'SAYING YES',
     emoji: '🎲',
     name: "Impulse: things she normally wouldn't",
+    note: "There's no good evidence she's easier to talk round at any time of the month. What changes is her energy and patience. A maybe is a no.",
     byPhase: {
       menstrual: { text: 'Comfort-driven: treats, takeaway, "I deserve this" buys.', research: 'little' },
       follicular: {
@@ -116,12 +123,12 @@ export const topics = [
         research: 'little',
       },
       ovulation: {
-        text: 'Her most adventurous. More likely to say yes on a whim, take a risk or try something new.',
+        text: 'Some say women are more daring now. A lab test of 124 women found no difference.',
         research: 'little',
       },
       luteal: { text: 'Back to careful and routine.', research: 'little' },
       premenstrual: {
-        text: 'Most likely to impulse buy: retail therapy, "treat myself", snap decisions to feel better. Not the week to pitch something big that needs a clear-headed yes.',
+        text: 'She may impulse buy a bit more: retail therapy, "treat myself". Not the week to spring something big on her.',
         research: 'little',
       },
     },
@@ -131,12 +138,16 @@ export const topics = [
     group: 'SAYING YES',
     emoji: '🗺️',
     name: 'Openness to plans',
+    note: "There's no good evidence she's easier to talk round at any time of the month. What changes is her energy and patience. A maybe is a no.",
     byPhase: {
-      menstrual: { text: 'Not much appetite for plans. Suggest something easy and cosy.', research: 'some' },
-      follicular: { text: "Best time to suggest trips, new activities or big changes. She's more curious and open.", research: 'some' },
-      ovulation: { text: 'Up for going out and trying things. Great for dates.', research: 'some' },
+      menstrual: { text: 'Not much appetite for plans. Suggest something easy and cosy.', research: 'little' },
+      follicular: {
+        text: "A good time to suggest trips or something new. She's often feeling well and past the rough days.",
+        research: 'little',
+      },
+      ovulation: { text: 'Up for going out and trying things. Great for dates.', research: 'little' },
       luteal: { text: 'Prefers routine and staying in.', research: 'little' },
-      premenstrual: { text: "Least open. New ideas can feel like pressure. If it isn't urgent, wait a week.", research: 'some' },
+      premenstrual: { text: "New ideas can feel like pressure. If it isn't urgent, wait a week.", research: 'little' },
     },
   },
   {
@@ -148,8 +159,8 @@ export const topics = [
     byPhase: {
       menstrual: { text: 'Thinking is clear, but tiredness and pain can make it harder to focus.', research: 'some' },
       follicular: { text: 'Focused and motivated. Good time to plan and decide things together.', research: 'little' },
-      ovulation: { text: 'Confident, and may take a bit more risk.', research: 'little' },
-      luteal: { text: 'Steady and detail-focused.', research: 'little' },
+      ovulation: { text: 'Often feels confident. Her reasoning is the same as any other week.', research: 'little' },
+      luteal: { text: 'Same as any other week.', research: 'some' },
       premenstrual: {
         text: 'Her logic is the same, her feelings are louder. Arguing with "facts" won\'t help; listening will. Some women get brain fog.',
         research: 'some',
@@ -178,14 +189,11 @@ export const topics = [
     emoji: '🫂',
     name: 'Closeness',
     byPhase: {
-      menstrual: { text: 'Wants comfort: blankets, a hot water bottle, being looked after.', research: 'some' },
-      follicular: { text: 'Sociable. Wants to see friends and go out.', research: 'some' },
-      ovulation: { text: 'Most affectionate and flirty. Wants your attention.', research: 'some' },
-      luteal: { text: 'Homebody mode. Quiet nights in.', research: 'some' },
-      premenstrual: {
-        text: 'Can swing from "hold me" to "leave me alone" in the same hour. Ask which one she needs.',
-        research: 'some',
-      },
+      menstrual: { text: 'Wants comfort: blankets, a hot water bottle, being looked after.', research: 'little' },
+      follicular: { text: 'Sociable. Wants to see friends and go out.', research: 'little' },
+      ovulation: { text: 'Often a bit more affectionate and flirty.', research: 'some' },
+      luteal: { text: 'Homebody mode. Quiet nights in.', research: 'little' },
+      premenstrual: { text: 'Some women want holding, some want space, some want both. Ask which.', research: 'little' },
     },
   },
   {
@@ -194,9 +202,9 @@ export const topics = [
     emoji: '🗣️',
     name: 'Conflict',
     byPhase: {
-      menstrual: { text: 'Skip heavy talks on painful days.', research: 'some' },
-      follicular: { text: 'Best window to talk through problems calmly.', research: 'some' },
-      ovulation: { text: "Good for talking things through. She's more forgiving.", research: 'little' },
+      menstrual: { text: 'Skip heavy talks on painful days.', research: 'little' },
+      follicular: { text: 'Usually a calm time to talk through problems.', research: 'little' },
+      ovulation: { text: 'As good a time as any to talk things through.', research: 'little' },
       luteal: { text: 'OK, but keep it short.', research: 'little' },
       premenstrual: {
         text: "Worst window to start a serious talk. If she brings something up, listen. Don't defend yourself or try to fix it. Save your own complaints for later.",
@@ -224,7 +232,7 @@ export const topics = [
     name: 'Stress',
     byPhase: {
       menstrual: { text: 'Moderate. Feeling rough physically adds to it.', research: 'some' },
-      follicular: { text: 'Takes stress in her stride.', research: 'some' },
+      follicular: { text: 'Takes stress in her stride.', research: 'little' },
       ovulation: { text: 'Still takes it in her stride.', research: 'little' },
       luteal: { text: 'Stress starts to hit a bit harder.', research: 'little' },
       premenstrual: { text: 'Worries more, overthinks, gets overwhelmed sooner. True for a lot of women, not all.', research: 'some' },
@@ -249,11 +257,11 @@ export const topics = [
     emoji: '🏃',
     name: 'Exercise',
     byPhase: {
-      menstrual: { text: "Gentle walks and stretching. Don't push the gym.", research: 'some' },
+      menstrual: { text: 'Whatever she feels up to. Gentle is fine, and so is her usual workout.', research: 'little' },
       follicular: { text: 'She may feel up for harder workouts, though her strength barely changes across the month.', research: 'little' },
       ovulation: { text: "Good for active dates if she's keen.", research: 'little' },
-      luteal: { text: 'Steady stuff. Nothing heroic.', research: 'little' },
-      premenstrual: { text: "Lighter activity. Exercise can help mood, but don't nag.", research: 'some' },
+      luteal: { text: 'Her usual workouts are fine. Her strength barely changes.', research: 'some' },
+      premenstrual: { text: "Whatever she fancies. Exercise can help mood, but don't nag.", research: 'little' },
     },
   },
   {
@@ -264,9 +272,9 @@ export const topics = [
     byPhase: {
       menstrual: { text: 'Skin can be dull or spotty.', research: 'some' },
       follicular: { text: 'Skin clearing up.', research: 'some' },
-      ovulation: { text: 'The "glow": skin often at its best.', research: 'some' },
-      luteal: { text: 'Skin starts getting oilier.', research: 'some' },
-      premenstrual: { text: "Breakouts are common, especially on the chin and jaw. Don't comment.", research: 'well' },
+      ovulation: { text: 'Skin is often calmer now. The famous "glow" is too small to see.', research: 'little' },
+      luteal: { text: 'Skin starts getting oilier.', research: 'little' },
+      premenstrual: { text: "Breakouts are common in women prone to spots. Don't comment.", research: 'some' },
     },
   },
   {
@@ -278,8 +286,8 @@ export const topics = [
       menstrual: { text: 'Not much of an issue.', research: 'little' },
       follicular: { text: 'Relaxed about it.', research: 'little' },
       ovulation: { text: 'Notices other people more, and can get more jealous of rivals.', research: 'little' },
-      luteal: { text: 'Secure, maybe a bit clingy.', research: 'little' },
-      premenstrual: { text: 'More likely to read into a late reply or a "like". Text back.', research: 'some' },
+      luteal: { text: 'Nothing much changes.', research: 'little' },
+      premenstrual: { text: 'More likely to read into a late reply or a "like". Text back.', research: 'little' },
     },
   },
 ];
@@ -350,8 +358,9 @@ export const handbook = [
     emoji: '🔥',
     title: 'When it hurts',
     body: [
-      'Ibuprofen or naproxen work better for period pain than paracetamol, and work best taken as soon as the pain starts, not once it\'s bad. Some people can\'t take them, for example with certain stomach problems or asthma, so check with her.',
-      'Heat works about as well: a hot water bottle or heat pad on her belly or lower back.',
+      'Ibuprofen or naproxen usually work better for period pain than paracetamol, and work best taken as soon as the pain starts. Pick one, never both, and follow the packet.',
+      "They're not for everyone. She shouldn't take them if ibuprofen, naproxen or aspirin has ever given her a reaction. She should check with a pharmacist first if she has asthma, has ever had a stomach ulcer, has heart, kidney or liver problems, has had a stroke, or takes blood thinners. If she's pregnant, trying, or might be, paracetamol is the safer choice.",
+      'Heat works about as well: a hot water bottle or heat pad, wrapped in a towel, on her belly or lower back.',
       'Have both ready before she asks, take the chores, and don\'t suggest a run.',
       "If painkillers don't touch it, read the warning signs.",
     ],
@@ -361,10 +370,17 @@ export const handbook = [
     emoji: '🚩',
     title: 'Warning signs worth raising',
     body: [
-      'Bring it up, kindly, if you notice any of these:',
-      ["Pain that painkillers don't touch, or that stops her working or going out. It can be endometriosis, which affects about 1 in 10 women and often takes years to get diagnosed.", 'Bleeding through a pad or tampon every hour or two, or periods longer than 8 days.', 'Pain during sex, or bleeding between periods or after sex.', 'Deep low mood, rage or hopelessness in the week or two before her period that lifts once it starts, month after month. That can be PMDD, a severe form of PMS that treatment helps.'],
+      "Don't wait for a good week with these. Get medical help now:",
+      [
+        "Bad pain low in her belly, especially on one side, with a late period or any chance she's pregnant, even if she has a coil. If the pain is sudden and severe, or she also has pain at the tip of her shoulder, feels very dizzy, faints or looks very pale, call an ambulance. The pregnancy may be growing outside the womb.",
+        'Bleeding or belly pain after a positive test.',
+        'Soaking a pad or tampon every hour for more than two hours, or bleeding and feeling faint.',
+        "A sudden high temperature with a rash, vomiting or confusion while she's using a tampon or cup. She should take it out and get help now. If she's confused or struggling to breathe, call an ambulance. It's rare but serious.",
+      ],
+      'Bring these up, kindly:',
+      ["Pain that painkillers don't touch, or that stops her working or going out. It can be endometriosis, which affects about 1 in 10 women and often takes years to get diagnosed.", 'Bleeding through a pad or tampon every couple of hours, or periods longer than 8 days.', "Pain during sex, or any bleeding between periods or after sex, even a few drops. It's usually nothing serious, but it needs checking.", "No period for 3 months when she isn't pregnant, or periods that have become irregular.", 'Deep low mood, rage or hopelessness in the week or two before her period that lifts once it starts, month after month. That can be PMDD, a severe form of PMS that treatment helps.'],
       'How to raise it: pick a good week, not a bad day. Start with "I\'ve noticed… and I\'m worried about you." Offer to go to the doctor with her. Never say "it\'s your hormones".',
-      'If she ever talks about not wanting to be here, take it seriously and help her get help that same day.',
+      "If she ever talks about not wanting to be here, take it seriously. Ask her straight out if she's thinking about suicide. Asking doesn't put the idea in her head. Stay with her and get help that same day, from a doctor or a crisis line (findahelpline.com lists them by country). If she's in danger now, call emergency services.",
     ],
   },
   {
@@ -373,9 +389,10 @@ export const handbook = [
     title: 'Late period or pregnancy scare',
     body: [
       'A few days late is common. Stress, illness, travel and big changes in sleep or weight can all push a period back.',
-      "If there's any chance she's pregnant, a test is reliable from the day her period was due, or 3 weeks after the sex in question.",
+      "If there's any chance she's pregnant, a test is reliable from the day her period was due, or 3 weeks after the sex in question. If it's negative and her period still hasn't come, test again in a few days.",
+      "If she could be pregnant and has bad pain low in her belly, or feels faint, don't wait. Read the warning signs.",
       "Stay calm and stay with her. Ask what she needs. This isn't the moment to make it about you.",
-      'If a condom split or she missed pills, the morning-after pill works best the sooner she takes it, and a copper coil fitted within 5 days is the most effective emergency option. A pharmacy or sexual health clinic can help.',
+      "If a condom split or she missed pills, act fast. The morning-after pill works best the sooner she takes it, within 3 or 5 days depending on the type. A copper coil fitted within 5 days works best of all. A pharmacy or sexual health clinic can help. What she does is up to her, so offer to go with her.",
     ],
   },
 ];
@@ -433,8 +450,8 @@ export const cravings = [
 
 export const typicalCravings = {
   menstrual: { cravings: ['chocolate', 'warm', 'carbs'], tip: 'Comfort food. A warm meal and a bar of chocolate never lose.' },
-  follicular: { cravings: ['fruit', 'spicy', 'fizzy'], tip: 'Appetite is calm. Lighter, fresher food goes down well.' },
-  ovulation: { cravings: ['fruit', 'spicy', 'icecream'], tip: 'Appetite at its lowest. She may skip snacks altogether.' },
+  follicular: { cravings: ['fruit', 'spicy', 'fizzy'], tip: "Appetite is calm. These picks are a guess until you've logged a few." },
+  ovulation: { cravings: ['fruit', 'spicy', 'icecream'], tip: "Appetite often dips a little. These picks are a guess until you've logged a few." },
   luteal: { cravings: ['carbs', 'cheesy', 'sweet'], tip: 'Hunger is creeping up. Keep the cupboard stocked.' },
   premenstrual: { cravings: ['chocolate', 'salty', 'sweet'], tip: 'Peak craving season. Chocolate and crisps are diplomacy.' },
 };
@@ -451,21 +468,21 @@ export const training = {
   },
   follicular: {
     today: 'Good week to bring in a new rule.',
-    focus: "The best week to bring in something new. Her mood is at its most stable and she's open to new things.",
+    focus: "The best week to bring in something new. Her mood is often at its steadiest, and she may be more up for new things.",
     rewards: "Praise straight after, saying exactly what it's for. Plans she'd enjoy work well too, like a day out or somewhere new to eat.",
     tasks: 'One new rule, started small. "Text me when you\'re on your way home" comes before "check in three times a day".',
     corrections: "She takes them best this week. Don't push her so far that she stops enjoying it.",
-    inBed: "Her desire is building and she's open to new things, so this is the week to bring in something new. Talk about it first, outside the bedroom, and start with a small version. Watch how she responds and build from there over the next few weeks.",
+    inBed: "Her desire often picks up now, so this is a good week to bring in something new. Talk about it first, outside the bedroom, and start with a small version. Watch how she responds and build from there over the next few weeks.",
     care: "She's at her steadiest, so this is the week to talk. Ask her how the dynamic feels, what she likes and what she'd change, and listen without defending yourself. Knowing she can tell you anything is what makes her feel secure enough to go further.",
   },
   ovulation: {
-    today: 'Praise lands hardest now. Use it.',
-    focus: 'Practice and play. Her energy, confidence and desire are at their highest.',
-    rewards: "Attention and praise land hardest now, because she wants to be noticed. Tell her she looks good, and tell her she's being good.",
+    today: "Good week for praise and play, if she's up for it.",
+    focus: "Practice and play. A lot of women feel more confident and keen around now. See if she's one of them.",
+    rewards: "Go big on attention and praise. Tell her she looks good, and tell her she's being good.",
     tasks: 'You can be bolder and more playful. A good week for a scene or telling her what to wear.',
-    corrections: "Fine, but she's playful and may push back for fun. Treat that as play, not defiance.",
-    inBed: "Her desire is at its highest, and so is her confidence. You can be rougher and bolder this week, and she's more likely to enjoy it. Try what you introduced last week at full strength. She'll often push back for fun, so read the difference between play and a real stop.",
-    care: 'She wants to be noticed. Give her your full attention, with your phone away. Tell her what you love about her as well as what she did well. Feeling wanted and chosen is what makes her feel safe this week.',
+    corrections: "Same as any other week. Don't put pushback down to her cycle. If you're not sure it's play, stop and ask.",
+    inBed: "Desire often peaks around now, but not for every woman, so go by her and not the calendar. If she's keen, it's a good week to play with what you've already agreed. Build up slowly, and if you can't tell play from a real no, stop and ask.",
+    care: 'Give her your full attention, with your phone away. Tell her what you love about her as well as what she did well. Feeling wanted and chosen is what makes her feel safe this week.',
   },
   luteal: {
     today: 'Make the new rule routine.',

@@ -13,7 +13,7 @@ export function phaseLayout(cycleLength, periodLength, timing = {}) {
   const length = Math.round(cycleLength);
   const periodDays = clamp(Math.round(periodLength), SHORTEST_PERIOD, LONGEST_PERIOD);
   const ovulationDay = clamp(
-    length - OVULATION_DAYS_BEFORE_PERIOD,
+    length + 1 - OVULATION_DAYS_BEFORE_PERIOD,
     periodDays + DAYS_BETWEEN_PERIOD_AND_OVULATION,
     length - DAYS_AFTER_OVULATION,
   );
@@ -29,7 +29,6 @@ export function phaseLayout(cycleLength, periodLength, timing = {}) {
   return {
     cycleLength: length,
     ovulationDay,
-    fertileDays: [Math.max(1, ovulationDay - 5), ovulationDay + 1],
     phases: { menstrual, follicular, ovulation, luteal, premenstrual },
   };
 }

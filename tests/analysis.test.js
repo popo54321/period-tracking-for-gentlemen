@@ -100,7 +100,8 @@ test('every day of every likely cycle falls in exactly one phase', () => {
 test('a 28-day cycle matches the guide', () => {
   const layout = phaseLayout(28, 5);
   assert.deepEqual(layout.phases.menstrual, [1, 5]);
-  assert.equal(layout.ovulationDay, 14);
+  assert.equal(layout.ovulationDay, 15);
+  assert.deepEqual(layout.phases.ovulation, [13, 16]);
   assert.deepEqual(layout.phases.premenstrual, [23, 28]);
 });
 
@@ -152,7 +153,7 @@ test('PMS shifts towards what her mood logs show, ovulation does not', () => {
   const analysis = analyse({ logs }, addDays(starts[8], 2));
   assert.equal(analysis.timing.personalShare, 1);
   assert.equal(analysis.timing.premenstrualDays, 9);
-  assert.equal(analysis.layout.ovulationDay, 16);
+  assert.equal(analysis.layout.ovulationDay, 17);
   assert.deepEqual(analysis.layout.phases.premenstrual, [22, 30]);
   assertEveryDayInOnePhase(analysis.layout);
 });

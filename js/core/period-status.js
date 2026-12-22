@@ -1,4 +1,5 @@
 import { addDays, daysBetween, earlierOf, monthOf, shiftMonth } from './dates.js';
+import { isStrayBleed } from './cycles.js';
 import { isBleeding, LAST_DAY, MAX_GAP_INSIDE_ONE_PERIOD, DAYS_A_PERIOD_CAN_COME_BACK_WITHIN } from './periods.js';
 
 const MONTHS_SHOWN_BEFORE_FIRST_LOG = 1;
@@ -37,7 +38,10 @@ export function flowNote(periods, date, flow, startsNew) {
   const recent = periods.findLast((period) => period.start < date && daysBetween(period.start, date) < DAYS_A_PERIOD_CAN_COME_BACK_WITHIN);
   if (recent?.ended && recent.end < date && flow !== LAST_DAY) return 'cameBack';
   if (flow === LAST_DAY) return startsNew && !recent ? 'lastDayWithoutStart' : 'lastDay';
-  return startsNew ? 'start' : null;
+  if (!startsNew) return null;
+  const alreadyCounted = periods.some((period) => period.start === date);
+  const previous = periods.findLast((period) => period.start < date);
+  return !alreadyCounted && isStrayBleed({ start: date, length: 1 }, previous) ? 'tooSoon' : 'start';
 }
 
 export function assumedPeriodDays({ periods, stats }, logs) {

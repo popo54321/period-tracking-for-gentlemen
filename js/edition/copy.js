@@ -1,7 +1,7 @@
 import { html } from '../ui/html.js';
 import { count, dayAndMonth } from '../ui/format.js';
 
-const inDays = (days) => (days <= 1 ? 'tomorrow' : `in ${days} days`);
+const inDays = (days) => (days <= 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`);
 const variesBy = (days) => `cycle length varies by about ${count(days, 'day')}`;
 
 export const copy = {
@@ -43,13 +43,13 @@ export const copy = {
     inAMoodThisWeek: 'This week',
     catchUpShort: 'catch me up',
     catchUpTitle: 'Been a while. When did her last period start?',
-    catchUpHint: 'Pick the day and everything lines up again.',
+    catchUpHint: "Pick the day and everything lines up again. If she really hasn't had one, a pregnancy test is worth doing, and three months without a period is worth a doctor.",
     catchUpPick: 'Pick the day',
     lateQuestion: (days) => `About ${days} late. Has it started?`,
     yesToday: 'Yes, today',
     notYet: 'Not yet',
     startedEarlier: 'It started earlier…',
-    veryLate: "That's later than her usual range. Stress, illness and travel can all push a period back. If there's any chance she's pregnant, a test is reliable from now. If it's negative and still nothing comes, a doctor can check why.",
+    veryLate: "That's later than most. Stress, illness and travel can all push a period back. If there's any chance she's pregnant, it's worth a test. If it's negative, test again in a few days. Still nothing? Time to see a doctor. If she has bad belly pain or feels faint, don't wait. Get medical help now.",
     cyclesDrift: 'Cycles drift. Stress, travel and being ill can all shift them.',
     stillGoing: (day) => `Period day ${day}. Still going?`,
     endedToday: 'It ended today',
@@ -65,8 +65,8 @@ export const copy = {
   chance: {
     today: 'Pregnancy chance today',
     levels: { veryLow: 'Very low', low: 'Low', medium: 'Medium', high: 'High', unknown: 'Unknown' },
-    lateNote: "Her period's late, so this estimate no longer works.",
-    disclaimer: "A rough estimate. Don't use it as contraception.",
+    lateNote: "Her period's due or late, so this estimate no longer works. She may just have ovulated late, so she could still get pregnant now.",
+    disclaimer: "A rough estimate for sex without protection. No day is completely safe, so don't use it as contraception.",
   },
 
   confidence: {
@@ -76,7 +76,7 @@ export const copy = {
       stale: () => 'Nothing logged for a while, so these dates are a rough guess.',
       noPeriods: () => 'Add the day her last period started to get going.',
       onePeriod: () => "Only one period so far, so I'm assuming a typical 28-day cycle for now.",
-      fewCycles: ({ countedCycles }) => `Only ${count(countedCycles, 'full cycle')} so far. Predictions get sharper from 3.`,
+      fewCycles: ({ countedCycles }) => `Only ${count(countedCycles, 'full cycle')} so far. Predictions get a bit sharper with each one, up to about 6.`,
       irregular: ({ countedCycles, variation }) => `${countedCycles} cycles logged, but her ${variesBy(variation)}, so treat the dates as rough.`,
       steady: ({ countedCycles, variation }) => `${countedCycles} cycles logged and her ${variesBy(variation)}.`,
       settling: ({ countedCycles, variation }) => `${countedCycles} cycles logged. Her ${variesBy(variation)}.`,
@@ -90,11 +90,11 @@ export const copy = {
     },
     longGap: {
       title: () => 'Long gap',
-      body: ({ length, gapStart }) => `${length} days between periods from ${dayAndMonth(gapStart)}. Either one didn't get logged or her cycle really was that long. Left out of the averages for now.`,
+      body: ({ length, gapStart }) => `${length} days between periods from ${dayAndMonth(gapStart)}. Either one didn't get logged or her cycle really was that long. Left out of the averages for now. If it was real and it keeps happening, it's worth her seeing a doctor.`,
     },
     shortGap: {
       title: () => 'Very short gap',
-      body: ({ length, from, to }) => `Only ${length} days between the periods on ${dayAndMonth(from)} and ${dayAndMonth(to)}. One of them may be a mis-tap, or a few drops that weren't a proper period. Left out of the averages.`,
+      body: ({ length, from, to }) => `Only ${length} days between the periods on ${dayAndMonth(from)} and ${dayAndMonth(to)}. One of them may be a mis-tap, or a few drops that weren't a proper period. Left out of the averages. If it was bleeding between periods, it's worth her seeing a doctor.`,
     },
     irregular: {
       title: () => 'Irregular cycles',
@@ -111,8 +111,8 @@ export const copy = {
     late: {
       title: ({ days }) => `Period ${days} days late`,
       body: ({ veryLate }) => (veryLate
-        ? "That's later than her usual range. Stress, illness and travel can all push a period back. If there's any chance she's pregnant, a test is reliable from now. If it's negative and still nothing comes, a doctor can check why."
-        : 'A bit later than expected. A few days late is common. Log it when it starts.'),
+        ? "That's later than most. Stress, illness and travel can all push a period back. If there's any chance she's pregnant, it's worth a test. If it's negative, test again in a few days. Still nothing? Time to see a doctor. If she has bad belly pain or feels faint, don't wait. Get medical help now."
+        : "A bit later than expected. A few days late is common. If she could be pregnant, a test already works. If it's negative, test again in a few days. Log it when it starts."),
     },
     longPeriod: {
       title: () => 'Long period',
@@ -128,7 +128,7 @@ export const copy = {
     ringLabel: (caption, number) => `Pregnancy mode. ${caption} ${number}.`,
     onSince: (date, days) => `On since ${date} · ${days} so far.`,
     weekExplained: (week, lastPeriod) => `About week ${week}, counted from the start of her last period (${lastPeriod}). That's how doctors count it. Treat it as a rough guide.`,
-    pausedOnToday: 'Period predictions, late warnings and the pregnancy chance are on hold. You can still log her mood. Turn it off in Settings.',
+    pausedOnToday: 'Period predictions, late warnings and the pregnancy chance are on hold. You can still log her mood. Turn it off in Settings. If she has any bleeding or belly pain, ring her maternity unit or doctor the same day. For heavy bleeding, severe pain, pain at the tip of her shoulder or fainting, call an ambulance.',
     waitingLabel: 'Waiting for her first period after pregnancy mode',
     waitingShort: 'Waiting for her period',
     periodBackQuestion: 'Has her period come back?',
@@ -147,7 +147,7 @@ export const copy = {
     turnOnConfirm: "She's pregnant",
     turnedOn: 'Congratulations! Pregnancy mode is on.',
     turnOffTitle: 'Turn off pregnancy mode?',
-    turnOffMessage: (days) => `It's been on for ${days} and stays on record. Predictions start again once you log her first period after today.`,
+    turnOffMessage: (days) => `It's been on for ${days} and stays on record. Predictions start again once you log her first period after today. She can get pregnant again before that period comes.`,
     turnOffConfirm: 'Turn off',
     turnedOff: 'Pregnancy mode off. Log her period when it comes back.',
     deleteMistake: 'Switched it on by mistake? Delete it',
@@ -162,6 +162,7 @@ export const copy = {
     phases: 'Phases',
     now: ' (now)',
     dayRange: (first, last) => (first === last ? `Day ${first}` : `Days ${first}–${last}`),
+    nowDue: (range) => `${range} · now (period due)`,
     nowLate: (range) => `${range} · now (period is late)`,
     nowOnDay: (range, day, days) => `${range} · now, day ${day} of ${days}`,
     startsIn: (range, days) => `${range} · ${days === 1 ? 'starts tomorrow' : `starts in ${days} days`}`,
@@ -185,12 +186,13 @@ export const copy = {
       '': 'Not on her period today.',
       unknown: "She's on her period. No need to ask how heavy.",
       end: 'Her period finished today.',
-      spotting: "A few drops of blood, not a proper period. It can happen just before a period, now and then around ovulation, or because of the pill or coil. It won't count as a period start. If it keeps happening, or there's any chance she's pregnant, it's worth a check.",
+      spotting: "A few drops of blood, not a proper period. It can happen just before a period, now and then around ovulation, or because of the pill or coil. It won't count as a period start. It's usually nothing serious, but it's worth a check.",
     },
     flowNotes: {
       cameBack: '↳ Came back after it "ended"? No problem. I\'ll count it as the same period.',
       lastDayWithoutStart: '↳ Last day marked. Add the first day too if you know it, so I learn how long her periods last.',
       lastDay: "↳ Marked as her last day. If it comes back in the next few days, log it and I'll count it as the same period.",
+      tooSoon: "↳ That's soon after her last period, so I'll only count it as a new one if you log a third day.",
       start: (days) => `↳ Marked as a period start. I'll assume ~${days} unless you mark the last day.`,
     },
     mood: 'Her mood',
@@ -272,9 +274,9 @@ export const copy = {
     fertility: {
       title: 'Pregnancy chance (rough)',
       today: 'Today',
-      windowNow: 'Fertile window now (est.)',
-      nextWindow: 'Next fertile window (est.)',
-      note: 'Based on research into the chance of pregnancy from unprotected sex on each day around ovulation, widened because her ovulation date is only a guess. Never use it as contraception.',
+      windowNow: 'Could be fertile now (est.)',
+      nextWindow: 'Next days she could be fertile (est.)',
+      note: 'A rough chance of pregnancy from having unprotected sex once that day. Her ovulation date is only a guess, and she can get pregnant outside these dates. Never use it as contraception.',
     },
     numbers: {
       title: 'Her numbers',
@@ -371,8 +373,8 @@ export const copy = {
     predictionsTitle: 'How predictions work',
     predictions: html`<p>I take the gaps between her period starts, count recent cycles a bit more, and add a range based on how much they vary. With little data I lean on a typical 28-day cycle.</p>
       <p>Phases are worked back from the next period, with ovulation about 14 days before it. As you log her mood, the PMS stretch shifts to match when her tough days start. After about 6 cycles of mood logs, that timing is all hers. Ovulation stays at about 14 days before her period, because mood can't tell you when she ovulates.</p>
-      <p>Gaps that look like a missed entry, or are far too short or long, are left out of the averages and flagged.</p>
-      <p>The more starts you log, the tighter it gets. It's still a guess, so never use it as contraception.</p>`,
+      <p>Gaps that look like a missed entry, or are far too short or long, are left out of the averages and flagged. A day or two of bleeding within three weeks of the start of a longer period doesn't count as a new one.</p>
+      <p>The more starts you log, the tighter it gets, up to about 6 cycles. The further ahead I look, the wider the range. If her cycles jump around, expect more misses. It's still a guess, so never use it as contraception.</p>`,
     researchLabelsTitle: 'Research labels',
     researchLabels: (label) => html`<p>Each line in the guide has a label for how much research backs it up.</p>
       <p>${label('well')} Lots of studies agree, and most women notice it.</p>
@@ -489,10 +491,10 @@ export const copy = {
       copper: 'Copper coil',
       unsure: 'Not sure',
     },
-    settingsNote: 'Changes the notes in the guide and hides the pregnancy chance when her birth control is doing that job.',
+    settingsNote: "Changes the notes in the guide. On the pill, coil, implant or jab it also hides the pregnancy chance, because day-by-day estimates don't fit there. No method is perfect.",
     saved: 'Got it.',
     notes: {
-      pill: "She's on the pill, patch or ring, so her hormones stay level and she doesn't ovulate. The ups and downs in this guide are usually flatter, and the ovulation and peak-desire tips mostly don't apply. The bleed in her break week isn't a real period, but the period and PMS tips can still help. Being sick or missing pills can stop it working.",
+      pill: "The pill, patch and ring keep her hormones steadier and usually stop ovulation, though some mini-pills don't always. The ups and downs in this guide are usually flatter, and the ovulation and peak-desire tips mostly don't apply. If she has a break week, that bleed isn't a real period, but the period and PMS tips can still help. Being sick or missing pills can stop it working.",
       hormonalCoil: 'With a hormonal coil, periods often get lighter, come at odd times or stop, so the dates here are a rough guess. Most women with one still ovulate, so the phase tips can still fit.',
       implant: 'The implant and the jab usually stop ovulation. Periods can get lighter, irregular or stop altogether, so the dates here are a rough guess, and the ovulation and peak-desire tips mostly don\'t apply.',
       copper: 'A copper coil has no hormones, so her cycle runs as normal and the whole guide applies. Periods can be heavier and more painful, especially in the first few months.',
@@ -506,10 +508,10 @@ export const copy = {
     parts: { focus: 'Focus', rewards: 'Rewards', tasks: 'Tasks', corrections: 'Corrections', inBed: 'In bed', care: 'Caring for her' },
     howItWorks: 'How training works ›',
     howTitle: 'How training works',
-    how: html`<p>Behaviour that gets rewarded happens more. That's one of the best-tested ideas in psychology. Timing it to her cycle is a different matter: nobody has studied that, so treat the phase tips as a starting point and adjust to her.</p>
+    how: html`<p>Behaviour that gets rewarded happens more. That's one of the best-tested ideas in psychology. Timing it to her cycle is a different matter: nobody has tested that in couples, and the few small lab studies don't settle it. Treat the phase tips as a starting point and adjust to her.</p>
       <p>Reward straight away, and say what it's for. "Good girl for texting" works better than "good girl".</p>
       <p>Bring in one new rule at a time, and build it up in small steps until she keeps it without being asked.</p>
-      <p>Be consistent. A rule you only enforce sometimes doesn't stick.</p>
+      <p>Be consistent, above all while a rule is new.</p>
       <p>Give her far more rewards than corrections.</p>
       <p>Keep corrections inside what you've both agreed.</p>
       <p>Her safeword and your check-ins hold in every phase.</p>

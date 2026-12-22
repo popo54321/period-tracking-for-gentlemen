@@ -168,7 +168,7 @@ function trackingToday() {
     layout: state.analysis.layout,
     day: current.day,
     phase,
-    isLate: current.daysLate > 0,
+    isLate: current.day > current.length,
     animate: animate && !prefersReducedMotion(),
     phaseEmoji: ringSize() >= SHOW_EMOJI_ON_RINGS_FROM ? phaseEmoji : null,
   });
