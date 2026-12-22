@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { periodLogs } from './fixtures.js';
@@ -27,6 +28,11 @@ function loadPlaywright() {
 
 const playwright = loadPlaywright();
 
+function whyItCannotRun() {
+  if (!playwright) return 'Playwright is not installed';
+  return !existsSync(playwright.chromium.executablePath()) && "Playwright's browser is not installed";
+}
+
 function serveApp() {
   const server = createServer(async (request, response) => {
     const path = normalize(new URL(request.url, 'http://app').pathname).replace(/^\/+/, '') || 'index.html';
@@ -42,11 +48,12 @@ function serveApp() {
 }
 
 async function openApp(t) {
-  const server = await serveApp();
   const browser = await playwright.chromium.launch();
-  t.after(async () => {
-    await browser.close();
+  t.after(() => browser.close());
+  const server = await serveApp();
+  t.after(() => {
     server.close();
+    server.closeAllConnections();
   });
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
   const page = await context.newPage();
@@ -60,7 +67,7 @@ async function openApp(t) {
   return { page, errors, storageKey, savedData };
 }
 
-test('the app runs through every screen and saves a day', { skip: !playwright && 'Playwright is not installed' }, async (t) => {
+test('the app runs through every screen and saves a day', { skip: whyItCannotRun() }, async (t) => {
   const { page, errors, storageKey, savedData } = await openApp(t);
 
   await page.click('[data-act=finish-onboarding]');
