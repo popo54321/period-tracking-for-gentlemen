@@ -406,7 +406,7 @@ export const copy = {
       <p>Keep corrections inside what you've both agreed.</p>
       <p>Her safeword and your check-ins hold in every phase.</p>
       <p>Her mood logs show what's working. If she's often irritable in one phase, ease off there.</p>`,
-    versionHint: 'Tap five times to unlock training',
+    tapsLeft: (taps) => `${taps} more…`,
     unlocked: 'Training switch unlocked.',
     settingsTitle: 'Training',
     settingsSwitch: 'Training guide',

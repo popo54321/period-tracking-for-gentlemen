@@ -10,6 +10,7 @@ import { copy } from '../copy.js';
 import { training } from '../content.js';
 
 const TAPS_TO_UNLOCK = 5;
+const TAPS_BEFORE_COUNTDOWN = 2;
 const MOST_MS_BETWEEN_TAPS = 1500;
 const PARTS = ['focus', 'rewards', 'tasks', 'corrections', 'inBed', 'care'];
 
@@ -40,7 +41,10 @@ function countVersionTap() {
   const now = Date.now();
   taps = now - lastTap > MOST_MS_BETWEEN_TAPS ? 1 : taps + 1;
   lastTap = now;
-  if (taps < TAPS_TO_UNLOCK) return;
+  if (taps < TAPS_TO_UNLOCK) {
+    if (taps >= TAPS_BEFORE_COUNTDOWN) showToast(copy.training.tapsLeft(TAPS_TO_UNLOCK - taps));
+    return;
+  }
   settings().trainingUnlocked = true;
   persist();
   vibrate('complete');
@@ -50,7 +54,6 @@ function countVersionTap() {
 
 export const trainingGuide = {
   settings: { training: false, trainingUnlocked: false },
-  versionHint: () => (settings().trainingUnlocked ? [] : copy.training.versionHint),
   todayRows: trainingToday,
   guideAfterAdvice: trainingCard,
   settingsSections: () => (settings().trainingUnlocked

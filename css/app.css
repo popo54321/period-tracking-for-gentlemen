@@ -394,7 +394,6 @@ button:disabled { opacity: .4; cursor: default; }
 .row { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; width: 100%; text-align: left; font-size: 1.0625rem; position: relative; }
 .row + .row::before { content: ''; position: absolute; top: 0; left: 16px; right: 0; height: 1px; background: var(--border); }
 .row .lbl { flex: 1; }
-.row-hint { display: block; margin-top: 2px; font-size: .8125rem; line-height: 1.125rem; color: var(--text-3); font-weight: 500; }
 .row .val { color: var(--text-2); }
 button.row:active { background: var(--surface-2); }
 .footnote { font-size: .8125rem; color: var(--text-3); margin: 8px 16px 0; }
@@ -424,7 +423,7 @@ button.row:active { background: var(--surface-2); }
 .count-chip { font-size: .8125rem; font-weight: 600; background: var(--surface-2); padding: 6px 12px; border-radius: var(--r-chip); }
 
 .toast { position: fixed; left: 50%; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 84px); transform: translate(-50%, 16px); opacity: 0; z-index: 70; background: var(--ink); color: var(--on-ink); border-radius: var(--r-chip); min-height: 48px; padding: 0 8px 0 18px; display: flex; align-items: center; gap: 12px; font-size: .9375rem; font-weight: 500; max-width: calc(100% - 2 * var(--pad)); width: max-content; transition: opacity 180ms, transform 240ms ease-out; pointer-events: none; }
-.toast.noaction { padding-right: 18px; }
+.toast.noaction, .toast.noaction.show { padding-right: 18px; pointer-events: none; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 .toast.above-sheet { bottom: calc(env(safe-area-inset-bottom) + 96px); }
 .toast button { color: var(--on-ink); font-weight: 700; min-height: 48px; padding: 0 12px; border-left: 1px solid color-mix(in srgb, var(--on-ink) 20%, transparent); }
