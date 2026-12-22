@@ -14,16 +14,16 @@
   --focus: #2F6FEB;
   --scrim: rgba(18, 16, 21, .40);
 
-  --phase-menstrual: #D63B6E;
-  --phase-menstrual-tint: #F9E4EB;
-  --phase-follicular: #2AA6C0;
-  --phase-follicular-tint: #E1F3F6;
-  --phase-ovulation: #D99A06;
-  --phase-ovulation-tint: #FAF1DC;
-  --phase-luteal: #7A5CD6;
-  --phase-luteal-tint: #ECE8F9;
-  --phase-premenstrual: #E35A14;
-  --phase-premenstrual-tint: #FBE8DE;
+  --phase-menstrual: #B00E48;
+  --phase-menstrual-tint: #F8E1E9;
+  --phase-follicular: #2E90FA;
+  --phase-follicular-tint: #E1EFFE;
+  --phase-ovulation: #45C486;
+  --phase-ovulation-tint: #DFF5E9;
+  --phase-luteal: #7A2BCB;
+  --phase-luteal-tint: #EFE4FA;
+  --phase-premenstrual: #CF7300;
+  --phase-premenstrual-tint: #FBEBD6;
   --on-period: #FFFFFF;
   --preg: #C2508A;
   --preg-tint: color-mix(in srgb, var(--preg) 22%, var(--surface));
@@ -53,16 +53,16 @@
   --focus: #7AA7FF;
   --scrim: rgba(0, 0, 0, .60);
 
-  --phase-menstrual: #F2679A;
-  --phase-menstrual-tint: #48293A;
-  --phase-follicular: #4CC9E0;
-  --phase-follicular-tint: #263D48;
-  --phase-ovulation: #F5C33B;
-  --phase-ovulation-tint: #483C27;
-  --phase-luteal: #A08BF5;
-  --phase-luteal-tint: #37314C;
-  --phase-premenstrual: #FF7A33;
-  --phase-premenstrual-tint: #4A2D25;
+  --phase-menstrual: #F23A7C;
+  --phase-menstrual-tint: #48233A;
+  --phase-follicular: #2E8FE0;
+  --phase-follicular-tint: #1F3650;
+  --phase-ovulation: #58EBA8;
+  --phase-ovulation-tint: #234437;
+  --phase-luteal: #D3A6FC;
+  --phase-luteal-tint: #3E3252;
+  --phase-premenstrual: #EE9410;
+  --phase-premenstrual-tint: #49341D;
   --on-period: var(--bg);
 
   --card-shadow: none;
@@ -343,19 +343,22 @@ button:disabled { opacity: .4; cursor: default; }
 .cal-cell.predicted .disc { border: 1.5px dashed var(--phase-menstrual); color: var(--text-1); }
 .cal-cell.preg .disc { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--preg) 55%, transparent); }
 .cal-cell.today:is(.period, .assumed, .spotting) .disc { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
-.ov-mark { position: absolute; bottom: -3px; right: 50%; width: 7px; height: 7px; background: var(--phase-ovulation); transform: translate(50%, 0) rotate(45deg); border-radius: 1px; box-shadow: 0 0 0 1.5px var(--bg); }
+.ov-mark { position: absolute; bottom: -3px; right: 50%; width: 7px; height: 7px; background: var(--text-1); transform: translate(50%, 0) rotate(45deg); border-radius: 1px; box-shadow: 0 0 0 1.5px var(--bg); }
 .cal-mood { font-size: 12px; height: 13px; line-height: 13px; margin-top: 2px; white-space: nowrap; }
 .sym-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--text-3); margin-top: 5px; }
 .pbar { position: absolute; left: 0; right: 0; bottom: 2px; height: 4px; background: var(--phase); }
 .pbar.start { left: 2px; border-top-left-radius: 2px; border-bottom-left-radius: 2px; }
 .pbar.end { right: 2px; border-top-right-radius: 2px; border-bottom-right-radius: 2px; }
-.pbar.pred { opacity: .6; }
-.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 16px 0 8px; font-size: .8125rem; color: var(--text-2); }
+.pbar.pred { opacity: .8; }
+.legend { margin: 16px 0 8px; font-size: .8125rem; color: var(--text-2); }
+.legend-row { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.legend-row + .legend-row { margin-top: 12px; }
+.legend-row b { flex-basis: 100%; font-weight: 600; color: var(--text-1); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
-.lg-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--phase); }
+.lg-bar { width: 18px; height: 5px; border-radius: 3px; display: inline-block; background: var(--phase); }
 .lg-solid { width: 12px; height: 12px; border-radius: 50%; background: var(--phase-menstrual); display: inline-block; }
 .lg-dash { width: 12px; height: 12px; border-radius: 50%; border: 1.5px dashed var(--phase-menstrual); display: inline-block; }
-.lg-ov { width: 7px; height: 7px; background: var(--phase-ovulation); transform: rotate(45deg); display: inline-block; margin: 0 2px; }
+.lg-ov { width: 7px; height: 7px; background: var(--text-1); transform: rotate(45deg); display: inline-block; margin: 0 2px; }
 .lg-preg { display: inline-block; width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--preg); vertical-align: -1px; margin-right: 4px; }
 .cal-nav { position: sticky; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; padding: 8px 0; background: linear-gradient(to bottom, transparent, var(--bg) 12px); }
 .cal-nav .spacer { flex: 1; }
