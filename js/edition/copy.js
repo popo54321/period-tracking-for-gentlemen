@@ -190,6 +190,7 @@ export const copy = {
     },
     flowNotes: {
       cameBack: '↳ Came back after it "ended"? No problem. I\'ll count it as the same period.',
+      falseAlarm: '↳ That last one was a false alarm, then. I\'ll count this as the real start.',
       lastDayWithoutStart: '↳ Last day marked. Add the first day too if you know it, so I learn how long her periods last.',
       lastDay: "↳ Marked as her last day. If it comes back in the next few days, log it and I'll count it as the same period.",
       tooSoon: "↳ That's soon after her last period, so I'll only count it as a new one if you log a third day.",
