@@ -94,7 +94,7 @@ export const copy = {
     },
     shortGap: {
       title: () => 'Very short gap',
-      body: ({ length, from, to }) => `Only ${length} days between the periods on ${dayAndMonth(from)} and ${dayAndMonth(to)}. One of them may be spotting or a mis-tap. Left out of the averages.`,
+      body: ({ length, from, to }) => `Only ${length} days between the periods on ${dayAndMonth(from)} and ${dayAndMonth(to)}. One of them may be a mis-tap, or a few drops that weren't a proper period. Left out of the averages.`,
     },
     irregular: {
       title: () => 'Irregular cycles',

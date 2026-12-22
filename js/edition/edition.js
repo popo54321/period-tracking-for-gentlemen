@@ -13,7 +13,7 @@ import { handbookPages } from './features/handbook.js';
 export const edition = {
   id: 'watchout',
   name: 'WATCHOUT!',
-  version: '1.0.8',
+  version: '1.0.9',
   wordmark: { text: 'WATCHOUT', mark: '!' },
   storageKey: 'watchout.v1',
   copy,

@@ -29,7 +29,8 @@ export function flowSection({ heaviness = null } = {}) {
   return {
     render(draft, context) {
       const chosen = flowChoice(draft);
-      const options = [[NO_FLOW, copy.log.flowOptions.none], [PERIOD, copy.log.flowOptions.period], [LAST_DAY, copy.log.flowOptions.lastDay], [SPOTTING, copy.log.flowOptions.spotting]];
+      const options = [[NO_FLOW, copy.log.flowOptions.none], [PERIOD, copy.log.flowOptions.period], [LAST_DAY, copy.log.flowOptions.lastDay]];
+      if (chosen === SPOTTING) options.push([SPOTTING, copy.log.flowOptions.spotting]);
       return html`<div class="section"><p class="eyebrow">${copy.log.period}</p>
         <div class="seg small" role="radiogroup" aria-label="${copy.log.flowGroup}">
           ${options.map(([value, label]) => radio('flow', value, chosen === value, html`${chosen === value && value !== NO_FLOW && html`<span class="dot"></span>`}${label}`))}
