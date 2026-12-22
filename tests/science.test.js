@@ -146,3 +146,21 @@ test('the fertile dates never disagree with the chance for the day', () => {
 test('long steady cycles are not called late a few days early', () => {
   assert.equal(analyseCycles([45, 45, 45, 45, 45, 45]).current.length, 43);
 });
+
+test('old spotting entries never move a period, prediction, average or cycle day', () => {
+  for (const lengths of [[], [24, 24, 24], [28, 28, 28], [35, 35, 35]]) {
+    const starts = startsFrom('2026-01-01', lengths);
+    const logs = periodLogs(starts, { days: 5 });
+    const today = addDays(starts.at(-1), 27);
+    const whatMatters = ({ periods, cycles, stats, layout, predictions, current, warnings }) =>
+      ({ periods, cycles, stats, layout, predictions, current, warnings });
+    const expected = whatMatters(analyse({ logs }, today));
+    for (let day = starts[0]; day <= today; day = addDays(day, 1)) {
+      for (const daysLong of [1, 3]) {
+        const spotting = periodLogs([day], { days: daysLong, flow: 'spotting' });
+        const actual = whatMatters(analyse({ logs: { ...spotting, ...logs } }, today));
+        assert.deepEqual(actual, expected, `${daysLong} days of spotting from ${day}, cycles of ${lengths}`);
+      }
+    }
+  }
+});
