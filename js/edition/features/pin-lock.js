@@ -61,10 +61,13 @@ const pinMatches = async (pin) => !state.data.pin || (await hashPin(pin, state.d
 
 const pinDots = () => html`<div class="pin-dots" aria-hidden="true">${Array.from({ length: PIN_LENGTH }, () => html`<i></i>`)}</div>`;
 
-function keypad({ withForgot }) {
+const forgotKey = () => html`<button type="button" class="key plain" data-forgot>${copy.pin.forgot}</button>`;
+const passkeyKey = () => html`<button type="button" class="key plain" data-passkey aria-label="${copy.pin.usePasskey}">${ICONS.fingerprint}</button>`;
+
+function keypad({ corner = html`<span></span>` } = {}) {
   const key = (digit) => html`<button type="button" class="key" data-key="${digit}">${digit}</button>`;
   return html`<div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(key)}
-    ${withForgot ? html`<button type="button" class="key plain" data-forgot>${copy.pin.forgot}</button>` : html`<span></span>`}${key(0)}
+    ${corner}${key(0)}
     <button type="button" class="key plain" data-key="delete" aria-label="${copy.pin.delete}">${ICONS.delete}</button></div>`;
 }
 
@@ -147,8 +150,8 @@ function showLockScreen(onUnlock) {
   lock.setAttribute('aria-label', copy.pin.locked);
   lock.innerHTML = String(html`<div class="lock-brand">${ICONS.mark}<div class="mt-8">${wordmark()}</div></div>
     <h1 class="title2 lock-title">${copy.pin.enter}</h1>${pinDots()}<p class="pin-msg" aria-live="assertive"></p>
-    ${state.data.bio && html`<button class="btn-text bio-btn" type="button" data-passkey>${ICONS.fingerprint}<span>${copy.pin.usePasskey}</span></button>`}
-    <div class="spacer"></div>${keypad({ withForgot: true })}`);
+    ${state.data.bio && html`<button class="btn-text bio-btn" type="button" data-forgot>${copy.pin.forgot}</button>`}
+    <div class="spacer"></div>${keypad({ corner: state.data.bio ? passkeyKey() : forgotKey() })}`);
   document.body.append(lock);
   app.setAttribute('aria-hidden', 'true');
   app.innerHTML = '';
@@ -217,7 +220,7 @@ function openPinSetup(mode, onDone = () => render({ keepScroll: true })) {
   let chosen = '';
   const sheet = openSheet({
     title: copy.pin.setupTitles[mode],
-    body: () => html`<div class="keypad-wrap"><p class="headline m-0" data-pin-step>${copy.pin.steps[step]}</p>${pinDots()}<p class="pin-msg" aria-live="assertive"></p>${keypad({ withForgot: false })}</div>`,
+    body: () => html`<div class="keypad-wrap"><p class="headline m-0" data-pin-step>${copy.pin.steps[step]}</p>${pinDots()}<p class="pin-msg" aria-live="assertive"></p>${keypad()}</div>`,
     onRender(element) {
       const root = element.querySelector('.keypad-wrap');
       const showStep = (next, message = '') => {
