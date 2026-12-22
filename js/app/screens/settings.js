@@ -7,6 +7,7 @@ import { render } from '../shell.js';
 import { applyTheme, THEMES } from '../theme.js';
 import { pregnancySettings } from '../pregnancy-mode.js';
 import { exportBackup, watchBackupPicker } from '../backup.js';
+import { checkForUpdate } from '../update.js';
 import { linkRow, settingsGroup, valueRow } from '../settings-rows.js';
 
 function featureGroups() {
@@ -62,6 +63,7 @@ export const settingsScreen = {
           linkRow({ act: 'explain-predictions', label: copy.settings.howPredictionsWork }),
           linkRow({ act: 'explain-research-labels', label: copy.settings.researchLabels }),
           linkRow({ act: 'show-install-steps', label: copy.settings.addToHomeScreen }),
+          linkRow({ act: 'check-for-update', label: copy.settings.checkForUpdates }),
           valueRow({ label: copy.settings.version, value: edition.version, act: featureHandles('tap-version') ? 'tap-version' : null }),
         ],
         note: copy.settings.aboutNote,
@@ -74,6 +76,7 @@ export const settingsScreen = {
 };
 
 export const settingsActions = {
+  'check-for-update': checkForUpdate,
   'choose-theme': ({ dataset: { themeChoice } }) => {
     state.data.settings.theme = themeChoice;
     store.save(state.data);

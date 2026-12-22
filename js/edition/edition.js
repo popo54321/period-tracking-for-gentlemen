@@ -9,7 +9,7 @@ import { trainingGuide } from './features/training.js';
 export const edition = {
   id: 'watchout',
   name: 'WATCHOUT!',
-  version: '1.0.0',
+  version: '1.0.1',
   wordmark: { text: 'WATCHOUT', mark: '!' },
   storageKey: 'watchout.v1',
   copy,

@@ -31,3 +31,9 @@ test('the offline copy holds every page, script, style and icon the app uses', (
   ]);
   assert.deepEqual(filesSavedForOffline().sort(), [...used].sort());
 });
+
+test('the version shown in Settings matches the offline copy', () => {
+  const shown = read('js/edition/edition.js').match(/version: '([^']+)'/)[1];
+  const saved = read('sw.js').match(/const VERSION = '[a-z]+-([^']+)';/)[1];
+  assert.equal(saved, shown);
+});

@@ -1,4 +1,4 @@
-const VERSION = 'watchout-v20';
+const VERSION = 'watchout-1.0.1';
 const FILES = [
   './',
   './index.html',
@@ -27,6 +27,7 @@ const FILES = [
   './js/app/shell.js',
   './js/app/state.js',
   './js/app/theme.js',
+  './js/app/update.js',
   './js/core/analysis.js',
   './js/core/assessment.js',
   './js/core/cycles.js',
@@ -67,7 +68,7 @@ const FILES = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(FILES)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(FILES.map((file) => new Request(file, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -79,7 +80,7 @@ self.addEventListener('activate', (event) => {
 });
 
 function fetchAndRemember(request) {
-  return fetch(request).then((response) => {
+  return fetch(request.url, { cache: 'no-cache', credentials: 'same-origin' }).then((response) => {
     const saved = response.clone();
     caches.open(VERSION).then((cache) => cache.put(request, saved));
     return response;
