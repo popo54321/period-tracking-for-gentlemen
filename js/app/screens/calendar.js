@@ -163,7 +163,7 @@ export const calendarActions = {
       showToast(copy.calendar.futureDay(phase && `${phaseEmoji(phase)} ${phaseName(phase)}`));
       return;
     }
-    openLogSheet(date, state.view.calendarHint && !state.analysis.hasData ? { flow: 'unknown' } : {});
+    openLogSheet(date, state.view.calendarHint || !state.analysis.hasData ? { flow: 'unknown' } : {});
   },
   'previous-month': () => changeMonth(-1),
   'next-month': () => changeMonth(1),

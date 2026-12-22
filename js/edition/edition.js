@@ -9,11 +9,12 @@ import { trainingGuide } from './features/training.js';
 export const edition = {
   id: 'watchout',
   name: 'WATCHOUT!',
-  version: '1.0.3',
+  version: '1.0.4',
   wordmark: { text: 'WATCHOUT', mark: '!' },
   storageKey: 'watchout.v1',
   copy,
   content,
   features: [pinLock, snackRadar, trainingGuide],
+  goesQuietWhenLogsAreStale: true,
   logSheet: [flowSection(), moodSection({ canPickSeveral: true, helper: copy.log.severalMoods }), symptomsSection, sourceSection],
 };

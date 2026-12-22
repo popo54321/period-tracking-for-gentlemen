@@ -106,11 +106,9 @@ test('a 28-day cycle matches the guide', () => {
 
 test('extreme personal timing still covers every day once', () => {
   for (let cycleLength = 21; cycleLength <= 40; cycleLength++) {
-    for (const ovulationDaysBeforePeriod of [10, 14, 18]) {
-      for (const premenstrualDays of [3, 6, 10]) {
-        const layout = phaseLayout(cycleLength, 5, { ovulationDaysBeforePeriod, premenstrualDays });
-        assertEveryDayInOnePhase(layout, `cycle ${cycleLength}, ovulation ${ovulationDaysBeforePeriod}, premenstrual ${premenstrualDays},`);
-      }
+    for (const premenstrualDays of [3, 6, 10]) {
+      const layout = phaseLayout(cycleLength, 5, { premenstrualDays });
+      assertEveryDayInOnePhase(layout, `cycle ${cycleLength}, premenstrual ${premenstrualDays},`);
     }
   }
 });
@@ -141,7 +139,7 @@ test('every mood on a day counts towards the pattern', () => {
   assert.deepEqual(moods.sort(), ['irritable', 'tired']);
 });
 
-test('phases shift towards what her mood logs show', () => {
+test('PMS shifts towards what her mood logs show, ovulation does not', () => {
   const starts = startsEvery('2026-01-05', 9, 30);
   const logs = {
     ...periodLogs(starts, { days: 5 }),
@@ -154,17 +152,17 @@ test('phases shift towards what her mood logs show', () => {
   const analysis = analyse({ logs }, addDays(starts[8], 2));
   assert.equal(analysis.timing.personalShare, 1);
   assert.equal(analysis.timing.premenstrualDays, 9);
-  assert.equal(analysis.timing.ovulationDaysBeforePeriod, 18);
+  assert.equal(analysis.layout.ovulationDay, 16);
   assert.deepEqual(analysis.layout.phases.premenstrual, [22, 30]);
   assertEveryDayInOnePhase(analysis.layout);
 });
 
 test('personal timing grows gradually with more cycles', () => {
   const hardestStretch = { fromDaysBefore: 10, toDaysBefore: 1 };
-  const threeCycles = personaliseTiming({ cyclesWithMoods: 3, hardestStretch, bestStretch: null });
+  const threeCycles = personaliseTiming({ cyclesWithMoods: 3, hardestStretch });
   assert.equal(threeCycles.personalShare, 0.5);
   assert.equal(threeCycles.premenstrualDays, 8);
-  assert.equal(personaliseTiming({ cyclesWithMoods: 1, hardestStretch, bestStretch: null }).premenstrualDays, 6);
+  assert.equal(personaliseTiming({ cyclesWithMoods: 1, hardestStretch }).premenstrualDays, 6);
 });
 
 test('the chance of pregnancy peaks around ovulation', () => {
@@ -300,4 +298,17 @@ test('after pregnancy mode ends it waits for a period, then leaves the gap out',
   assert.equal(back.cycles.find((cycle) => cycle.start === '2026-04-23').kind, 'pregnancy');
   assert.ok(!back.warnings.some(needsAnswer));
   assert.equal(Math.round(back.stats.cycleLength), 28);
+});
+
+test('a long silence counts as stale logging, not just a late period', () => {
+  const starts = startsEvery('2026-07-01', 4, 28);
+  const logs = periodLogs(starts, { days: 5 });
+  const lastLog = Object.keys(logs).sort().at(-1);
+  const stillLogging = analyse({ logs }, addDays(starts[3], 33));
+  assert.ok(stillLogging.current.daysLate > 0);
+  assert.equal(stillLogging.logsAreStale, false);
+  const gone = analyse({ logs }, addDays(lastLog, 60));
+  assert.equal(gone.logsAreStale, true);
+  assert.equal(gone.lastLogged, lastLog);
+  assert.equal(gone.confidence.reason, 'stale');
 });

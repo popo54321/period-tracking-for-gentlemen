@@ -4,14 +4,15 @@ const IRREGULAR_VARIATION = 6;
 const STEADY_VARIATION = 2.5;
 const CYCLES_FOR_HIGH_CONFIDENCE = 6;
 const CYCLES_FOR_MEDIUM_CONFIDENCE = 3;
-const TYPICAL_CYCLE_RANGE = [21, 35];
+const TYPICAL_CYCLE_RANGE = [24, 38];
 const DAYS_LATE_TO_WORRY = 10;
 const LONGEST_NORMAL_PERIOD = 8;
 
-export function rateConfidence({ countedCycles, variation, periodsLogged }) {
+export function rateConfidence({ countedCycles, variation, periodsLogged, logsAreStale = false }) {
   const roundedVariation = Math.max(1, Math.round(variation ?? 0));
   const facts = { countedCycles, variation: roundedVariation };
   if (periodsLogged === 0) return { level: 'none', reason: 'noPeriods', ...facts };
+  if (logsAreStale) return { level: 'low', reason: 'stale', ...facts };
   if (countedCycles === 0) return { level: 'low', reason: 'onePeriod', ...facts };
   if (countedCycles < CYCLES_FOR_MEDIUM_CONFIDENCE) return { level: 'low', reason: 'fewCycles', ...facts };
   if ((variation ?? 0) > IRREGULAR_VARIATION) return { level: 'low', reason: 'irregular', ...facts };

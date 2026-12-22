@@ -1,10 +1,9 @@
 import { daysBetween } from './dates.js';
-import { PHASES, phaseLayout, phaseOnDay, OVULATION_DAYS_BEFORE_PERIOD, PREMENSTRUAL_DAYS } from './phases.js';
+import { PHASES, phaseLayout, phaseOnDay, PREMENSTRUAL_DAYS } from './phases.js';
 import { SHORTEST_REAL_CYCLE } from './cycles.js';
 import { clamp } from './statistics.js';
 
 export const HARD_MOODS = ['sensitive', 'sad', 'anxious', 'irritable', 'angry'];
-export const GOOD_MOODS = ['happy', 'affectionate'];
 
 const LONGEST_CYCLE_TO_LEARN_FROM = 60;
 const WEIGHT_OF_A_GUESS = 1;
@@ -53,10 +52,9 @@ function tallyLogs({ logs, periods, layout, today, timing, isPregnantOn }) {
       moodLogs += 1;
       const before = place.daysBeforeNextPeriod;
       if (before >= 1 && before <= DAYS_BEFORE_PERIOD_TRACKED) {
-        const day = moodsByDaysBefore.get(before) ?? { hard: 0, good: 0, total: 0 };
+        const day = moodsByDaysBefore.get(before) ?? { hard: 0, total: 0 };
         day.total += weight;
         if (moods.some((mood) => HARD_MOODS.includes(mood))) day.hard += weight;
-        if (moods.some((mood) => GOOD_MOODS.includes(mood))) day.good += weight;
         moodsByDaysBefore.set(before, day);
       }
     }
@@ -96,24 +94,6 @@ function findHardestStretch(moodsByDaysBefore) {
   return furthest > closest ? { fromDaysBefore: furthest, toDaysBefore: closest } : null;
 }
 
-function findBestStretch(moodsByDaysBefore) {
-  let best = null;
-  let mostGood = 0;
-  for (let closest = 8; closest <= 19; closest++) {
-    let good = 0;
-    let total = 0;
-    for (let daysBefore = closest; daysBefore < closest + 4; daysBefore++) {
-      good += moodsByDaysBefore.get(daysBefore)?.good ?? 0;
-      total += moodsByDaysBefore.get(daysBefore)?.total ?? 0;
-    }
-    if (total >= 4 && good / total >= 0.5 && good > mostGood) {
-      mostGood = good;
-      best = { fromDaysBefore: closest + 3, toDaysBefore: closest };
-    }
-  }
-  return best;
-}
-
 export function learnMoodPattern(input) {
   const tally = tallyLogs(input);
   return {
@@ -121,7 +101,6 @@ export function learnMoodPattern(input) {
     cyclesWithMoods: tally.cyclesWithMoods,
     phases: Object.fromEntries(PHASES.map((phase) => [phase, summarisePhase(tally.phases[phase])])),
     hardestStretch: findHardestStretch(tally.moodsByDaysBefore),
-    bestStretch: findBestStretch(tally.moodsByDaysBefore),
   };
 }
 
@@ -133,17 +112,9 @@ export function personaliseTiming(pattern) {
   const timing = {
     personalShare: share,
     premenstrualDays: PREMENSTRUAL_DAYS,
-    ovulationDaysBeforePeriod: OVULATION_DAYS_BEFORE_PERIOD,
-    learnedOvulation: false,
   };
-  if (share === 0) return timing;
-  if (pattern.hardestStretch) {
+  if (share > 0 && pattern.hardestStretch) {
     timing.premenstrualDays = blend(PREMENSTRUAL_DAYS, clamp(pattern.hardestStretch.fromDaysBefore, 3, 10), share);
-  }
-  if (pattern.bestStretch) {
-    const personalOvulation = clamp(pattern.bestStretch.fromDaysBefore - 2, 10, 18);
-    timing.ovulationDaysBeforePeriod = blend(OVULATION_DAYS_BEFORE_PERIOD, personalOvulation, share);
-    timing.learnedOvulation = timing.ovulationDaysBeforePeriod !== OVULATION_DAYS_BEFORE_PERIOD;
   }
   return timing;
 }

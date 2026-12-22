@@ -7,7 +7,7 @@ import { PHASES } from '../../core/phases.js';
 import { CYCLE_NOTE, LONGEST_TYPICAL_CYCLE } from '../../core/cycles.js';
 import { fertileWindow } from '../../core/fertility.js';
 import { needsAnswer } from '../../core/assessment.js';
-import { copy, featureParts } from '../edition.js';
+import { copy, edition, featureParts } from '../edition.js';
 import { state, store, today } from '../state.js';
 import { render } from '../shell.js';
 import { cravingById, emoji, hiddenEmoji, moodById, phaseLabel } from '../phase-view.js';
@@ -18,13 +18,24 @@ const CYCLES_TO_UNLOCK_PATTERN = 3;
 
 const relativeDays = (date) => copy.common.inDays(daysBetween(today(), date));
 
-function nextPeriodCard() {
-  const { predictions, confidence } = state.analysis;
+const isQuietAboutStaleLogs = () => edition.goesQuietWhenLogsAreStale && state.analysis.logsAreStale;
+
+function nextPeriodHeadline() {
+  const { current, predictions } = state.analysis;
   const next = predictions[0];
+  if (current.daysLate > 0 && !isQuietAboutStaleLogs()) {
+    return html`<p class="hero-date">${copy.insights.periodLate(count(current.daysLate, 'day'))}</p>
+    <p class="sub mt-4">${copy.insights.lateSince(dayAndMonth(addDays(today(), -current.daysLate)))}</p>`;
+  }
+  return html`<p class="hero-date">${shortDate(next.start)}</p>
+    <p class="sub mt-4">${copy.insights.likelyBetween(relativeDays(next.start), dayAndMonth(next.earliest), dayAndMonth(next.latest))}</p>`;
+}
+
+function nextPeriodCard() {
+  const { confidence } = state.analysis;
   return html`<div class="card hero">
     <p class="eyebrow">${copy.insights.nextPeriod}</p>
-    <p class="hero-date">${shortDate(next.start)}</p>
-    <p class="sub mt-4">${copy.insights.likelyBetween(relativeDays(next.start), dayAndMonth(next.earliest), dayAndMonth(next.latest))}</p>
+    ${nextPeriodHeadline()}
     <hr class="hairline">
     <div class="conf">${copy.confidence.title(copy.confidence.levels[confidence.level])}</div>
     <p class="foot mt-4 muted">${copy.confidence.reasons[confidence.reason](confidence)}</p>
@@ -50,7 +61,7 @@ function warningCard(warning) {
 }
 
 function warningCards() {
-  const { warnings } = state.analysis;
+  const warnings = state.analysis.warnings.filter((warning) => warning.kind !== 'late' || !isQuietAboutStaleLogs());
   const showAll = state.view.showAllWarnings;
   const shown = showAll ? warnings : warnings.slice(0, WARNINGS_SHOWN_AT_FIRST);
   const hidden = warnings.length - shown.length;
@@ -73,7 +84,7 @@ function numbers() {
   const stat = (value, label) => html`<div class="stat"><b>${value}</b><span>${label}</span></div>`;
   return html`<p class="eyebrow section-title">${copy.insights.numbers.title}</p><div class="stats">
     ${stat(countedCycles ? copy.insights.numbers.days(Math.round(cycleLength)) : '–', countedCycles ? copy.insights.numbers.averageCycle : copy.insights.numbers.averageCycleNeedsData)}
-    ${stat(variation === null ? '–' : `±${copy.insights.numbers.days(Math.max(1, Math.round(variation)))}`, copy.insights.numbers.variation)}
+    ${stat(variation === null ? '–' : `±${count(Math.max(1, Math.round(variation)), 'day')}`, copy.insights.numbers.variation)}
     ${stat(copy.insights.numbers.days(periodLength), copy.insights.numbers.averagePeriod)}
     ${stat(countedCycles, copy.insights.numbers.cyclesLogged)}</div>`;
 }
@@ -82,11 +93,9 @@ const progressBar = (value, maximum, label) =>
   html`<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="${maximum}" aria-valuenow="${value}" aria-label="${label}"><i style="width:${(value / maximum) * 100}%"></i></div>`;
 
 function phaseTimingCard() {
-  const { personalShare, premenstrualDays, ovulationDaysBeforePeriod, learnedOvulation } = state.analysis.timing;
+  const { personalShare, premenstrualDays } = state.analysis.timing;
   const share = percent(personalShare);
-  const text = share === 0
-    ? copy.insights.timing.standard
-    : copy.insights.timing.personal(share, premenstrualDays, learnedOvulation ? ovulationDaysBeforePeriod : null);
+  const text = share === 0 ? copy.insights.timing.standard : copy.insights.timing.personal(share, premenstrualDays);
   return html`<div class="card"><p class="eyebrow">${copy.insights.timing.title}</p><p class="m-0">${text}</p>${progressBar(share, 100, copy.insights.timing.progress)}</div>`;
 }
 

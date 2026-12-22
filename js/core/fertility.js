@@ -34,7 +34,7 @@ export function pregnancyChance(cycleDay, layout, cycleVariation) {
   };
 }
 
-export function fertileWindow({ current, predictions, layout, timing }, today) {
+export function fertileWindow({ current, predictions, layout }, today) {
   if (!current || !predictions.length) return null;
   const windowAround = (ovulation) => ({ start: addDays(ovulation, -5), end: addDays(ovulation, 1) });
   const ovulationThisCycle = addDays(current.start, layout.ovulationDay - 1);
@@ -42,6 +42,6 @@ export function fertileWindow({ current, predictions, layout, timing }, today) {
   const periodAfterNextCycle = predictions[1] ?? predictions[0];
   const window = stillAhead
     ? windowAround(ovulationThisCycle)
-    : windowAround(addDays(periodAfterNextCycle.start, -(timing.ovulationDaysBeforePeriod || OVULATION_DAYS_BEFORE_PERIOD)));
+    : windowAround(addDays(periodAfterNextCycle.start, -OVULATION_DAYS_BEFORE_PERIOD));
   return { ...window, isNow: window.start <= today && today <= window.end };
 }

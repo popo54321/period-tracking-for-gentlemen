@@ -16,6 +16,7 @@ const PERIODS_REMEMBERED = 8;
 const LONGEST_PERIOD_TO_LEARN_FROM = 10;
 const RECENCY_DECAY = 0.85;
 const STANDARD_WEIGHT_IN_CYCLES = 2;
+const CYCLES_OF_SILENCE_BEFORE_STALE = 2;
 const STANDARD_VARIATION = 3.5;
 const PREDICTIONS_AHEAD = 3;
 const MARGIN_FOR_80_PERCENT = 1.28;
@@ -91,6 +92,8 @@ export function analyse(data, today) {
   const tracking = lastPeriod && !pregnancy;
   const current = tracking ? currentCycle(lastPeriod, layout, variation, today) : null;
   const predictions = tracking ? predictPeriods(lastPeriod, roundedLength, spread, today) : [];
+  const lastLogged = Object.keys(logs).filter((date) => date <= today).sort().at(-1) ?? null;
+  const logsAreStale = Boolean(current?.daysLate > 0 && lastLogged && daysBetween(lastLogged, today) > roundedLength * CYCLES_OF_SILENCE_BEFORE_STALE);
 
   return {
     today,
@@ -111,7 +114,9 @@ export function analyse(data, today) {
     pregnancies,
     current,
     predictions,
-    confidence: rateConfidence({ countedCycles: lengths.length, variation, periodsLogged: periods.length }),
+    lastLogged,
+    logsAreStale,
+    confidence: rateConfidence({ countedCycles: lengths.length, variation, periodsLogged: periods.length, logsAreStale }),
     warnings: collectWarnings({ cycles, counted, cycleLength, variation, current, predictions, periods }),
   };
 }

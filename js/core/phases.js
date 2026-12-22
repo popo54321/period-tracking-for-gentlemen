@@ -13,7 +13,7 @@ export function phaseLayout(cycleLength, periodLength, timing = {}) {
   const length = Math.round(cycleLength);
   const periodDays = clamp(Math.round(periodLength), SHORTEST_PERIOD, LONGEST_PERIOD);
   const ovulationDay = clamp(
-    length - Math.round(timing.ovulationDaysBeforePeriod || OVULATION_DAYS_BEFORE_PERIOD),
+    length - OVULATION_DAYS_BEFORE_PERIOD,
     periodDays + DAYS_BETWEEN_PERIOD_AND_OVULATION,
     length - DAYS_AFTER_OVULATION,
   );

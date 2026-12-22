@@ -1,7 +1,7 @@
 export const phases = {
   menstrual: { name: 'Menstrual', emoji: '🩸', summary: 'Low battery. Comfort mode.' },
   follicular: { name: 'Follicular', emoji: '🌱', summary: 'Energy and mood on the way up. The good stretch.' },
-  ovulation: { name: 'Ovulation', emoji: '✨', summary: 'Top energy, confidence and desire.' },
+  ovulation: { name: 'Ovulation', emoji: '✨', summary: 'Often her most energetic, confident and keen.' },
   luteal: { name: 'Luteal', emoji: '🌙', summary: 'Calmer and slower. Starting to run out of steam.' },
   premenstrual: { name: 'PMS', emoji: '⚠️', summary: 'Shorter fuse, more sensitive. Tread carefully.' },
 };
@@ -26,7 +26,7 @@ export const topics = [
       menstrual: { text: "She's tired and heavy. Cramps and back pain are common.", research: 'well' },
       follicular: { text: 'Her energy builds day by day, and she feels lighter.', research: 'some' },
       ovulation: { text: 'The most energetic days of the cycle for a lot of women.', research: 'some' },
-      luteal: { text: 'Energy dips. Her body runs slightly warmer, so she may feel hot.', research: 'some' },
+      luteal: { text: "Energy dips. She runs hot this week, so don't fight her over the duvet.", research: 'some' },
       premenstrual: { text: 'Bloating, sore breasts, headaches and heavy legs.', research: 'well' },
     },
   },
@@ -37,8 +37,8 @@ export const topics = [
     name: 'Sex & desire',
     byPhase: {
       menstrual: { text: 'Usually lower, though some women want it more during or just after.', research: 'some' },
-      follicular: { text: 'Desire building.', research: 'some' },
-      ovulation: { text: 'Peak desire for a lot of women. She flirts more and notices attraction more.', research: 'well' },
+      follicular: { text: "She's getting keener. Notice.", research: 'some' },
+      ovulation: { text: 'Peak desire for a lot of women. Make the most of it.', research: 'well' },
       luteal: { text: 'Desire drops off. Cuddles over sex.', research: 'some' },
       premenstrual: { text: 'Often low. Bloating and sore breasts don\'t help. If she says no, don\'t take it personally.', research: 'some' },
     },
@@ -52,8 +52,8 @@ export const topics = [
       menstrual: { text: 'Comfort food, warm food, chocolate.', research: 'some' },
       follicular: { text: 'Appetite normal or lower. The easiest time to eat healthily.', research: 'some' },
       ovulation: { text: 'Appetite at its lowest for many women.', research: 'some' },
-      luteal: { text: 'She gets hungrier. Her body burns a bit more energy now.', research: 'some' },
-      premenstrual: { text: 'Strong cravings for sweet, salty and carbs. Hungry means angrier, so keep snacks nearby.', research: 'well' },
+      luteal: { text: 'She gets hungrier. Her body burns a bit more energy now.', research: 'well' },
+      premenstrual: { text: 'Cravings for a lot of women, often sweet, salty or carbs. Hungry means angrier, so keep snacks nearby.', research: 'some' },
     },
   },
   {
@@ -69,7 +69,7 @@ export const topics = [
       follicular: { text: 'Her most stable, positive mood. Things roll off her.', research: 'some' },
       ovulation: { text: 'Upbeat and outgoing.', research: 'some' },
       luteal: { text: 'Calmer and more inward. Small things start to land harder.', research: 'some' },
-      premenstrual: { text: 'Her most sensitive. Quicker to cry, mood swings, feels everything more.', research: 'well' },
+      premenstrual: { text: 'Her most sensitive, for a lot of women. Quicker to cry, mood swings, feels everything more.', research: 'some' },
     },
   },
   {
@@ -83,8 +83,8 @@ export const topics = [
       ovulation: { text: 'Still plenty.', research: 'some' },
       luteal: { text: 'Slowly shrinking.', research: 'some' },
       premenstrual: {
-        text: 'Shortest fuse. Habits she ignores all month (dishes, loud chewing, being late) suddenly matter.',
-        research: 'well',
+        text: 'Shortest fuse, for a lot of women. Habits she ignores all month (dishes, loud chewing, being late) suddenly matter.',
+        research: 'some',
       },
     },
   },
@@ -96,7 +96,7 @@ export const topics = [
     byPhase: {
       menstrual: { text: 'She may feel puffy and unattractive. Compliments help.', research: 'some' },
       follicular: { text: 'Confidence coming back.', research: 'some' },
-      ovulation: { text: 'Feels her most attractive. Dresses up more, posts more photos.', research: 'some' },
+      ovulation: { text: 'Feels her most attractive, and may dress up more.', research: 'little' },
       luteal: { text: 'Confidence steady, maybe slipping.', research: 'little' },
       premenstrual: {
         text: 'Harder on herself about her weight, looks, work and the two of you. Reassurance goes a long way.',
@@ -122,7 +122,7 @@ export const topics = [
       luteal: { text: 'Back to careful and routine.', research: 'little' },
       premenstrual: {
         text: 'Most likely to impulse buy: retail therapy, "treat myself", snap decisions to feel better. Not the week to pitch something big that needs a clear-headed yes.',
-        research: 'some',
+        research: 'little',
       },
     },
   },
@@ -163,12 +163,12 @@ export const topics = [
     name: 'Reactions',
     byPhase: {
       menstrual: { text: "Quick to snap if she's in pain.", research: 'some' },
-      follicular: { text: 'Reactions in proportion.', research: 'some' },
-      ovulation: { text: 'In proportion, maybe more playful.', research: 'little' },
+      follicular: { text: "Things that'd normally wind her up don't. Enjoy it.", research: 'some' },
+      ovulation: { text: 'Easygoing, maybe more playful.', research: 'little' },
       luteal: { text: 'Starting to take things more personally.', research: 'little' },
       premenstrual: {
-        text: 'Her strongest reactions. Her feelings are real even if the trigger looks small. Never ask "is it your period?".',
-        research: 'well',
+        text: 'Her strongest reactions, for a lot of women. Her feelings are real even if the trigger looks small. Never ask "is it your period?".',
+        research: 'some',
       },
     },
   },
@@ -200,7 +200,7 @@ export const topics = [
       luteal: { text: 'OK, but keep it short.', research: 'little' },
       premenstrual: {
         text: "Worst window to start a serious talk. If she brings something up, listen. Don't defend yourself or try to fix it. Save your own complaints for later.",
-        research: 'well',
+        research: 'little',
       },
     },
   },
@@ -211,10 +211,10 @@ export const topics = [
     name: 'Spending',
     byPhase: {
       menstrual: { text: 'Comfort buys: food, cosy things, treats.', research: 'little' },
-      follicular: { text: 'Normal spending.', research: 'little' },
-      ovulation: { text: 'Some studies find more spending on clothes, beauty and looks.', research: 'some' },
-      luteal: { text: 'Normal to rising.', research: 'little' },
-      premenstrual: { text: 'More impulse buys. Sales and online shopping are harder to resist.', research: 'some' },
+      follicular: { text: 'Nothing unusual.', research: 'little' },
+      ovulation: { text: 'Might spend a bit more on clothes and looks.', research: 'little' },
+      luteal: { text: 'About normal, creeping up as PMS gets closer.', research: 'little' },
+      premenstrual: { text: 'More impulse buys. Sales and online shopping are harder to resist.', research: 'little' },
     },
   },
   {
@@ -224,10 +224,10 @@ export const topics = [
     name: 'Stress',
     byPhase: {
       menstrual: { text: 'Moderate. Feeling rough physically adds to it.', research: 'some' },
-      follicular: { text: 'Handles stress best.', research: 'some' },
-      ovulation: { text: 'Handles stress well.', research: 'little' },
+      follicular: { text: 'Takes stress in her stride.', research: 'some' },
+      ovulation: { text: 'Still takes it in her stride.', research: 'little' },
       luteal: { text: 'Stress starts to hit a bit harder.', research: 'little' },
-      premenstrual: { text: 'Worries more, overthinks, gets overwhelmed sooner.', research: 'well' },
+      premenstrual: { text: 'Worries more, overthinks, gets overwhelmed sooner. True for a lot of women, not all.', research: 'some' },
     },
   },
   {
@@ -250,9 +250,9 @@ export const topics = [
     name: 'Exercise',
     byPhase: {
       menstrual: { text: "Gentle walks and stretching. Don't push the gym.", research: 'some' },
-      follicular: { text: 'Great time for hard workouts and trying a new sport.', research: 'some' },
-      ovulation: { text: 'Her strongest. Good for active dates.', research: 'little' },
-      luteal: { text: 'Moderate exercise.', research: 'little' },
+      follicular: { text: 'She may feel up for harder workouts, though her strength barely changes across the month.', research: 'little' },
+      ovulation: { text: "Good for active dates if she's keen.", research: 'little' },
+      luteal: { text: 'Steady stuff. Nothing heroic.', research: 'little' },
       premenstrual: { text: "Lighter activity. Exercise can help mood, but don't nag.", research: 'some' },
     },
   },
@@ -275,8 +275,8 @@ export const topics = [
     emoji: '👀',
     name: 'Jealousy',
     byPhase: {
-      menstrual: { text: 'Low to moderate.', research: 'little' },
-      follicular: { text: 'Secure.', research: 'little' },
+      menstrual: { text: 'Not much of an issue.', research: 'little' },
+      follicular: { text: 'Relaxed about it.', research: 'little' },
       ovulation: { text: 'Notices other people more, and can get more jealous of rivals.', research: 'little' },
       luteal: { text: 'Secure, maybe a bit clingy.', research: 'little' },
       premenstrual: { text: 'More likely to read into a late reply or a "like". Text back.', research: 'some' },
@@ -293,7 +293,7 @@ export const advice = {
   },
   follicular: {
     do: ['Suggest trips and new plans', 'Sort out problems calmly', 'Try something new together'],
-    avoid: ['Waste it on routine'],
+    avoid: ['Waste her best week on the sofa'],
   },
   ovulation: {
     do: ['Date night', 'Compliments and flirting', 'Go out and be social'],
@@ -354,7 +354,7 @@ export const training = {
   menstrual: {
     today: 'Maintenance only. Reward what she keeps up.',
     focus: "Maintenance. She's tired and may be in pain, so don't add anything new. Keep the rituals you already have.",
-    rewards: 'Comfort is the reward this week: a hot water bottle, her favourite food, being looked after. Tie it to the rule she kept: "Good girl for texting when you got home. Sofa, blanket, I\'ll make the tea."',
+    rewards: 'Looking after her is a given this week, whatever she does: heat pad, painkillers, rest. Rewards are the extras on top, tied to the rule she kept: "Good girl for texting when you got home. I got you your favourite."',
     tasks: 'Small and easy. Rest can be the order: "Bed by ten tonight."',
     corrections: 'Keep them light or skip them. On pain days a correction lands as real hurt, not play.',
     inBed: "Gentle, if anything. Her desire is usually lower and cramps or a sore back can make rough play hurt for real. Some women want sex more during or just after their period, so let her lead. Nothing new this week. Holding her and a back rub can be enough.",

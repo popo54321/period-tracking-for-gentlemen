@@ -45,7 +45,7 @@ Plain HTML, CSS and JavaScript. There's no build step and no dependencies to ins
 
 ```
 index.html          page shell
-css/app.css         shared styles (tokens from docs/design-spec.md)
+css/app.css         base styles (tokens from docs/design-spec.md)
 css/edition.css     WATCHOUT!'s colours, the PIN lock and Snack radar
 js/main.js          starts the app with this edition
 js/core/            cycle maths and storage, with no screen code
@@ -54,11 +54,10 @@ js/app/             screens, the log sheet and the app's actions
 js/edition/         what makes this WATCHOUT!: wording, guide content and features
 sw.js               offline copy (bump VERSION when files change)
 tests/              run with: npm test
-tools/              compare-shared-code.mjs checks the shared files match My Cycle's
 docs/               phase guide and design spec
 ```
 
-WATCHOUT! and [My Cycle](https://github.com/popo54321/period-tracking) run on the same code. `css/app.css`, `js/main.js`, `js/core`, `js/ui`, `js/app`, `tests` and `tools` must stay identical in both repos. Each app differs only in `index.html`, the manifest, `sw.js`, `css/edition.css`, `js/edition`, its icons and its docs. After changing a shared file, copy it to the other repo and run `node tools/compare-shared-code.mjs ../period-tracking`.
+WATCHOUT! started from the same code as [My Cycle](https://github.com/popo54321/period-tracking), but the two are now separate apps and change independently.
 
 A feature in `js/edition/features` adds to the screens through named hooks (`todayCards`, `guideAfterAdvice`, `settingsSections` and others). Each part of the log sheet is a section listed in `js/edition/edition.js`.
 

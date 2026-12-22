@@ -7,7 +7,7 @@ import { daysBetween } from '../../core/dates.js';
 import { nextPhaseChange } from '../../core/phases.js';
 import { LAST_DAY } from '../../core/periods.js';
 import { isPeriodDue, mayHaveEnded, periodDayToday } from '../../core/period-status.js';
-import { content, copy, featureParts, anyFeature } from '../edition.js';
+import { content, copy, edition, featureParts, anyFeature } from '../edition.js';
 import { state, today } from '../state.js';
 import { remember, recall } from '../device-memory.js';
 import { installHint } from '../install-hint.js';
@@ -81,6 +81,17 @@ function waitingAfterPregnancy(pregnancy) {
     <div class="due-prompt"><p class="headline">${emoji('🩸')} ${copy.pregnancy.periodBackQuestion}</p>
       <p class="foot before-buttons">${copy.pregnancy.endedOn(dayAndMonth(pregnancy.end), count(pregnancy.days, 'day'))}</p>
       <div class="btns"><button class="btn btn-period btn-sm" type="button" data-act="period-started-today">${copy.today.yesToday}</button><button class="btn btn-secondary btn-sm" type="button" data-act="add-period-start">${copy.pregnancy.startedEarlier}</button></div></div>
+    <div class="today-cta">${logButton()}</div>`;
+}
+
+const isQuietAboutStaleLogs = () => edition.goesQuietWhenLogsAreStale && state.analysis.logsAreStale;
+
+function catchUpToday() {
+  return html`<div class="ring-wrap"><div class="ring ring-static">${emptyRing()}
+      ${ringCentre({ caption: copy.common.day, number: '?', under: copy.today.catchUpShort })}</div></div>
+    <div class="due-prompt"><p class="headline">${emoji('🩸')} ${copy.today.catchUpTitle}</p>
+      <p class="foot before-buttons">${copy.today.catchUpHint}</p>
+      <div class="btns"><button class="btn btn-period btn-sm" type="button" data-act="period-started-today">${copy.today.yesToday}</button><button class="btn btn-secondary btn-sm" type="button" data-act="add-period-start">${copy.today.catchUpPick}</button></div></div>
     <div class="today-cta">${logButton()}</div>`;
 }
 
@@ -178,6 +189,7 @@ function body() {
   const { hasData, pregnancy } = state.analysis;
   if (!hasData) return emptyToday();
   if (pregnancy) return pregnancy.isActive ? activePregnancyToday(pregnancy) : waitingAfterPregnancy(pregnancy);
+  if (isQuietAboutStaleLogs()) return catchUpToday();
   return trackingToday();
 }
 

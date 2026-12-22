@@ -34,11 +34,15 @@ export const copy = {
     periodExpected: (date, days) => `Period ~${date} · ${inDays(days)}`,
     periodMargin: (margin, confidence) => `±${margin} · ${confidence} confidence`,
     dueQuestion: "Her period's due. Has it started?",
+    catchUpShort: 'catch me up',
+    catchUpTitle: 'Been a while. When did her last period start?',
+    catchUpHint: 'Pick the day and everything lines up again.',
+    catchUpPick: 'Pick the day',
     lateQuestion: (days) => `About ${days} late. Has it started?`,
     yesToday: 'Yes, today',
     notYet: 'Not yet',
     startedEarlier: 'It started earlier…',
-    veryLate: "That's later than her usual range. Stress, illness and travel can all push a period back. If it carries on, she may want to do a pregnancy test or see a doctor.",
+    veryLate: "That's later than her usual range. Stress, illness and travel can all push a period back. If there's any chance she's pregnant, a test is reliable from now. If it's negative and still nothing comes, a doctor can check why.",
     cyclesDrift: 'Cycles drift. Stress, travel and being ill can all shift them.',
     stillGoing: (day) => `Period day ${day}. Still going?`,
     endedToday: 'It ended today',
@@ -62,6 +66,7 @@ export const copy = {
     title: (level) => `${level} confidence`,
     levels: { none: 'No data', low: 'Low', medium: 'Medium', high: 'High' },
     reasons: {
+      stale: () => 'Nothing logged for a while, so these dates are a rough guess.',
       noPeriods: () => 'Add the day her last period started to get going.',
       onePeriod: () => "Only one period so far, so I'm assuming a typical 28-day cycle for now.",
       fewCycles: ({ countedCycles }) => `Only ${count(countedCycles, 'full cycle')} so far. Predictions get sharper from 3.`,
@@ -94,12 +99,12 @@ export const copy = {
     },
     outsideTypicalRange: {
       title: () => 'Outside the typical range',
-      body: ({ average }) => `Her average cycle is ${average} days. The typical range is 21 to 35. If it stays like this, it's worth her bringing up with a doctor.`,
+      body: ({ average }) => `Her average cycle is ${average} days. The typical range is 24 to 38. If it stays like this, it's worth her bringing up with a doctor.`,
     },
     late: {
       title: ({ days }) => `Period ${days} days late`,
       body: ({ veryLate }) => (veryLate
-        ? "That's later than her usual range. Stress, illness and travel can all push a period back. If it carries on, she may want to do a pregnancy test or see a doctor."
+        ? "That's later than her usual range. Stress, illness and travel can all push a period back. If there's any chance she's pregnant, a test is reliable from now. If it's negative and still nothing comes, a doctor can check why."
         : 'A bit later than expected. A few days late is common. Log it when it starts.'),
     },
     longPeriod: {
@@ -173,7 +178,7 @@ export const copy = {
       '': 'Not on her period today.',
       unknown: "She's on her period. No need to ask how heavy.",
       end: 'Her period finished today.',
-      spotting: "A few drops of blood, not a proper period. It's common around ovulation or just before a period, and it won't count as a period start.",
+      spotting: "A few drops of blood, not a proper period. It can happen just before a period, now and then around ovulation, or because of the pill or coil. It won't count as a period start. If it keeps happening, or there's any chance she's pregnant, it's worth a check.",
     },
     flowNotes: {
       cameBack: '↳ Came back after it "ended"? No problem. I\'ll count it as the same period.',
@@ -241,6 +246,8 @@ export const copy = {
     emptyHint: "Predictions need at least one period start. Two is better. Six is chef's kiss.",
     addPeriodStart: 'Add a period start',
     nextPeriod: 'Next period',
+    periodLate: (days) => `${days} late`,
+    lateSince: (date) => `Expected around ${date}. Log it when it starts.`,
     likelyBetween: (when, earliest, latest) => `${when} · likely ${earliest}–${latest}`,
     howItWorks: 'How it works ›',
     then: 'Then',
@@ -270,8 +277,8 @@ export const copy = {
     timing: {
       title: 'Phase timing',
       standard: 'Using the standard timing for now. Log her mood for 2+ cycles and the phases start shifting to fit her.',
-      personal: (share, premenstrualDays, ovulationDays) =>
-        `Phases are ${share}% based on your logs. PMS starts about ${premenstrualDays} days before her period${ovulationDays ? `, and ovulation is about ${ovulationDays} days before it` : ''}.`,
+      personal: (share, premenstrualDays) =>
+        `PMS timing is ${share}% based on your logs. It starts about ${premenstrualDays} days before her period.`,
       progress: 'Phase timing personalised',
     },
     pattern: {
@@ -352,7 +359,7 @@ export const copy = {
   info: {
     predictionsTitle: 'How predictions work',
     predictions: html`<p>I take the gaps between her period starts, count recent cycles a bit more, and add a range based on how much they vary. With little data I lean on a typical 28-day cycle.</p>
-      <p>Phases are worked back from the next period, with ovulation about 14 days before it. As you log her mood, the phases shift to match when she's at her best and when the tough days start. After about 6 cycles of mood logs, the timing is all hers.</p>
+      <p>Phases are worked back from the next period, with ovulation about 14 days before it. As you log her mood, the PMS stretch shifts to match when her tough days start. After about 6 cycles of mood logs, that timing is all hers. Ovulation stays at about 14 days before her period, because mood can't tell you when she ovulates.</p>
       <p>Gaps that look like a missed entry, or are far too short or long, are left out of the averages and flagged.</p>
       <p>The more starts you log, the tighter it gets. It's still a guess, so never use it as contraception.</p>`,
     researchLabelsTitle: 'Research labels',
