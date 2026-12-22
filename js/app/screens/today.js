@@ -14,6 +14,7 @@ import { installHint } from '../install-hint.js';
 import { editDay } from '../day-edits.js';
 import { render, switchTab } from '../shell.js';
 import { openLogSheet } from '../log-sheet.js';
+import { openInfoSheet } from '../../ui/sheet.js';
 import { openCalendarToAddPeriods } from './calendar.js';
 import { emoji, phaseEmoji, phaseLabel, phaseName, moodById, wordmark } from '../phase-view.js';
 
@@ -112,6 +113,7 @@ function comingUp() {
     const inDays = change.startsOnDay - current.day;
     if (!next || inDays < daysToPeriod) rows.push(html`<div class="crow">${copy.today.phaseSoon(phaseLabel(change.phase), inDays, change.phase)}</div>`);
   }
+  if (next) rows.push(goodStretchRow(current.phase, daysToPeriod));
   if (next) {
     rows.push(html`<div class="crow">${emoji('🩸')} ${copy.today.periodExpected(dayAndMonth(next.start), daysToPeriod)}
       <span class="foot">${copy.today.periodMargin(count(next.margin, 'day'), copy.confidence.levels[confidence.level].toLowerCase())}</span></div>`);
@@ -121,6 +123,17 @@ function comingUp() {
   return html`<div class="due-prompt"><p class="headline">${emoji('🩸')} ${copy.today.stillGoing(periodDayToday(state.analysis))}</p>
       <div class="btns"><button class="btn btn-period btn-sm" type="button" data-act="period-ended-today">${copy.today.endedToday}</button><button class="btn btn-secondary btn-sm" type="button" data-act="period-still-on">${copy.today.stillOn}</button></div></div>
     <hr class="hairline">${comingRows}`;
+}
+
+function quickAdvice(phase) {
+  const { do: dos, avoid } = content.advice[phase];
+  return html`<ul class="quick-advice">${dos.slice(0, 2).map((item) => html`<li class="do">${item}</li>`)}${avoid.slice(0, 2).map((item) => html`<li class="avoid">${item}</li>`)}</ul>`;
+}
+
+function goodStretchRow(phase, daysToPeriod) {
+  if (phase !== 'premenstrual' || state.analysis.current.daysLate) return '';
+  const periodDays = state.analysis.layout.phases.menstrual[1];
+  return html`<div class="crow">${emoji('😮‍💨')} ${copy.today.goodStretchBack(daysToPeriod + periodDays)}</div>`;
 }
 
 function moodOutlook(phase) {
@@ -178,6 +191,8 @@ function trackingToday() {
         <p class="eyebrow">${copy.today.moodOutlook}</p>
         <p class="mood-line">${moodOutlook(phase)}\u00a0<span class="chev">›</span></p>
       </button>
+      ${quickAdvice(phase)}
+      <button class="btn-text mood-now" type="button" data-act="in-a-mood" data-phase="${phase}">${emoji('😬')} ${copy.today.inAMood}</button>
       <hr class="hairline">
       ${due ? duePrompt(current.daysLate) : comingUp()}
       ${extraRows.map((row) => html`<hr class="hairline">${row}`)}
@@ -214,6 +229,15 @@ export const todayActions = {
     remember('endSnooze', today());
     vibrate('select');
     render();
+  },
+  'in-a-mood': ({ dataset: { phase } }) => {
+    editDay(today(), (entry) => {
+      entry.moods = [...new Set([...(entry.moods ?? []), 'irritable'])];
+    }, { message: copy.today.inAMoodLogged, keepScroll: true });
+    const list = (items) => html`<ul>${items.map((item) => html`<li>${item}</li>`)}</ul>`;
+    openInfoSheet(copy.today.inAMoodTitle, html`<h3>${copy.today.inAMoodSay}</h3>${list(content.inAMood.say)}
+      <h3>${copy.today.inAMoodAvoid}</h3>${list(content.inAMood.avoid)}
+      <h3>${copy.today.inAMoodThisWeek}</h3><p>${content.outlook[phase].tip}</p>${list(content.advice[phase].avoid.map((item) => `Don't: ${item.charAt(0).toLowerCase()}${item.slice(1)}`))}`);
   },
   'not-started-yet': () => {
     remember('dueSnooze', today());

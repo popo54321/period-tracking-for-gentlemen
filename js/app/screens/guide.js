@@ -37,8 +37,8 @@ function adviceCard(phase) {
   const advice = content.advice[phase];
   return html`<div class="card playbook flat">
     <p class="eyebrow">${copy.guide.advice.title}</p>
-    <h4>${copy.guide.advice.do}</h4><p>${advice.do.join(' · ')}</p>
-    <h4>${copy.guide.advice.avoid}</h4><p>${advice.avoid.join(' · ')}</p>
+    <h4>${copy.guide.advice.do}</h4><ul>${advice.do.map((item) => html`<li>${item}</li>`)}</ul>
+    <h4>${copy.guide.advice.avoid}</h4><ul>${advice.avoid.map((item) => html`<li>${item}</li>`)}</ul>
   </div>`;
 }
 

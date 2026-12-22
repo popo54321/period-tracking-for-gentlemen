@@ -31,9 +31,16 @@ export const copy = {
     usualMood: (emoji, mood, share) => html`She's usually ${emoji} ${mood} around now (${share}% of your logs).`,
     comingUp: 'Coming up',
     phaseSoon: (phase, days, name) => html`${phase} ${days === 1 ? 'from tomorrow' : `in ${days} days`}${name === 'follicular' ? '. Hang in there.' : ''}`,
+    goodStretchBack: (days) => `Back to the good stretch ${inDays(days)}`,
     periodExpected: (date, days) => `Period ~${date} · ${inDays(days)}`,
     periodMargin: (margin, confidence) => `±${margin} · ${confidence} confidence`,
     dueQuestion: "Her period's due. Has it started?",
+    inAMood: "She's in a mood right now",
+    inAMoodLogged: "Logged. Here's what to do.",
+    inAMoodTitle: "She's in a mood",
+    inAMoodSay: 'Say',
+    inAMoodAvoid: "Don't say",
+    inAMoodThisWeek: 'This week',
     catchUpShort: 'catch me up',
     catchUpTitle: 'Been a while. When did her last period start?',
     catchUpHint: 'Pick the day and everything lines up again.',
@@ -397,6 +404,29 @@ export const copy = {
   snackRadar: {
     title: 'Snack radar',
     fromHerLogs: "From what you've logged for her in this phase.",
+  },
+
+  birthControl: {
+    title: 'Her birth control',
+    question: 'Quick one: is she on birth control?',
+    why: "It changes what the guide can tell you. Not sure? Ask her, or pick \"Not sure\" for now.",
+    options: {
+      none: 'None, or condoms',
+      pill: 'Pill, patch or ring',
+      hormonalCoil: 'Hormonal coil',
+      implant: 'Implant or jab',
+      copper: 'Copper coil',
+      unsure: 'Not sure',
+    },
+    settingsNote: 'Changes the notes in the guide and hides the pregnancy chance when her birth control is doing that job.',
+    saved: 'Got it.',
+    notes: {
+      pill: "She's on the pill, patch or ring, so her hormones stay level and she doesn't ovulate. The ups and downs in this guide are usually flatter, and the ovulation and peak-desire tips mostly don't apply. The bleed in her break week isn't a real period, but the period and PMS tips can still help. Being sick or missing pills can stop it working.",
+      hormonalCoil: 'With a hormonal coil, periods often get lighter, come at odd times or stop, so the dates here are a rough guess. Most women with one still ovulate, so the phase tips can still fit.',
+      implant: 'The implant and the jab usually stop ovulation. Periods can get lighter, irregular or stop altogether, so the dates here are a rough guess, and the ovulation and peak-desire tips mostly don\'t apply.',
+      copper: 'A copper coil has no hormones, so her cycle runs as normal and the whole guide applies. Periods can be heavier and more painful, especially in the first few months.',
+      unsure: "Worth asking her. If she's on hormonal birth control, the ovulation and peak-desire tips may not apply.",
+    },
   },
 
   training: {

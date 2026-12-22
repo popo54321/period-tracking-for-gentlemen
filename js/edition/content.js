@@ -306,6 +306,21 @@ export const advice = {
   },
 };
 
+export const inAMood = {
+  say: [
+    '"Rough day? Do you want company or space?"',
+    '"That sounds rubbish. I\'m on your side."',
+    '"What can I take off your plate?"',
+    'Or nothing at all. Just listen.',
+  ],
+  avoid: [
+    '"Calm down."',
+    '"Is it that time of the month?"',
+    '"You said this last month."',
+    "Fixing it before she's finished talking.",
+  ],
+};
+
 export const moods = [
   { id: 'happy', emoji: '😄', label: 'Happy' },
   { id: 'affectionate', emoji: '🥰', label: 'Affectionate' },

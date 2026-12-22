@@ -7,7 +7,7 @@ import { PHASES } from '../../core/phases.js';
 import { CYCLE_NOTE, LONGEST_TYPICAL_CYCLE } from '../../core/cycles.js';
 import { fertileWindow } from '../../core/fertility.js';
 import { needsAnswer } from '../../core/assessment.js';
-import { copy, edition, featureParts } from '../edition.js';
+import { anyFeature, copy, edition, featureParts } from '../edition.js';
 import { state, store, today } from '../state.js';
 import { render } from '../shell.js';
 import { cravingById, emoji, hiddenEmoji, moodById, phaseLabel } from '../phase-view.js';
@@ -167,7 +167,7 @@ function body() {
       <button class="btn btn-primary" type="button" data-act="add-period-start">${copy.insights.addPeriodStart}</button>`;
   }
   if (pregnancy) return html`${pregnancyCard(pregnancy)}${warningCards()}${learnedSoFar()}<p class="disclaimer">${copy.common.shortDisclaimer}</p>`;
-  return html`${nextPeriodCard()}${laterPeriods()}${warningCards()}${fertilityCard()}${featureParts('insightsCards')}${learnedSoFar()}
+  return html`${nextPeriodCard()}${laterPeriods()}${warningCards()}${anyFeature('hidesPregnancyChance') ? '' : fertilityCard()}${featureParts('insightsCards')}${learnedSoFar()}
     <p class="disclaimer">${copy.common.disclaimer}</p>`;
 }
 
