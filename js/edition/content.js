@@ -433,6 +433,12 @@ export const symptoms = [
   { id: 'skin', emoji: '🫧', label: 'Breakouts' },
   { id: 'back', emoji: '🦴', label: 'Back pain' },
   { id: 'energy', emoji: '🔋', label: 'Low energy' },
+  { id: 'cant_sleep', emoji: '🌙', label: 'Poor sleep' },
+  { id: 'nausea', emoji: '🤢', label: 'Nausea' },
+  { id: 'migraine', emoji: '⚡', label: 'Migraine' },
+  { id: 'diarrhoea', emoji: '🚽', label: 'Diarrhoea' },
+  { id: 'high_drive', emoji: '🔥', label: 'Higher sex drive' },
+  { id: 'low_drive', emoji: '❄️', label: 'Lower sex drive' },
 ];
 
 export const cravings = [

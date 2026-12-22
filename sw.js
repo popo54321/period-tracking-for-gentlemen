@@ -1,4 +1,4 @@
-const VERSION = 'watchout-1.3.0';
+const VERSION = 'watchout-1.3.1';
 const FILES = [
   './',
   './index.html',

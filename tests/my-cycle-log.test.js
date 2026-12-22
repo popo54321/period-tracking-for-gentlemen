@@ -17,9 +17,9 @@ test('every day from My Cycle counts as "She told me"', () => {
   assert.deepEqual(Object.values(logs).map((entry) => entry.source), ['her', 'her', 'her']);
 });
 
-test('her extra symptoms map to ones this app has, or are left out', () => {
-  const { logs } = bringIn({ logs: { '2026-12-01': { symptoms: ['migraine', 'headache', 'anxious', 'dryness'], energy: 'low' }, '2026-12-02': { symptoms: ['dryness'] } } });
-  assert.deepEqual(logs['2026-12-01'].symptoms, ['headache', 'energy']);
+test('symptoms this app has come across, and the rest are left out', () => {
+  const { logs } = bringIn({ logs: { '2026-12-01': { symptoms: ['migraine', 'nausea', 'anxious', 'dryness'], energy: 'low' }, '2026-12-02': { symptoms: ['dryness'] } } });
+  assert.deepEqual(logs['2026-12-01'].symptoms, ['migraine', 'nausea', 'energy']);
   assert.deepEqual(logs['2026-12-01'].moods, ['anxious']);
   assert.equal(logs['2026-12-02'], undefined);
 });

@@ -16,13 +16,13 @@ function phone({ log, own } = {}) {
   return { storage, open, store: open(), savedLog: () => JSON.parse(storage.getItem(LOG)) };
 }
 
-const herDay = { flow: null, moods: ['happy'], symptoms: ['migraine', 'nausea', 'cramps'], cravings: [], energy: 'low', pain: 'severe', note: 'private' };
+const herDay = { flow: null, moods: ['happy'], symptoms: ['migraine', 'dryness', 'cramps'], cravings: [], energy: 'low', pain: 'severe', note: 'private' };
 
 test('My Cycle days read as "She told me", and guesses made here stay guesses', () => {
   const { store } = phone({ log: { logs: { '2026-12-10': herDay, '2026-12-11': { moods: ['sad'], source: 'guess' } } } });
   const { logs } = store.load();
   assert.equal(logs['2026-12-10'].source, 'her');
-  assert.deepEqual(logs['2026-12-10'].symptoms, ['headache', 'cramps', 'energy']);
+  assert.deepEqual(logs['2026-12-10'].symptoms, ['migraine', 'cramps', 'energy']);
   assert.equal(logs['2026-12-11'].source, 'guess');
 });
 
@@ -41,7 +41,7 @@ test('editing her day here keeps her note, pain and the symptoms this app lacks'
   store.writeDay(data, '2026-12-10', { ...data.logs['2026-12-10'], moods: ['happy', 'tired'], symptoms: ['cramps', 'bloating'] });
   const day = savedLog().logs['2026-12-10'];
   assert.deepEqual(day.moods, ['happy', 'tired']);
-  assert.deepEqual(day.symptoms, ['nausea', 'cramps', 'bloating']);
+  assert.deepEqual(day.symptoms, ['dryness', 'cramps', 'bloating']);
   assert.equal(day.note, 'private');
   assert.equal(day.pain, 'severe');
   assert.equal(day.energy, undefined);

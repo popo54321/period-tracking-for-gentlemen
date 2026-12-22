@@ -5,7 +5,6 @@ import { symptoms as ownSymptoms } from './content.js';
 const GUESS = 'guess';
 const SHE_SAID = 'her';
 const NOT_A_PERIOD = 'not';
-const SAME_SYMPTOM_HERE = { migraine: 'headache' };
 const OWN_SYMPTOMS = ownSymptoms.map(({ id }) => id);
 
 const listOf = (value) => (Array.isArray(value) ? value : []);
@@ -13,7 +12,7 @@ const without = (list, ...items) => listOf(list).filter((item) => !items.include
 
 function entryAsSeenHere(entry) {
   const hers = listOf(entry.symptoms);
-  const symptoms = hers.map((id) => SAME_SYMPTOM_HERE[id] ?? id).filter((id) => OWN_SYMPTOMS.includes(id));
+  const symptoms = hers.filter((id) => OWN_SYMPTOMS.includes(id));
   if (entry.energy === 'low') symptoms.push('energy');
   const moods = [...listOf(entry.moods), ...(hers.includes('anxious') ? ['anxious'] : [])];
   return { ...entry, moods, symptoms, source: entry.source === GUESS ? GUESS : SHE_SAID };
@@ -42,7 +41,6 @@ function seenHere(log) {
 function onDayChanged(log, date, before, after) {
   const day = log.logs[date];
   const unticked = (field, id) => listOf(before[field]).includes(id) && !listOf(after[field]).includes(id);
-  if (unticked('symptoms', 'headache')) day.symptoms = without(day.symptoms, 'migraine');
   if (unticked('moods', 'anxious')) day.symptoms = without(day.symptoms, 'anxious');
   if (unticked('symptoms', 'energy') && day.energy === 'low') delete day.energy;
   if (before.flow === after.flow || !isBleeding(after.flow)) return;
