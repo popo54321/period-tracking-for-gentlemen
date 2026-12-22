@@ -12,7 +12,8 @@ export function valueRow({ label, value, act = null }) {
   return act ? html`<button class="row" type="button" data-act="${act}">${parts}</button>` : html`<div class="row">${parts}</div>`;
 }
 
-export const settingsGroup = ({ title, rows, note = null, isFirst = false }) =>
+export const settingsGroup = ({ title, rows, note = null, hint = null, isFirst = false }) =>
   html`<p class="eyebrow section-title${isFirst ? ' first' : ''}">${title}</p>
     <div class="group">${rows}</div>
-    ${note && html`<p class="footnote">${note}</p>`}`;
+    ${note && html`<p class="footnote">${note}</p>`}
+    ${hint && html`<p class="footnote footnote-hint">${hint}</p>`}`;

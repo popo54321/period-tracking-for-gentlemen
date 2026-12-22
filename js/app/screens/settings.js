@@ -67,6 +67,7 @@ export const settingsScreen = {
           valueRow({ label: copy.settings.version, value: edition.version, act: featureHandles('tap-version') ? 'tap-version' : null }),
         ],
         note: copy.settings.aboutNote,
+        hint: featureParts('versionHint')[0],
       })}
       <div class="group danger-group"><button class="row" type="button" data-act="erase-everything">${copy.settings.erase}</button></div>`;
   },
