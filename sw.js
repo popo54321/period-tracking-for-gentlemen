@@ -1,4 +1,4 @@
-const VERSION = 'watchout-v17';
+const VERSION = 'watchout-v18';
 const FILES = [
   './',
   './index.html',
@@ -46,6 +46,7 @@ const FILES = [
   './js/edition/features/passkey.js',
   './js/edition/features/pin-lock.js',
   './js/edition/features/snack-radar.js',
+  './js/edition/features/training.js',
   './js/main.js',
   './js/ui/device.js',
   './js/ui/dialog.js',

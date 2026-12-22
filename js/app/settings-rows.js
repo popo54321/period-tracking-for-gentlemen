@@ -7,7 +7,10 @@ export const switchRow = ({ act, label, isOn, emoji = null }) =>
 export const linkRow = ({ act, label, emoji = null }) =>
   html`<button class="row" type="button" data-act="${act}">${emoji && hiddenEmoji(emoji)}<span class="lbl">${label}</span><span class="chev">›</span></button>`;
 
-export const valueRow = ({ label, value }) => html`<div class="row"><span class="lbl">${label}</span><span class="val">${value}</span></div>`;
+export function valueRow({ label, value, act = null }) {
+  const parts = html`<span class="lbl">${label}</span><span class="val">${value}</span>`;
+  return act ? html`<button class="row" type="button" data-act="${act}">${parts}</button>` : html`<div class="row">${parts}</div>`;
+}
 
 export const settingsGroup = ({ title, rows, note = null, isFirst = false }) =>
   html`<p class="eyebrow section-title${isFirst ? ' first' : ''}">${title}</p>

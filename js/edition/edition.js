@@ -4,6 +4,7 @@ import { copy } from './copy.js';
 import { pinLock } from './features/pin-lock.js';
 import { snackRadar } from './features/snack-radar.js';
 import { sourceSection } from './features/log-source.js';
+import { trainingGuide } from './features/training.js';
 
 export const edition = {
   id: 'watchout',
@@ -13,6 +14,6 @@ export const edition = {
   storageKey: 'watchout.v1',
   copy,
   content,
-  features: [pinLock, snackRadar],
+  features: [pinLock, snackRadar, trainingGuide],
   logSheet: [flowSection(), moodSection({ canPickSeveral: true, helper: copy.log.severalMoods }), symptomsSection, sourceSection],
 };

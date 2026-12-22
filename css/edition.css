@@ -55,3 +55,7 @@
 .bio-btn { gap: 8px; margin-top: 8px; color: var(--text-1); }
 .bio-btn svg { width: 24px; height: 24px; }
 @media (max-width: 374px) { .keypad { --key: 72px; } }
+
+.training-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.training-head .eyebrow { margin: 0; }
+.training-help { margin: 4px 0 -8px -12px; }

@@ -20,6 +20,8 @@ function featureGroups() {
   return [...groups.values()].map((group) => ({ title: group.title, rows: group.rows, note: group.notes.length ? group.notes.join(' ') : null }));
 }
 
+const featureHandles = (act) => edition.features.some((feature) => Object.hasOwn(feature.actions ?? {}, act));
+
 function themePicker() {
   const chosen = state.data.settings.theme;
   return html`<p class="eyebrow section-title">${copy.settings.appearance}</p>
@@ -60,7 +62,7 @@ export const settingsScreen = {
           linkRow({ act: 'explain-predictions', label: copy.settings.howPredictionsWork }),
           linkRow({ act: 'explain-research-labels', label: copy.settings.researchLabels }),
           linkRow({ act: 'show-install-steps', label: copy.settings.addToHomeScreen }),
-          valueRow({ label: copy.settings.version, value: edition.version }),
+          valueRow({ label: copy.settings.version, value: edition.version, act: featureHandles('tap-version') ? 'tap-version' : null }),
         ],
         note: copy.settings.aboutNote,
       })}

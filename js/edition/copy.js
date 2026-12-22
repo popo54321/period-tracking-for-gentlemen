@@ -387,6 +387,28 @@ export const copy = {
     fromHerLogs: "From what you've logged for her in this phase.",
   },
 
+  training: {
+    title: 'Training',
+    today: 'Training today',
+    parts: { focus: 'Focus', rewards: 'Rewards', tasks: 'Tasks', corrections: 'Corrections', care: 'Caring for her' },
+    howItWorks: 'How training works ›',
+    howTitle: 'How training works',
+    how: html`<p>Behaviour that gets rewarded happens more. That's one of the best-tested ideas in psychology. Timing it to her cycle is a different matter: nobody has studied that, so treat the phase tips as a starting point and adjust to her.</p>
+      <p>Reward straight away, and say what it's for. "Good girl for texting" works better than "good girl".</p>
+      <p>Bring in one new rule at a time, and build it up in small steps until she keeps it without being asked.</p>
+      <p>Be consistent. A rule you only enforce sometimes doesn't stick.</p>
+      <p>Give her far more rewards than corrections.</p>
+      <p>Keep corrections inside what you've both agreed.</p>
+      <p>Her safeword and your check-ins hold in every phase.</p>
+      <p>Her mood logs show what's working. If she's often irritable in one phase, ease off there.</p>`,
+    unlocked: 'Training switch unlocked.',
+    settingsTitle: 'Training',
+    settingsSwitch: 'Training guide',
+    settingsNote: 'Adds training tips for each phase to Guide and Today. Only on this phone.',
+    turnedOn: 'Training guide on.',
+    turnedOff: 'Training guide off.',
+  },
+
   pin: {
     lockNow: 'Lock now',
     locked: 'Locked',

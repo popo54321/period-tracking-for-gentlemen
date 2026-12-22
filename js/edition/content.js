@@ -349,3 +349,46 @@ export const typicalCravings = {
   luteal: { cravings: ['carbs', 'cheesy', 'sweet'], tip: 'Hunger is creeping up. Keep the cupboard stocked.' },
   premenstrual: { cravings: ['chocolate', 'salty', 'sweet'], tip: 'Peak craving season. Chocolate and crisps are diplomacy.' },
 };
+
+export const training = {
+  menstrual: {
+    today: 'Maintenance only. Reward what she keeps up.',
+    focus: "Maintenance. She's tired and may be in pain, so don't add anything new. Keep the rituals you already have.",
+    rewards: 'Comfort is the reward this week: a hot water bottle, her favourite food, being looked after. Tie it to the rule she kept: "Good girl for texting when you got home. Sofa, blanket, I\'ll make the tea."',
+    tasks: 'Small and easy. Rest can be the order: "Bed by ten tonight."',
+    corrections: 'Keep them light or skip them. On pain days a correction lands as real hurt, not play.',
+    care: "She's tired and sore, so being looked after is what makes her feel safe this week. Take the chores off her, keep the heat pad and painkillers to hand, and let her rest without feeling she owes you anything. After anything you do together, stay close and tell her she did well.",
+  },
+  follicular: {
+    today: 'Good week to bring in a new rule.',
+    focus: "The best week to bring in something new. Her mood is at its most stable and she's open to new things.",
+    rewards: "Praise straight after, saying exactly what it's for. Plans she'd enjoy work well too, like a day out or somewhere new to eat.",
+    tasks: 'One new rule, started small. "Text me when you\'re on your way home" comes before "check in three times a day".',
+    corrections: "She takes them best this week. Don't push her so far that she stops enjoying it.",
+    care: "She's at her steadiest, so this is the week to talk. Ask her how the dynamic feels, what she likes and what she'd change, and listen without defending yourself. Knowing she can tell you anything is what makes her feel secure enough to go further.",
+  },
+  ovulation: {
+    today: 'Praise lands hardest now. Use it.',
+    focus: 'Practice and play. Her energy, confidence and desire are at their highest.',
+    rewards: "Attention and praise land hardest now, because she wants to be noticed. Tell her she looks good, and tell her she's being good.",
+    tasks: 'You can be bolder and more playful. A good week for a scene or telling her what to wear.',
+    corrections: "Fine, but she's playful and may push back for fun. Treat that as play, not defiance.",
+    care: 'She wants to be noticed. Give her your full attention, with your phone away. Tell her what you love about her as well as what she did well. Feeling wanted and chosen is what makes her feel safe this week.',
+  },
+  luteal: {
+    today: 'Make the new rule routine.',
+    focus: "Make the new rule routine. She's calmer and likes routine in this phase, which suits repetition.",
+    rewards: 'Quieter ones: a cosy night in, cuddles, a "good girl" when she keeps the rule without being told.',
+    tasks: "Repeat what you started. Don't add more.",
+    corrections: 'Small things start to land harder now. Keep them short and calm.',
+    care: "She's calmer and turning inward, and routine comforts her now. Keep your rituals predictable: the same goodnight, the same check-in. A quiet evening together on the sofa counts. Towards the end of the phase small things land harder, so choose your words gently.",
+  },
+  premenstrual: {
+    today: 'Hold steady. No new rules, and go easy on corrections.',
+    focus: "Hold steady. She's at her most sensitive and hardest on herself. No new rules.",
+    rewards: 'Reassurance, plus praise for anything she keeps up. Lower the bar and reward her for clearing it. Snacks help.',
+    tasks: 'Only easy, familiar ones.',
+    corrections: "Go very easy, or save them for next week. She's already harder on herself than usual, so a correction lands as criticism. Never correct a mood.",
+    care: "This is when she needs you most. Reassure her often, in plain words: you love her, you're not going anywhere, and she's still your good girl. If she snaps, don't take it personally and don't punish it. She may swing between wanting you close and wanting space, so ask which she needs. After any scene, hold her and check in, then check again the next day.",
+  },
+};
