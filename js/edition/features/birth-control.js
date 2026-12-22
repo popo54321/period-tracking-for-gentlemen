@@ -8,7 +8,7 @@ import { copy } from '../copy.js';
 const CHOICES = ['none', 'pill', 'hormonalCoil', 'implant', 'copper', 'unsure'];
 const NATURAL_CYCLE = ['none', 'unsure'];
 
-const chosen = () => state.data.settings.birthControl;
+const chosen = () => (CHOICES.includes(state.data.settings.birthControl) ? state.data.settings.birthControl : null);
 const protectsHer = () => Boolean(chosen()) && !NATURAL_CYCLE.includes(chosen());
 
 function choiceButtons(act) {
@@ -33,7 +33,7 @@ function guideNote() {
 const choiceRow = (choice) => html`<button class="row" type="button" role="radio" aria-checked="${chosen() === choice}" data-act="choose-birth-control" data-choice="${choice}"><span class="lbl">${copy.birthControl.options[choice]}</span><span class="val">${chosen() === choice ? '✓' : ''}</span></button>`;
 
 export const birthControl = {
-  settings: { birthControl: null },
+  settings: { birthControl: '' },
   todayCards: question,
   guideBeforeAdvice: guideNote,
   hidesPregnancyChance: protectsHer,

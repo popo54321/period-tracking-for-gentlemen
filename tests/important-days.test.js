@@ -1,0 +1,47 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { cleanImportantDays, nextOccurrence, upcomingImportantDays, reminderDates } from '../js/core/important-days.js';
+import { calendarFile } from '../js/core/calendar-file.js';
+
+const birthday = { id: 'a', kind: 'birthday', name: 'Her birthday', date: '1995-02-10', yearly: true };
+
+test('a yearly day comes round again next year once it has passed', () => {
+  assert.equal(nextOccurrence(birthday, '2026-12-22'), '2027-02-10');
+  assert.equal(nextOccurrence(birthday, '2026-02-10'), '2026-02-10');
+});
+
+test('a one-off day stops once it has passed', () => {
+  const trip = { ...birthday, yearly: false, date: '2026-12-30' };
+  assert.equal(nextOccurrence(trip, '2026-12-22'), '2026-12-30');
+  assert.equal(nextOccurrence(trip, '2026-12-31'), null);
+});
+
+test('upcoming days are sorted and limited to the window', () => {
+  const days = [birthday, { ...birthday, id: 'b', date: '2020-12-25' }];
+  const upcoming = upcomingImportantDays(days, '2026-12-22', 45);
+  assert.deepEqual(upcoming.map((day) => [day.id, day.inDays]), [['b', 3]]);
+});
+
+test('reminders land 6 weeks, a month, 2 weeks, a week and 3 days before', () => {
+  assert.deepEqual(reminderDates('2027-02-10').map(({ date }) => date), ['2026-12-30', '2027-01-11', '2027-01-27', '2027-02-03', '2027-02-07']);
+});
+
+test('bad saved days are dropped', () => {
+  assert.deepEqual(cleanImportantDays([null, { id: 'x', kind: 'nope', date: '2026-01-01' }, birthday]), [birthday]);
+  assert.deepEqual(cleanImportantDays('junk'), []);
+});
+
+test('the calendar file is valid iCalendar with alarms and yearly repeats', () => {
+  const file = calendarFile({
+    name: 'WATCHOUT!',
+    now: new Date('2026-12-22T10:00:00Z'),
+    events: [{ uid: 'a@watchout', date: '2027-02-10', title: 'Her birthday, in 2 weeks; get a gift', yearly: true, description: '🎁 '.repeat(40) }],
+  });
+  assert.ok(file.startsWith('BEGIN:VCALENDAR\r\n'));
+  assert.ok(file.endsWith('END:VCALENDAR\r\n'));
+  assert.match(file, /DTSTART;VALUE=DATE:20270210\r\nDTEND;VALUE=DATE:20270211/);
+  assert.match(file, /SUMMARY:Her birthday\\, in 2 weeks\\; get a gift/);
+  assert.match(file, /RRULE:FREQ=YEARLY/);
+  assert.match(file, /TRIGGER:PT9H/);
+  assert.ok(file.split('\r\n').every((line) => new TextEncoder().encode(line).length <= 75));
+});

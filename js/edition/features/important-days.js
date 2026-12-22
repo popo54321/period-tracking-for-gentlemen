@@ -1,0 +1,139 @@
+import { html } from '../../ui/html.js';
+import { showToast } from '../../ui/toast.js';
+import { vibrate } from '../../ui/device.js';
+import { openSheet } from '../../ui/sheet.js';
+import { dayAndMonth } from '../../ui/format.js';
+import { addDays } from '../../core/dates.js';
+import { KINDS, cleanImportantDays, nextOccurrence, reminderDates, upcomingImportantDays } from '../../core/important-days.js';
+import { calendarFile } from '../../core/calendar-file.js';
+import { persist, state, today } from '../../app/state.js';
+import { render } from '../../app/shell.js';
+import { saveFile } from '../../app/backup.js';
+import { linkRow } from '../../app/settings-rows.js';
+import { emoji, hiddenEmoji } from '../../app/phase-view.js';
+import { copy } from '../copy.js';
+
+const DAYS_AHEAD_ON_TODAY = 45;
+const MOST_SHOWN_ON_TODAY = 3;
+const EMOJI = { birthday: '🎂', anniversary: '💍', other: '⭐' };
+const CYCLES_IN_THE_CALENDAR = 3;
+
+const savedDays = () => cleanImportantDays(state.data.settings.importantDays);
+const soonestFirst = (days) => [...days].sort((a, b) => ((nextOccurrence(a, today()) ?? '9999') < (nextOccurrence(b, today()) ?? '9999') ? -1 : 1));
+const text = () => copy.importantDays;
+
+function saveDays(days) {
+  state.data.settings.importantDays = days;
+  persist();
+  render({ keepScroll: true });
+}
+
+function upcomingRows() {
+  const upcoming = upcomingImportantDays(savedDays(), today(), DAYS_AHEAD_ON_TODAY).slice(0, MOST_SHOWN_ON_TODAY);
+  if (!upcoming.length) return [];
+  return html`<p class="eyebrow">${text().todayTitle}</p><div class="coming">${upcoming.map((day) => html`<div class="crow">${emoji(EMOJI[day.kind])} ${day.name} · ${text().inDays(day.inDays)}</div>`)}</div>`;
+}
+
+function dayRow(day) {
+  const next = nextOccurrence(day, today());
+  const when = next ? dayAndMonth(next) : text().passed;
+  return html`<button class="row" type="button" data-act="edit-important-day" data-id="${day.id}">${hiddenEmoji(EMOJI[day.kind])}<span class="lbl">${day.name}</span><span class="val">${when}</span><span class="chev">›</span></button>`;
+}
+
+function openDayEditor(existing = null) {
+  const draft = existing ? { ...existing } : { id: `day-${Date.now().toString(36)}`, kind: 'birthday', name: text().defaultNames.birthday, date: '', yearly: true };
+  let sheet;
+  const save = () => {
+    draft.name = draft.name.trim();
+    if (!draft.name) return showToast(text().needsName);
+    if (!draft.date) return showToast(text().needsDate);
+    const others = savedDays().filter((day) => day.id !== draft.id);
+    saveDays([...others, draft]);
+    vibrate('confirm');
+    sheet.close();
+    showToast(text().saved);
+  };
+  sheet = openSheet({
+    title: existing ? text().editTitle : text().addTitle,
+    body: () => html`<div class="chips" role="radiogroup">${KINDS.map((kind) => html`<button class="chip" type="button" role="radio" aria-pressed="${draft.kind === kind}" aria-checked="${draft.kind === kind}" data-kind="${kind}">${hiddenEmoji(EMOJI[kind])}${text().kinds[kind]}</button>`)}</div>
+      <label class="field"><span class="field-label">${text().nameLabel}</span><input type="text" maxlength="60" data-field="name" value="${draft.name}" placeholder="${text().namePlaceholder}"></label>
+      <label class="field"><span class="field-label">${text().dateLabel}</span><input type="date" data-field="date" value="${draft.date}"></label>
+      <button class="row field-switch" type="button" role="switch" aria-checked="${draft.yearly}" data-yearly><span class="lbl">${text().yearly}</span><span class="switch" aria-checked="${draft.yearly}"></span></button>
+      <p class="foot">${text().remindersNote}</p>`,
+    footer: () => html`${existing ? html`<button class="btn-text danger" type="button" data-delete>${text().delete}</button>` : ''}<button class="btn btn-primary" type="button" data-save>${text().save}</button>`,
+    onRender(element, controller) {
+      element.querySelector('[data-field=name]').oninput = (event) => { draft.name = event.target.value; };
+      element.querySelector('[data-field=date]').onchange = (event) => { draft.date = event.target.value; };
+      for (const chip of element.querySelectorAll('[data-kind]')) {
+        chip.onclick = () => {
+          const wasDefault = !draft.name.trim() || Object.values(text().defaultNames).includes(draft.name);
+          draft.kind = chip.dataset.kind;
+          if (wasDefault) draft.name = text().defaultNames[draft.kind];
+          vibrate('select');
+          controller.render();
+        };
+      }
+      element.querySelector('[data-yearly]').onclick = () => { draft.yearly = !draft.yearly; controller.render(); };
+      element.querySelector('[data-save]').onclick = save;
+      const remove = element.querySelector('[data-delete]');
+      if (remove) {
+        remove.onclick = () => {
+          saveDays(savedDays().filter((day) => day.id !== draft.id));
+          controller.close();
+          showToast(text().deleted);
+        };
+      }
+    },
+  });
+}
+
+function cycleEvents() {
+  const { current, predictions, layout, pregnancy, logsAreStale } = state.analysis;
+  if (!current || pregnancy || logsAreStale) return [];
+  const daysOfPms = layout.cycleLength - layout.phases.premenstrual[0] + 1;
+  return predictions.slice(0, CYCLES_IN_THE_CALENDAR).flatMap((prediction) => {
+    const pmsStart = addDays(prediction.start, -daysOfPms);
+    const events = [{ uid: `period-${prediction.start}@watchout`, date: prediction.start, title: copy.calendarExport.periodTitle, description: copy.calendarExport.periodText(prediction.margin), alarms: ['-PT15H', 'PT9H'] }];
+    if (pmsStart > today()) events.unshift({ uid: `pms-${pmsStart}@watchout`, date: pmsStart, title: copy.calendarExport.pmsTitle, description: copy.calendarExport.pmsText, alarms: ['-PT15H', 'PT9H'] });
+    return events;
+  });
+}
+
+function importantDayEvents() {
+  return savedDays().flatMap((day) => {
+    const next = nextOccurrence(day, today());
+    if (!next) return [];
+    const reminders = reminderDates(day.yearly ? day.date : next)
+      .filter(({ date }) => day.yearly || date >= today())
+      .map(({ before, date }) => ({
+        uid: `${day.id}-${before}@watchout`,
+        date,
+        yearly: day.yearly,
+        title: copy.calendarExport.reminderTitle(day.name, before),
+        description: copy.calendarExport.reminderText(before),
+      }));
+    return [...reminders, { uid: `${day.id}@watchout`, date: day.date, yearly: day.yearly, title: copy.calendarExport.dayTitle(EMOJI[day.kind], day.name), alarms: ['-PT15H', 'PT9H'] }];
+  });
+}
+
+async function addToCalendar() {
+  const events = [...cycleEvents(), ...importantDayEvents()];
+  if (!events.length) return showToast(copy.calendarExport.nothing);
+  const file = new File([calendarFile({ name: 'WATCHOUT!', events })], `watchout-${today()}.ics`, { type: 'text/calendar' });
+  const outcome = await saveFile(file, copy.calendarExport.button);
+  if (outcome) showToast(outcome === 'shared' ? copy.calendarExport.shared : copy.calendarExport.downloaded);
+}
+
+export const importantDays = {
+  settings: { importantDays: [] },
+  todayRows: upcomingRows,
+  settingsSections: () => [
+    { title: text().title, rows: [...soonestFirst(savedDays()).map(dayRow), linkRow({ act: 'add-important-day', emoji: '➕', label: text().add })], note: savedDays().length ? text().settingsNote : text().none },
+    { title: copy.calendarExport.title, rows: [linkRow({ act: 'add-to-calendar', emoji: '📅', label: copy.calendarExport.button })], note: copy.calendarExport.note },
+  ],
+  actions: {
+    'add-important-day': () => openDayEditor(),
+    'edit-important-day': ({ dataset: { id } }) => openDayEditor(savedDays().find((day) => day.id === id)),
+    'add-to-calendar': addToCalendar,
+  },
+};

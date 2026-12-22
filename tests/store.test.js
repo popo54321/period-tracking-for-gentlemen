@@ -108,3 +108,15 @@ test('wiping removes the saved data', () => {
   store.wipe();
   assert.equal(storage.getItem(KEY), null);
 });
+
+test('feature settings survive being saved and loaded', () => {
+  const defaults = { birthControl: '', importantDays: [], training: false, trainingUnlocked: false };
+  const changed = { birthControl: 'pill', importantDays: [{ id: 'a', kind: 'birthday', name: 'Her birthday', date: '1996-01-15', yearly: true }], training: true, trainingUnlocked: true };
+  const storage = new MemoryStorage();
+  const store = createStore({ key: KEY, appName: 'Test', settings: defaults, storage });
+  const data = store.load();
+  Object.assign(data.settings, changed);
+  store.save(data);
+  const reloaded = store.load().settings;
+  for (const [name, value] of Object.entries(changed)) assert.deepEqual(reloaded[name], value, name);
+});

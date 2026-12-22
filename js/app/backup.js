@@ -11,9 +11,9 @@ import { applyTheme } from './theme.js';
 const JSON_TYPE = 'application/json';
 const REVOKE_LINK_AFTER_MS = 2000;
 
-async function shareFile(file) {
+async function shareFile(file, title) {
   if (!isPhone() || !navigator.canShare?.({ files: [file] })) return false;
-  await navigator.share({ files: [file], title: copy.backup.shareTitle });
+  await navigator.share({ files: [file], title });
   return true;
 }
 
@@ -27,18 +27,20 @@ function downloadFile(file) {
   setTimeout(() => URL.revokeObjectURL(link.href), REVOKE_LINK_AFTER_MS);
 }
 
-export async function exportBackup() {
-  const file = new File([store.exportBackup(state.data)], `${edition.id}-backup-${today()}.json`, { type: JSON_TYPE });
+export async function saveFile(file, title) {
   try {
-    if (await shareFile(file)) {
-      showToast(copy.backup.shared);
-      return;
-    }
+    if (await shareFile(file, title)) return 'shared';
   } catch (error) {
-    if (error?.name === 'AbortError') return;
+    if (error?.name === 'AbortError') return null;
   }
   downloadFile(file);
-  showToast(copy.backup.downloaded);
+  return 'downloaded';
+}
+
+export async function exportBackup() {
+  const file = new File([store.exportBackup(state.data)], `${edition.id}-backup-${today()}.json`, { type: JSON_TYPE });
+  const outcome = await saveFile(file, copy.backup.shareTitle);
+  if (outcome) showToast(outcome === 'shared' ? copy.backup.shared : copy.backup.downloaded);
 }
 
 function confirmRestore(backup) {

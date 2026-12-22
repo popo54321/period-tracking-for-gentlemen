@@ -1,4 +1,4 @@
-const VERSION = 'watchout-1.0.5';
+const VERSION = 'watchout-1.0.6';
 const FILES = [
   './',
   './index.html',
@@ -31,8 +31,10 @@ const FILES = [
   './js/core/analysis.js',
   './js/core/assessment.js',
   './js/core/cycles.js',
+  './js/core/calendar-file.js',
   './js/core/dates.js',
   './js/core/fertility.js',
+  './js/core/important-days.js',
   './js/core/mood-pattern.js',
   './js/core/period-status.js',
   './js/core/periods.js',
@@ -47,6 +49,7 @@ const FILES = [
   './js/edition/features/passkey.js',
   './js/edition/features/pin-lock.js',
   './js/edition/features/birth-control.js',
+  './js/edition/features/important-days.js',
   './js/edition/features/snack-radar.js',
   './js/edition/features/training.js',
   './js/main.js',

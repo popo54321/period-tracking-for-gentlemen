@@ -6,16 +6,17 @@ import { snackRadar } from './features/snack-radar.js';
 import { sourceSection } from './features/log-source.js';
 import { trainingGuide } from './features/training.js';
 import { birthControl } from './features/birth-control.js';
+import { importantDays } from './features/important-days.js';
 
 export const edition = {
   id: 'watchout',
   name: 'WATCHOUT!',
-  version: '1.0.5',
+  version: '1.0.6',
   wordmark: { text: 'WATCHOUT', mark: '!' },
   storageKey: 'watchout.v1',
   copy,
   content,
-  features: [pinLock, birthControl, snackRadar, trainingGuide],
+  features: [pinLock, birthControl, importantDays, snackRadar, trainingGuide],
   goesQuietWhenLogsAreStale: true,
   logSheet: [flowSection(), moodSection({ canPickSeveral: true, helper: copy.log.severalMoods }), symptomsSection, sourceSection],
 };
