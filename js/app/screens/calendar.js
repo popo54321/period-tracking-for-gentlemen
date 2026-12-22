@@ -9,11 +9,12 @@ import { PHASES } from '../../core/phases.js';
 import { isBleeding, LAST_DAY, SPOTTING } from '../../core/periods.js';
 import { describeDay } from '../../core/analysis.js';
 import { assumedPeriodDays, calendarRange, predictedPeriodDays } from '../../core/period-status.js';
-import { copy, edition } from '../edition.js';
+import { content, copy, edition } from '../edition.js';
 import { state, today } from '../state.js';
 import { editDay } from '../day-edits.js';
 import { render, switchTab } from '../shell.js';
 import { openLogSheet } from '../log-sheet.js';
+import { openInfoSheet } from '../../ui/sheet.js';
 import { moodById, phaseEmoji, phaseName } from '../phase-view.js';
 
 const DAYS_IN_A_WEEK = 7;
@@ -156,11 +157,20 @@ export const calendarScreen = {
   },
 };
 
+function openFutureDay(date, phase) {
+  const ideas = content.dateIdeas?.[phase] ?? [];
+  openInfoSheet(longDate(date), html`<p class="sub">${copy.calendar.futurePredicted(`${phaseEmoji(phase)} ${phaseName(phase)}`)}</p>
+    <h3>${copy.calendar.futureVerdict}</h3><p>${content.verdicts[phase]}</p>
+    <h3>${copy.calendar.futureTip}</h3><p>${content.outlook[phase].tip}</p>
+    ${ideas.length > 0 && html`<h3>${copy.calendar.futureIdeas}</h3><ul>${ideas.map((idea) => html`<li>${idea}</li>`)}</ul>`}`);
+}
+
 export const calendarActions = {
   'open-day': ({ dataset: { date } }) => {
     if (date > today()) {
       const { phase } = describeDay(date, state.analysis);
-      showToast(copy.calendar.futureDay(phase && `${phaseEmoji(phase)} ${phaseName(phase)}`));
+      if (phase && content.verdicts?.[phase]) openFutureDay(date, phase);
+      else showToast(copy.calendar.futureDay(phase && `${phaseEmoji(phase)} ${phaseName(phase)}`));
       return;
     }
     openLogSheet(date, state.view.calendarHint || !state.analysis.hasData ? { flow: 'unknown' } : {});

@@ -4,8 +4,8 @@ import { hiddenEmoji } from './phase-view.js';
 export const switchRow = ({ act, label, isOn, emoji = null }) =>
   html`<button class="row" type="button" data-act="${act}" role="switch" aria-checked="${isOn}">${emoji && hiddenEmoji(emoji)}<span class="lbl">${label}</span><span class="switch" aria-checked="${isOn}"></span></button>`;
 
-export const linkRow = ({ act, label, emoji = null }) =>
-  html`<button class="row" type="button" data-act="${act}">${emoji && hiddenEmoji(emoji)}<span class="lbl">${label}</span><span class="chev">›</span></button>`;
+export const linkRow = ({ act, label, emoji = null, value = '' }) =>
+  html`<button class="row" type="button" data-act="${act}" data-value="${value}">${emoji && hiddenEmoji(emoji)}<span class="lbl">${label}</span><span class="chev">›</span></button>`;
 
 export function valueRow({ label, value, act = null }) {
   const parts = html`<span class="lbl">${label}</span><span class="val">${value}</span>`;

@@ -63,6 +63,7 @@ function phaseDetails(phase) {
     ${adviceCard(phase)}
     ${featureParts('guideAfterAdvice', phase)}
     ${topicGroups(phase)}
+    ${featureParts('guideEnd', phase)}
     <button class="btn-text center" type="button" data-act="explain-research-labels">${copy.guide.whatLabelsMean}</button>
     <p class="disclaimer">${copy.common.disclaimer}</p>`;
 }

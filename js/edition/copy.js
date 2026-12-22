@@ -243,6 +243,10 @@ export const copy = {
     nextMonth: 'Next month',
     backToToday: 'Back to today',
     futureDay: (predicted) => `Can't log the future. Yet. 🔮${predicted ? ` Predicted: ${predicted}` : ''}`,
+    futurePredicted: (phase) => `Predicted: ${phase}. Can't log the future yet.`,
+    futureVerdict: 'For plans',
+    futureTip: 'The move',
+    futureIdeas: 'Ideas',
     periodAdded: (date) => `Period start added · ${date}`,
     periodRemoved: (date) => `Period removed · ${date}`,
   },
@@ -451,6 +455,26 @@ export const copy = {
     nothing: 'Nothing to add yet. Log a period or add an important day first.',
     shared: 'Open it with your calendar to add the events.',
     downloaded: 'Saved. Open the file to add it to your calendar.',
+  },
+
+  handbook: {
+    title: 'The handbook',
+    dateIdeas: 'Date ideas for this phase',
+  },
+
+  cheatSheet: {
+    title: 'Her cheat sheet',
+    open: 'Fill in her cheat sheet',
+    edit: 'Edit her cheat sheet',
+    note: 'Shows on Today on her tough days, so you have it when it counts. Only on this phone.',
+    fields: {
+      comfortFood: { label: 'Comfort food', placeholder: 'Ramen, chips and gravy…' },
+      treat: { label: 'Favourite treat or flowers', placeholder: 'Peonies, that one chocolate…' },
+      helps: { label: "What helps when she's down", placeholder: 'A bath, a walk, being left alone…' },
+      avoid: { label: 'What never to say or do', placeholder: 'Mention her ex, ask if she\'s tired…' },
+    },
+    save: 'Save',
+    saved: 'Saved.',
   },
 
   birthControl: {

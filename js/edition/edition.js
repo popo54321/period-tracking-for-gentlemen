@@ -7,16 +7,18 @@ import { sourceSection } from './features/log-source.js';
 import { trainingGuide } from './features/training.js';
 import { birthControl } from './features/birth-control.js';
 import { importantDays } from './features/important-days.js';
+import { cheatSheet } from './features/cheat-sheet.js';
+import { handbookPages } from './features/handbook.js';
 
 export const edition = {
   id: 'watchout',
   name: 'WATCHOUT!',
-  version: '1.0.6',
+  version: '1.0.7',
   wordmark: { text: 'WATCHOUT', mark: '!' },
   storageKey: 'watchout.v1',
   copy,
   content,
-  features: [pinLock, birthControl, importantDays, snackRadar, trainingGuide],
+  features: [pinLock, birthControl, importantDays, cheatSheet, snackRadar, handbookPages, trainingGuide],
   goesQuietWhenLogsAreStale: true,
   logSheet: [flowSection(), moodSection({ canPickSeveral: true, helper: copy.log.severalMoods }), symptomsSection, sourceSection],
 };

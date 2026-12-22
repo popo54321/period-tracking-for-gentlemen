@@ -306,6 +306,80 @@ export const advice = {
   },
 };
 
+export const verdicts = {
+  menstrual: 'Keep it low-key. Comfort beats big plans.',
+  follicular: 'Green light. Good for trips, big plans and talking things through.',
+  ovulation: 'Green light. Best for dates, parties and anything social.',
+  luteal: 'Fine for quiet plans. Keep it simple.',
+  premenstrual: 'Risky. If it can move, move it: big asks, trips and serious talks go better another week.',
+};
+
+export const dateIdeas = {
+  menstrual: ['Takeaway and a film on the sofa', 'Her favourite comfort food, cooked by you', 'A slow walk and a hot drink'],
+  follicular: ['Plan a trip together', 'Try a new class or activity', "That restaurant she's been on about"],
+  ovulation: ['Dress-up dinner out', 'Drinks with friends, then just the two of you', 'Something active: climbing, dancing, a hike'],
+  luteal: ['Cook together at home', 'Board games or a series binge', 'A quiet pub or café'],
+  premenstrual: ['Her choice, her pace', 'Snacks and a comfort film', 'Run her a bath and make no plans'],
+};
+
+export const handbook = [
+  {
+    id: 'bad-days',
+    emoji: '💬',
+    title: 'What to say on a bad day',
+    body: [
+      'Ask, don\'t guess: "Do you want company or space?" Then do what she says, even if it\'s space.',
+      'Agree with the feeling, not the facts. "That sounds rubbish" works. "Well, technically…" doesn\'t.',
+      'Offer something specific: tea, the washing-up, a takeaway, the hot water bottle. "Let me know if you need anything" hands the work back to her.',
+      'Never say "Calm down", "Is it that time?", "You\'re being hormonal" or "You said this last month".',
+      'Never use her logs or this app against her in an argument. Not once.',
+    ],
+  },
+  {
+    id: 'cycle-or-me',
+    emoji: '🤔',
+    title: 'Is it the cycle or is it me?',
+    body: [
+      "If she raises the same complaint in her good weeks too, it's real and it's about you. Sort it.",
+      'If something only bothers her in the PMS week, it still bothers her. The cycle turns the volume up; it doesn\'t invent the problem. Talk it through in the good stretch.',
+      'Either way, never tell her it\'s her hormones.',
+    ],
+  },
+  {
+    id: 'pain',
+    emoji: '🔥',
+    title: 'When it hurts',
+    body: [
+      'Ibuprofen or naproxen work better for period pain than paracetamol, and work best taken as soon as the pain starts, not once it\'s bad. Some people can\'t take them, for example with certain stomach problems or asthma, so check with her.',
+      'Heat works about as well: a hot water bottle or heat pad on her belly or lower back.',
+      'Have both ready before she asks, take the chores, and don\'t suggest a run.',
+      "If painkillers don't touch it, read the warning signs.",
+    ],
+  },
+  {
+    id: 'warning-signs',
+    emoji: '🚩',
+    title: 'Warning signs worth raising',
+    body: [
+      'Bring it up, kindly, if you notice any of these:',
+      ["Pain that painkillers don't touch, or that stops her working or going out. It can be endometriosis, which affects about 1 in 10 women and often takes years to get diagnosed.", 'Bleeding through a pad or tampon every hour or two, or periods longer than 8 days.', 'Pain during sex, or bleeding between periods or after sex.', 'Deep low mood, rage or hopelessness in the week or two before her period that lifts once it starts, month after month. That can be PMDD, a severe form of PMS that treatment helps.'],
+      'How to raise it: pick a good week, not a bad day. Start with "I\'ve noticed… and I\'m worried about you." Offer to go to the doctor with her. Never say "it\'s your hormones".',
+      'If she ever talks about not wanting to be here, take it seriously and help her get help that same day.',
+    ],
+  },
+  {
+    id: 'late',
+    emoji: '⏳',
+    title: 'Late period or pregnancy scare',
+    body: [
+      'A few days late is common. Stress, illness, travel and big changes in sleep or weight can all push a period back.',
+      "If there's any chance she's pregnant, a test is reliable from the day her period was due, or 3 weeks after the sex in question.",
+      "Stay calm and stay with her. Ask what she needs. This isn't the moment to make it about you.",
+      'If a condom split or she missed pills, the morning-after pill works best the sooner she takes it, and a copper coil fitted within 5 days is the most effective emergency option. A pharmacy or sexual health clinic can help.',
+    ],
+  },
+];
+
 export const inAMood = {
   say: [
     '"Rough day? Do you want company or space?"',

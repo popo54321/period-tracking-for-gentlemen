@@ -23,18 +23,22 @@ It then opens full screen with its own icon and works offline.
 
 ## What it does
 
-- **Today:** a ring showing the cycle day and phase, a mood outlook, what's coming up, and a rough pregnancy-chance estimate.
-- **Guide tab:** 18 categories per phase (mood, patience, sex, appetite, self-worth, impulse, openness to plans, spending, conflict, sleep and more). Each one is labelled with how strong the evidence is.
+- **Today:** a ring showing the cycle day and phase, a mood outlook with two dos and two don'ts, what's coming up (in PMS, when the good stretch is back), important days in the next 6 weeks, her cheat sheet on tough days, and a rough pregnancy-chance estimate. "She's in a mood right now" logs it and shows what to say and what not to say.
+- **Catch-up:** after two cycles with nothing logged, Today asks when her last period started instead of warning that she's late.
+- **Guide tab:** a playbook and date ideas for each phase, 18 categories per phase (mood, patience, sex, appetite, self-worth, impulse, openness to plans, spending, conflict, sleep and more), each labelled with how strong the evidence is, and a handbook: what to say on a bad day, is it the cycle or is it me, pain help, warning signs worth raising, and late periods or pregnancy scares.
 - **Daily log:** period: No / Period / Last day / Spotting (if it comes back after "Last day", it counts as the same period), her mood (pick as many of the 9 faces as fit), symptoms, and whether it's your guess or she told you. Works for any past day.
-- **Calendar:** colour-coded phases, logged and predicted periods, and estimated ovulation. Long-press a past day to add a period start quickly.
+- **Calendar:** colour-coded phases, logged and predicted periods, and estimated ovulation. Long-press a past day to add a period start quickly. Tap a future day to see whether it's a good day for plans.
 - **Insights:** next 3 periods with date ranges, how confident the app is, warnings for missed entries or irregular cycles, her stats, and her personal mood pattern. For an odd gap you can say "I forgot to log a period" (left out of the maths) or "Her cycle really was that long" (counted).
+- **Her birth control (Settings, and asked once on Today):** on hormonal birth control or a copper coil, the pregnancy chance is hidden and the Guide says which tips still apply.
+- **Important days and "Add to my calendar" (Settings):** birthdays, anniversaries and anything else. The calendar file adds her next three PMS starts and periods, and reminders 6 weeks, 1 month, 2 weeks, 1 week and 3 days before every important day.
+- **Her cheat sheet (Settings):** comfort food, favourite treat, what helps, what to avoid.
 - **Pregnancy mode (Settings):** pauses predictions, late warnings and the pregnancy chance from the day it's switched on. Earlier data is never changed. When it's switched off, predictions restart from her first period after that. Every stretch is kept on record, and any record can be deleted (for example if it was switched on just to try it).
 
 ## How the predictions work
 
 - **Next period:** the average gap between period starts, with recent cycles counting more. With little data it leans on a 28-day default. The range of likely dates is wider when her cycles vary more.
 - **Odd gaps:** gaps that look like a missed entry, or are far too short or long, are left out of the averages and flagged until you say what happened. Stretches in pregnancy mode are always left out.
-- **Phases:** worked back from the next period, with ovulation about 14 days before it. As you log her mood, the phase timing shifts towards her real pattern. Her logs take over completely after about 6 cycles.
+- **Phases:** worked back from the next period, with ovulation about 14 days before it. As you log her mood, the PMS stretch shifts towards when her tough days really start; her logs take over completely after about 6 cycles. Mood never moves ovulation, because mood can't show when she ovulates.
 - **Pregnancy chance:** based on published data on the chance of conception from unprotected sex on each day around ovulation, widened to allow for an uncertain ovulation date.
 
 **Not medical advice, not a contraception guide.**
