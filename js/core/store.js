@@ -44,7 +44,7 @@ function cleanPregnancies(records) {
     .map((record) => ({ start: record.start, end: record.end ?? null }));
 }
 
-export function createStore({ key, appName, logFields = [], settings = {}, deviceOnly = [], storage = globalThis.localStorage }) {
+export function createStore({ key, appName, logFields = [], settings = {}, deviceOnly = [], otherApp = null, storage = globalThis.localStorage }) {
   const defaultSettings = { theme: 'system', ...settings };
 
   function blankData() {
@@ -146,7 +146,20 @@ export function createStore({ key, appName, logFields = [], settings = {}, devic
     return restored;
   }
 
+  function readOtherAppsLog(text) {
+    const parsed = JSON.parse(text);
+    if (!otherApp || !isObject(parsed) || parsed.app !== otherApp.appName || !isObject(parsed.logs)) return null;
+    const { logs, cycleNotes, pregnancies } = normalise(otherApp.adapt?.(parsed) ?? parsed);
+    return { logs, cycleNotes, pregnancies };
+  }
+
+  function replaceLog(current, log) {
+    const updated = { ...current, ...log, onboarded: true };
+    save(updated);
+    return updated;
+  }
+
   const wipe = () => storage.removeItem(key);
 
-  return { load, save, normalise, cleanEntry, writeDay, exportBackup, readBackup, restoreBackup, wipe };
+  return { load, save, normalise, cleanEntry, writeDay, exportBackup, readBackup, restoreBackup, readOtherAppsLog, replaceLog, wipe };
 }

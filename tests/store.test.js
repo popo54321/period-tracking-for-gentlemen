@@ -120,3 +120,22 @@ test('feature settings survive being saved and loaded', () => {
   const reloaded = store.load().settings;
   for (const [name, value] of Object.entries(changed)) assert.deepEqual(reloaded[name], value, name);
 });
+
+const OTHER = { appName: 'Other' };
+
+test('a log from the other app replaces the log and keeps this app\'s settings', () => {
+  const store = createStore({ key: KEY, appName: 'Test', settings: { nickname: '' }, deviceOnly: ['secret'], otherApp: OTHER, storage: new MemoryStorage() });
+  const current = { ...store.load(), settings: { theme: 'dark', nickname: 'Mine' }, secret: 'this phone', logs: { '2026-10-01': { flow: 'light' } } };
+  const log = store.readOtherAppsLog(JSON.stringify({ app: 'Other', settings: { theme: 'light', nickname: 'Theirs' }, logs: { '2026-12-01': { flow: 'heavy' } }, pregnancies: [{ start: '2026-01-01', end: '2026-02-01' }] }));
+  const updated = store.replaceLog(current, log);
+  assert.deepEqual(updated.settings, { theme: 'dark', nickname: 'Mine' });
+  assert.equal(updated.secret, 'this phone');
+  assert.deepEqual(Object.keys(updated.logs), ['2026-12-01']);
+  assert.equal(updated.pregnancies.length, 1);
+  assert.deepEqual(store.load(), updated);
+});
+
+test('this app\'s own backup is not mistaken for the other app\'s', () => {
+  const store = createStore({ key: KEY, appName: 'Test', otherApp: OTHER, storage: new MemoryStorage() });
+  assert.equal(store.readOtherAppsLog(store.exportBackup(store.load())), null);
+});

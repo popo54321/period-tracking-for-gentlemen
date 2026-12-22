@@ -31,13 +31,14 @@ const SHARED_ACTIONS = [
   installActions, infoActions, pregnancyActions, backupActions,
 ];
 
-function storeFor({ storageKey, name, logSheet, features }) {
+function storeFor({ storageKey, name, logSheet, features, otherApp }) {
   return createStore({
     key: storageKey,
     appName: name,
     logFields: logSheet.flatMap((section) => section.fields ?? []),
     settings: Object.assign({}, ...features.map((feature) => feature.settings)),
     deviceOnly: features.flatMap((feature) => feature.deviceOnly ?? []),
+    otherApp,
   });
 }
 

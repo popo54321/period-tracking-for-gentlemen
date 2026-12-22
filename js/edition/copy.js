@@ -328,7 +328,7 @@ export const copy = {
     yourData: 'Your data',
     exportBackup: 'Export backup',
     importBackup: 'Import backup',
-    dataNote: "It all lives on this phone. Export a backup now and then so a lost phone doesn't mean a lost history.",
+    dataNote: "It all lives on this phone. Export a backup now and then so a lost phone doesn't mean a lost history. If she uses My Cycle, you can import her backup here too.",
     about: 'About',
     howPredictionsWork: 'How predictions work',
     researchLabels: 'What the research labels mean',
@@ -352,12 +352,18 @@ export const copy = {
     shareTitle: 'WATCHOUT! backup',
     shared: 'Backup ready. Keep it somewhere safe.',
     downloaded: 'Backup downloaded.',
-    notABackup: "That's not a WATCHOUT! backup.",
+    notABackup: "That's not a WATCHOUT! or My Cycle backup.",
     replaceTitle: 'Replace everything with this backup?',
     replaceMessage: (periods, lastEntry) => `${periods} logged, last entry ${lastEntry}. Whatever's on this phone now gets replaced.`,
     none: 'none',
     replace: 'Replace',
     restored: 'Backup restored.',
+    otherApp: {
+      title: 'Bring in her My Cycle log?',
+      message: (periods, lastEntry) => `${periods} logged, last entry ${lastEntry}. It replaces the log on this phone, and every day counts as "She told me". Your settings, important days and cheat sheet stay.`,
+      confirmLabel: 'Bring it in',
+      done: 'Her log is in.',
+    },
   },
 
   install: {

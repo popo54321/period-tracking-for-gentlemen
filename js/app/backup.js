@@ -43,25 +43,43 @@ export async function exportBackup() {
   if (outcome) showToast(outcome === 'shared' ? copy.backup.shared : copy.backup.downloaded);
 }
 
-function confirmRestore(backup) {
-  const periods = analyse(backup, today()).periods.length;
-  const lastEntry = Object.keys(backup.logs).sort().at(-1);
+function confirmImport(data, { title, message, confirmLabel, done, alternative, bringIn }) {
+  const periods = analyse(data, today()).periods.length;
+  const lastEntry = Object.keys(data.logs).sort().at(-1);
   confirmAction({
-    title: copy.backup.replaceTitle,
-    message: copy.backup.replaceMessage(count(periods, 'period'), lastEntry ? dayMonthYear(lastEntry) : copy.backup.none),
-    confirmLabel: copy.backup.replace,
+    title,
+    message: message(count(periods, 'period'), lastEntry ? dayMonthYear(lastEntry) : copy.backup.none),
+    confirmLabel,
+    alternative,
     onConfirm: () => {
-      replaceData(store.restoreBackup(state.data, backup));
+      replaceData(bringIn());
       applyTheme();
       render();
-      showToast(copy.backup.restored);
+      showToast(done);
     },
   });
 }
 
+const confirmRestore = (backup) => confirmImport(backup, {
+  title: copy.backup.replaceTitle,
+  message: copy.backup.replaceMessage,
+  confirmLabel: copy.backup.replace,
+  done: copy.backup.restored,
+  bringIn: () => store.restoreBackup(state.data, backup),
+});
+
+const confirmOtherAppsLog = (log) => confirmImport({ ...state.data, ...log }, {
+  ...copy.backup.otherApp,
+  alternative: { label: copy.settings.exportFirst, onSelect: exportBackup },
+  bringIn: () => store.replaceLog(state.data, log),
+});
+
 export async function importBackup(file) {
   try {
-    confirmRestore(store.readBackup(await file.text()));
+    const text = await file.text();
+    const otherAppsLog = store.readOtherAppsLog(text);
+    if (otherAppsLog) confirmOtherAppsLog(otherAppsLog);
+    else confirmRestore(store.readBackup(text));
   } catch {
     showToast(copy.backup.notABackup);
   }
