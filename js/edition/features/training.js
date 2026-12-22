@@ -11,7 +11,7 @@ import { training } from '../content.js';
 
 const TAPS_TO_UNLOCK = 5;
 const MOST_MS_BETWEEN_TAPS = 1500;
-const PARTS = ['focus', 'rewards', 'tasks', 'corrections', 'care'];
+const PARTS = ['focus', 'rewards', 'tasks', 'corrections', 'inBed', 'care'];
 
 let taps = 0;
 let lastTap = 0;

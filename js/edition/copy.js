@@ -390,7 +390,7 @@ export const copy = {
   training: {
     title: 'Training',
     today: 'Training today',
-    parts: { focus: 'Focus', rewards: 'Rewards', tasks: 'Tasks', corrections: 'Corrections', care: 'Caring for her' },
+    parts: { focus: 'Focus', rewards: 'Rewards', tasks: 'Tasks', corrections: 'Corrections', inBed: 'In bed', care: 'Caring for her' },
     howItWorks: 'How training works ›',
     howTitle: 'How training works',
     how: html`<p>Behaviour that gets rewarded happens more. That's one of the best-tested ideas in psychology. Timing it to her cycle is a different matter: nobody has studied that, so treat the phase tips as a starting point and adjust to her.</p>
