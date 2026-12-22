@@ -50,6 +50,7 @@ function countVersionTap() {
 
 export const trainingGuide = {
   settings: { training: false, trainingUnlocked: false },
+  versionHint: () => (settings().trainingUnlocked ? [] : copy.training.versionHint),
   todayRows: trainingToday,
   guideAfterAdvice: trainingCard,
   settingsSections: () => (settings().trainingUnlocked

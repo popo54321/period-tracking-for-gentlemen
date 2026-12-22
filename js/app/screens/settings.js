@@ -64,7 +64,7 @@ export const settingsScreen = {
           linkRow({ act: 'explain-research-labels', label: copy.settings.researchLabels }),
           linkRow({ act: 'show-install-steps', label: copy.settings.addToHomeScreen }),
           linkRow({ act: 'check-for-update', label: copy.settings.checkForUpdates }),
-          valueRow({ label: copy.settings.version, value: edition.version, act: featureHandles('tap-version') ? 'tap-version' : null }),
+          valueRow({ label: copy.settings.version, value: edition.version, act: featureHandles('tap-version') ? 'tap-version' : null, hint: featureParts('versionHint')[0] }),
         ],
         note: copy.settings.aboutNote,
       })}

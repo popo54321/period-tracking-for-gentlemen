@@ -7,8 +7,8 @@ export const switchRow = ({ act, label, isOn, emoji = null }) =>
 export const linkRow = ({ act, label, emoji = null }) =>
   html`<button class="row" type="button" data-act="${act}">${emoji && hiddenEmoji(emoji)}<span class="lbl">${label}</span><span class="chev">›</span></button>`;
 
-export function valueRow({ label, value, act = null }) {
-  const parts = html`<span class="lbl">${label}</span><span class="val">${value}</span>`;
+export function valueRow({ label, value, act = null, hint = null }) {
+  const parts = html`<span class="lbl">${label}${hint && html`<span class="row-hint">${hint}</span>`}</span><span class="val">${value}</span>`;
   return act ? html`<button class="row" type="button" data-act="${act}">${parts}</button>` : html`<div class="row">${parts}</div>`;
 }
 
