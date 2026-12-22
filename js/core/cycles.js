@@ -3,6 +3,8 @@ import { median } from './statistics.js';
 
 export const SHORTEST_REAL_CYCLE = 15;
 export const LONGEST_TYPICAL_CYCLE = 45;
+const LONGEST_STRAY_BLEED = 2;
+const DAYS_A_STRAY_BLEED_CAN_FOLLOW_WITHIN = 21;
 export const CYCLE_NOTE = { forgotToLog: 'missed', reallyThatLong: 'real' };
 
 const LONG_ENOUGH_TO_HIDE_A_PERIOD = 40;
@@ -11,6 +13,23 @@ const MISSED_PERIOD_RANGE_IN_DAYS = [45, 95];
 
 const overlapsPregnancy = (cycle, pregnancies) =>
   pregnancies.some((stretch) => cycle.start <= stretch.lastDay && cycle.end > stretch.start);
+
+// A day or two of bleeding soon after a longer period is rarely the next one.
+export const isStrayBleed = (bleed, previous) => Boolean(previous)
+  && bleed.length <= LONGEST_STRAY_BLEED
+  && previous.length > bleed.length
+  && daysBetween(previous.start, bleed.start) < DAYS_A_STRAY_BLEED_CAN_FOLLOW_WITHIN;
+
+export function splitStrayBleeds(bleeds) {
+  const periods = [];
+  const strayGaps = [];
+  for (const bleed of bleeds) {
+    const previous = periods.at(-1);
+    if (isStrayBleed(bleed, previous)) strayGaps.push({ start: previous.start, end: bleed.start, length: daysBetween(previous.start, bleed.start) });
+    else periods.push(bleed);
+  }
+  return { periods, strayGaps };
+}
 
 function missedPeriodTest(typicalLengths) {
   const usual = median(typicalLengths);

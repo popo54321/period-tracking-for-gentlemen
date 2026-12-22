@@ -74,16 +74,16 @@ function fertilityCard() {
   return html`<div class="card">
     <p class="eyebrow">${copy.insights.fertility.title}</p>
     <div class="list-row"><span>${copy.insights.fertility.today}</span><span class="level-badge">${copy.chance.levels[chance.level]}${chancePercent(chance)}</span></div>
-    <div class="list-row"><span>${window.isNow ? copy.insights.fertility.windowNow : copy.insights.fertility.nextWindow}</span><span class="r">${dayAndMonth(window.start)}–${dayAndMonth(window.end)}</span></div>
+    ${window && html`<div class="list-row"><span>${window.isNow ? copy.insights.fertility.windowNow : copy.insights.fertility.nextWindow}</span><span class="r">${dayAndMonth(window.start)}–${dayAndMonth(window.end)}</span></div>`}
     <p class="foot mt-8">${copy.insights.fertility.note}</p>
   </div>`;
 }
 
 function numbers() {
-  const { countedCycles, cycleLength, variation, periodLength } = state.analysis.stats;
+  const { countedCycles, averageLogged, variation, periodLength } = state.analysis.stats;
   const stat = (value, label) => html`<div class="stat"><b>${value}</b><span>${label}</span></div>`;
   return html`<p class="eyebrow section-title">${copy.insights.numbers.title}</p><div class="stats">
-    ${stat(countedCycles ? copy.insights.numbers.days(Math.round(cycleLength)) : '–', countedCycles ? copy.insights.numbers.averageCycle : copy.insights.numbers.averageCycleNeedsData)}
+    ${stat(countedCycles ? copy.insights.numbers.days(Math.round(averageLogged)) : '–', countedCycles ? copy.insights.numbers.averageCycle : copy.insights.numbers.averageCycleNeedsData)}
     ${stat(variation === null ? '–' : `±${count(Math.max(1, Math.round(variation)), 'day')}`, copy.insights.numbers.variation)}
     ${stat(copy.insights.numbers.days(periodLength), copy.insights.numbers.averagePeriod)}
     ${stat(countedCycles, copy.insights.numbers.cyclesLogged)}</div>`;

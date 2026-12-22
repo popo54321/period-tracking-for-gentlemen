@@ -39,7 +39,7 @@ It then opens full screen with its own icon and works offline.
 - **Next period:** the average gap between period starts, with recent cycles counting more. With little data it leans on a 28-day default. The range of likely dates is wider when her cycles vary more.
 - **Odd gaps:** gaps that look like a missed entry, or are far too short or long, are left out of the averages and flagged until you say what happened. Stretches in pregnancy mode are always left out.
 - **Phases:** worked back from the next period, with ovulation about 14 days before it. As you log her mood, the PMS stretch shifts towards when her tough days really start; her logs take over completely after about 6 cycles. Mood never moves ovulation, because mood can't show when she ovulates.
-- **Pregnancy chance:** based on published data on the chance of conception from unprotected sex on each day around ovulation, widened to allow for an uncertain ovulation date.
+- **Pregnancy chance:** based on published data on the chance of conception from unprotected sex on each day around ovulation, widened to allow for an uncertain ovulation date. It shows as unknown once her period is due.
 
 **Not medical advice, not a contraception guide.**
 
@@ -58,7 +58,7 @@ js/app/             screens, the log sheet and the app's actions
 js/edition/         what makes this WATCHOUT!: wording, guide content and features
 sw.js               offline copy (bump VERSION when files change)
 tests/              run with: npm test
-docs/               phase guide and design spec
+docs/               phase guide, science notes with sources, design spec
 ```
 
 WATCHOUT! started from the same code as [My Cycle](https://github.com/popo54321/period-tracking), but the two are now separate apps and change independently.
