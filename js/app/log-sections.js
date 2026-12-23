@@ -1,5 +1,5 @@
 import { html } from '../ui/html.js';
-import { count } from '../ui/format.js';
+import { count, dayAndMonth } from '../ui/format.js';
 import { isPeriodFlow, LAST_DAY, SPOTTING } from '../core/periods.js';
 import { assumedPeriodDays, flowNote, startsNewPeriod } from '../core/period-status.js';
 import { content, copy } from './edition.js';
@@ -21,6 +21,7 @@ function flowChoice(draft) {
 function flowHelper(draft, { date, analysis, data }) {
   const note = flowNote(analysis.periods, date, draft.flow, startsNewPeriod(data.logs, date, draft.flow));
   if (note === 'start') return copy.log.flowNotes.start(count(analysis.stats.periodLength, 'day'));
+  if (note === 'joined') return copy.log.flowNotes.joined(dayAndMonth(analysis.periods.findLast((period) => period.start < date).start));
   if (note) return copy.log.flowNotes[note];
   if (!draft.flow && assumedPeriodDays(analysis, data.logs).has(date)) return copy.log.countedAsPeriod;
   return copy.log.flowStates[flowChoice(draft)];

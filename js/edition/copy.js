@@ -196,6 +196,7 @@ export const copy = {
       spotting: "A few drops of blood, not a proper period. It can happen just before a period, now and then around ovulation, or because of the pill or coil. It won't count as a period start. It's usually nothing serious, but it's worth a check.",
     },
     flowNotes: {
+      joined: (start) => `↳ Added to the period that started ${start}. Wrong start? Open ${start} and pick No.`,
       cameBack: '↳ Came back after it "ended"? No problem. I\'ll count it as the same period.',
       falseAlarm: '↳ That last one was a false alarm, then. I\'ll count this as the real start.',
       lastDayWithoutStart: "↳ Last day marked. Add the first day too, or I'll count this as day 1.",

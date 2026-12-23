@@ -40,6 +40,7 @@ export function flowNote(periods, date, flow, startsNew) {
   if (recent?.ended && recent.end < date && flow !== LAST_DAY) return 'cameBack';
   if (flow === LAST_DAY) return startsNew && !recent ? 'lastDayWithoutStart' : 'lastDay';
   if (!startsNew) return null;
+  if (recent && recent.end < date) return 'joined';
   const alreadyCounted = periods.some((period) => period.start === date);
   const previous = periods.findLast((period) => period.start < date);
   return !alreadyCounted && isStrayBleed({ start: date, length: 1 }, previous) ? 'tooSoon' : 'start';

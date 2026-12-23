@@ -26,7 +26,7 @@ export function parseLog(text) {
     logs: isObject(raw.logs) ? Object.fromEntries(Object.entries(raw.logs).filter(([, entry]) => isObject(entry))) : blank.logs,
     cycleNotes: isObject(raw.cycleNotes) ? raw.cycleNotes : blank.cycleNotes,
     bleedNotes: isObject(raw.bleedNotes) ? raw.bleedNotes : blank.bleedNotes,
-    pregnancies: Array.isArray(raw.pregnancies) ? raw.pregnancies : blank.pregnancies,
+    pregnancies: Array.isArray(raw.pregnancies) ? raw.pregnancies.filter(isObject) : blank.pregnancies,
   };
 }
 

@@ -9,7 +9,7 @@ import { describeDay } from '../core/analysis.js';
 import { copy, edition } from './edition.js';
 import { state, store, today, refresh } from './state.js';
 import { render } from './shell.js';
-import { prepareUndo } from './day-edits.js';
+import { prepareUndo, saveDay } from './day-edits.js';
 import { guardUnsaved } from './unsaved.js';
 import { phaseLabel } from './phase-view.js';
 
@@ -50,7 +50,7 @@ export function openLogSheet(firstDate, { flow: presetFlow = null } = {}) {
   const hasChanges = () => !sameEntry(draft, saved ?? {});
   const wasEdited = () => !sameEntry(draft, opened);
   const saveDraft = () => {
-    store.writeDay(state.data, date, draft);
+    saveDay(date, draft);
     for (const section of sections) section.afterSave?.(draft);
     refresh();
   };
