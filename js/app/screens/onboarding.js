@@ -61,7 +61,8 @@ const firstPeriodStep = {
   },
 };
 
-const steps = () => [welcomeStep, firstPeriodStep, ...featureParts('onboardingSteps')];
+// The other app may already have logged her periods here, and setup must not change those.
+const steps = () => [welcomeStep, ...(state.view.onboardingFoundALog ? [] : [firstPeriodStep]), ...featureParts('onboardingSteps')];
 
 export function finishOnboarding() {
   state.data.onboarded = true;
@@ -75,6 +76,7 @@ export function finishOnboarding() {
 
 export const onboardingScreen = {
   render() {
+    state.view.onboardingFoundALog ??= state.analysis.hasData;
     const all = steps();
     const current = state.view.onboardingStep;
     return html`<div class="onb"><div class="onb-dots" aria-label="${copy.onboarding.progress(current + 1, all.length)}">${all.map((_, index) => html`<i class="${index === current ? 'on' : ''}"></i>`)}</div>${all[current].render({ isLast: current === all.length - 1 })}</div>`;

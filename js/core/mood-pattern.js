@@ -3,7 +3,7 @@ import { PHASES, phaseLayout, phaseOnDay, PREMENSTRUAL_DAYS } from './phases.js'
 import { SHORTEST_REAL_CYCLE } from './cycles.js';
 import { clamp } from './statistics.js';
 
-const HARD_MOODS = ['sensitive', 'sad', 'anxious', 'irritable', 'angry'];
+export const HARD_MOODS = ['sensitive', 'sad', 'anxious', 'irritable', 'angry'];
 
 const LONGEST_CYCLE_TO_LEARN_FROM = 60;
 const WEIGHT_OF_A_GUESS = 1;
@@ -108,12 +108,13 @@ const blend = (standard, personal, share) => Math.round((1 - share) * standard +
 
 export function personaliseTiming(pattern) {
   const cycles = pattern.cyclesWithMoods;
-  const share = cycles < 2 ? 0 : Math.min(1, cycles / CYCLES_UNTIL_FULLY_PERSONAL);
+  const share = cycles < 2 || !pattern.hardestStretch ? 0 : Math.min(1, cycles / CYCLES_UNTIL_FULLY_PERSONAL);
   const timing = {
     personalShare: share,
+    foundNoPattern: pattern.ready && !pattern.hardestStretch,
     premenstrualDays: PREMENSTRUAL_DAYS,
   };
-  if (share > 0 && pattern.hardestStretch) {
+  if (share > 0) {
     timing.premenstrualDays = blend(PREMENSTRUAL_DAYS, clamp(pattern.hardestStretch.fromDaysBefore, 3, 10), share);
   }
   return timing;

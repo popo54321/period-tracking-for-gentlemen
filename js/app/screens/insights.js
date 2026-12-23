@@ -3,7 +3,7 @@ import { chancePercent, count, dayAndMonth, percent, shortDate } from '../../ui/
 import { showToast } from '../../ui/toast.js';
 import { vibrate } from '../../ui/device.js';
 import { addDays, daysBetween } from '../../core/dates.js';
-import { PHASES } from '../../core/phases.js';
+import { PHASES, phaseIsEmpty } from '../../core/phases.js';
 import { CYCLE_NOTE, LONGEST_TYPICAL_CYCLE } from '../../core/cycles.js';
 import { fertileWindow } from '../../core/fertility.js';
 import { needsAnswer } from '../../core/assessment.js';
@@ -92,9 +92,10 @@ const progressBar = (value, maximum, label) =>
   html`<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="${maximum}" aria-valuenow="${value}" aria-label="${label}"><i style="width:${(value / maximum) * 100}%"></i></div>`;
 
 function phaseTimingCard() {
-  const { personalShare, premenstrualDays } = state.analysis.timing;
+  const { personalShare, premenstrualDays, foundNoPattern } = state.analysis.timing;
   const share = percent(personalShare);
-  const text = share === 0 ? copy.insights.timing.standard : copy.insights.timing.personal(share, premenstrualDays);
+  const standard = foundNoPattern ? copy.insights.timing.noPattern : copy.insights.timing.standard;
+  const text = share === 0 ? standard : copy.insights.timing.personal(share, premenstrualDays);
   return html`<div class="card"><p class="eyebrow">${copy.insights.timing.title}</p><p class="m-0">${text}</p>${progressBar(share, 100, copy.insights.timing.progress)}</div>`;
 }
 
@@ -117,7 +118,7 @@ function patternSection() {
   }
   const premenstrual = pattern.phases.premenstrual;
   const cravings = premenstrual.topCravings.map(cravingById).filter(Boolean).map((craving) => `${craving.emoji} ${craving.label.toLowerCase()}`);
-  return html`<div class="card list-card">${PHASES.map(patternRow)}</div>${premenstrual.hasEnoughCravings && html`<p class="foot card-note">${copy.insights.pattern.cravings(cravings.join(', '))}</p>`}${pattern.hardestStretch && html`<p class="foot card-note last">${copy.insights.pattern.hardestStretch(pattern.hardestStretch.fromDaysBefore)}</p>`}`;
+  return html`<div class="card list-card">${PHASES.filter((phase) => !phaseIsEmpty(state.analysis.layout, phase)).map(patternRow)}</div>${premenstrual.hasEnoughCravings && html`<p class="foot card-note">${copy.insights.pattern.cravings(cravings.join(', '))}</p>`}${pattern.hardestStretch && html`<p class="foot card-note last">${copy.insights.pattern.hardestStretch(pattern.hardestStretch.fromDaysBefore)}</p>`}`;
 }
 
 function cycleRows() {
@@ -158,14 +159,18 @@ function pregnancyCard(pregnancy) {
   </div>`;
 }
 
+const periodsStoppedCard = () => html`<div class="card hero"><p class="eyebrow">${copy.insights.nextPeriod}</p>
+  <p class="hero-date">${copy.noPeriods.title}</p><p class="sub mt-4">${copy.noPeriods.text}</p></div>`;
+
 function body() {
-  const { hasData, pregnancy } = state.analysis;
+  const { hasData, pregnancy, daysWithoutPeriod } = state.analysis;
   if (!hasData) {
     return html`<div class="empty roomy"><span class="big-emoji emoji">🔮</span><h2 class="headline">${copy.insights.emptyTitle}</h2>
       <p class="sub">${copy.insights.emptyHint}</p></div>
       <button class="btn btn-primary" type="button" data-act="add-period-start">${copy.insights.addPeriodStart}</button>`;
   }
   if (pregnancy) return html`${pregnancyCard(pregnancy)}${warningCards()}${learnedSoFar()}<p class="disclaimer">${copy.common.shortDisclaimer}</p>`;
+  if (daysWithoutPeriod) return html`${periodsStoppedCard()}${warningCards()}${learnedSoFar()}<p class="disclaimer">${copy.common.disclaimer}</p>`;
   return html`${nextPeriodCard()}${laterPeriods()}${warningCards()}${anyFeature('hidesPregnancyChance') ? '' : fertilityCard()}${featureParts('insightsCards')}${learnedSoFar()}
     <p class="disclaimer">${copy.common.disclaimer}</p>`;
 }

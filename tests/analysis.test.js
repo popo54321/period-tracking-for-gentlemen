@@ -344,3 +344,36 @@ test('the day after a logged last day is no longer her period, on Today and in t
   assert.equal(analysis.current.phase, 'follicular');
   assert.equal(describeDay('2026-12-26', analysis).phase, 'follicular');
 });
+
+test('a last day logged on its own is taken as the end of a period, not its first day', () => {
+  const analysis = analyse({ logs: { ...periodLogs(['2026-10-01', '2026-10-29'], { days: 5 }), '2026-11-30': { flow: 'end' } } }, '2026-12-02');
+  assert.equal(analysis.periods.at(-1).start, '2026-11-26');
+  assert.equal(analysis.current.day, 7);
+});
+
+test('a timing nobody could learn from the logs is not called personal', () => {
+  const starts = startsEvery('2026-01-05', 10, 28);
+  const logs = periodLogs(starts, { days: 4 });
+  for (const start of starts.slice(1)) for (const before of [2, 6, 12, 18]) logs[addDays(start, -before)] = { moods: ['happy'] };
+  const { timing } = analyse({ logs }, addDays(starts.at(-1), 10));
+  assert.equal(timing.personalShare, 0);
+  assert.equal(timing.foundNoPattern, true);
+});
+
+test('a coil or implant may stop her periods, so nothing is late', () => {
+  const data = { logs: periodLogs(['2026-07-01', '2026-07-29'], { days: 4 }) };
+  assert.ok(analyse(data, '2026-12-20').current.daysLate > 0);
+  const analysis = analyse(data, '2026-12-20', { periodsMayStop: true });
+  assert.equal(analysis.current, null);
+  assert.equal(analysis.daysWithoutPeriod, 145);
+  assert.deepEqual(analysis.warnings.filter(({ kind }) => kind === 'late'), []);
+  assert.equal(describeDay('2026-12-20', analysis).phase, null);
+  assert.equal(analyse(data, '2026-08-05', { periodsMayStop: true }).daysWithoutPeriod, null);
+});
+
+test('birth control that stops ovulation leaves no ovulation days', () => {
+  const analysis = analyse({ logs: periodLogs(['2026-11-01', '2026-11-29'], { days: 4 }) }, '2026-12-05', { skipsOvulation: true });
+  const days = Array.from({ length: 60 }, (_, day) => describeDay(addDays('2026-11-29', day), analysis));
+  assert.equal(days.some((day) => day.phase === 'ovulation' || day.isOvulation), false);
+  assert.ok(days.slice(0, 28).every((day) => day.phase));
+});

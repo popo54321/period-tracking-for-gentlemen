@@ -36,6 +36,7 @@ export function eraseEverything() {
   replaceData(store.load());
   applyTheme();
   state.view.onboardingStep = 0;
+  state.view.onboardingFoundALog = null;
   state.view.tab = 'today';
   render();
   showToast(copy.settings.erased);

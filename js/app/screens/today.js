@@ -5,6 +5,7 @@ import { count, dayAndMonth, longDate, shortDate, chancePercent, percent } from 
 import { afterNextPaint, prefersReducedMotion, vibrate } from '../../ui/device.js';
 import { daysBetween } from '../../core/dates.js';
 import { nextPhaseChange } from '../../core/phases.js';
+import { HARD_MOODS } from '../../core/mood-pattern.js';
 import { LAST_DAY } from '../../core/periods.js';
 import { isPeriodDue, mayHaveEnded, periodDayToday } from '../../core/period-status.js';
 import { content, copy, featureParts, anyFeature } from '../edition.js';
@@ -21,6 +22,9 @@ import { emoji, phaseEmoji, phaseLabel, phaseName, moodById, wordmark } from '..
 const SHOW_EMOJI_ON_RINGS_FROM = 240;
 const LATE_ENOUGH_TO_EXPLAIN = 3;
 const LATE_ENOUGH_TO_WORRY = 10;
+
+const EASY_MOODS = ['happy', 'affectionate', 'fine'];
+const EASY_PHASES = ['follicular', 'ovulation'];
 
 const todaysLog = () => state.data.logs[today()];
 const snoozedToday = (name) => recall(name) === today();
@@ -85,6 +89,15 @@ function waitingAfterPregnancy(pregnancy) {
     <div class="today-cta">${logButton()}</div>`;
 }
 
+function withoutPeriodsToday(days) {
+  return html`<div class="ring-wrap"><div class="ring ring-static">${emptyRing()}
+      ${ringCentre({ caption: copy.common.day, number: days, under: copy.noPeriods.sinceLast })}</div></div>
+    <div class="due-prompt"><p class="headline">${copy.noPeriods.title}</p>
+      <p class="foot before-buttons">${copy.noPeriods.text}</p>
+      <div class="btns"><button class="btn btn-period btn-sm" type="button" data-act="period-started-today">${copy.noPeriods.startedToday}</button><button class="btn btn-secondary btn-sm" type="button" data-act="add-period-start">${copy.pregnancy.startedEarlier}</button></div></div>
+    <div class="today-cta">${logButton()}</div>`;
+}
+
 function catchUpToday() {
   return html`<div class="ring-wrap"><div class="ring ring-static">${emptyRing()}
       ${ringCentre({ caption: copy.common.day, number: '?', under: copy.today.catchUpShort })}</div></div>
@@ -94,11 +107,16 @@ function catchUpToday() {
     <div class="today-cta">${logButton()}</div>`;
 }
 
+function lateAdvice(daysLate) {
+  if (daysLate <= LATE_ENOUGH_TO_EXPLAIN) return '';
+  return html`<p class="foot">${daysLate > LATE_ENOUGH_TO_WORRY ? copy.today.veryLate : copy.today.cyclesDrift}</p>`;
+}
+
 function duePrompt(daysLate) {
   return html`<div class="due-prompt"><p class="headline">${emoji('🩸')} ${daysLate > 0 ? copy.today.lateQuestion(count(daysLate, 'day')) : copy.today.dueQuestion}</p>
     <div class="btns"><button class="btn btn-period btn-sm" type="button" data-act="period-started-today">${copy.today.yesToday}</button><button class="btn btn-secondary btn-sm" type="button" data-act="not-started-yet">${copy.today.notYet}</button>
     ${daysLate > 0 && html`<button class="btn btn-secondary btn-sm full-width" type="button" data-act="add-period-start">${copy.today.startedEarlier}</button>`}</div>
-    ${daysLate > LATE_ENOUGH_TO_WORRY ? html`<p class="foot">${copy.today.veryLate}</p>` : daysLate > LATE_ENOUGH_TO_EXPLAIN && html`<p class="foot">${copy.today.cyclesDrift}</p>`}</div>`;
+    ${lateAdvice(daysLate)}</div>`;
 }
 
 function comingUp() {
@@ -116,6 +134,7 @@ function comingUp() {
     rows.push(html`<div class="crow">${emoji('🩸')} ${copy.today.periodExpected(dayAndMonth(next.start), daysToPeriod)}
       <span class="foot">${copy.today.periodMargin(count(next.margin, 'day'), copy.confidence.levels[confidence.level].toLowerCase())}</span></div>`);
   }
+  rows.push(lateAdvice(current.daysLate));
   const comingRows = html`<p class="eyebrow">${copy.today.comingUp}</p><div class="coming">${rows}</div>`;
   if (!mayHaveEnded(state.analysis, todaysLog()?.flow) || snoozedToday('endSnooze')) return comingRows;
   return html`<div class="due-prompt"><p class="headline">${emoji('🩸')} ${copy.today.stillGoing(periodDayToday(state.analysis))}</p>
@@ -138,10 +157,14 @@ function moodOutlook(phase) {
   const { pattern } = state.analysis;
   const forPhase = pattern.phases[phase];
   const { feeling, tip } = content.outlook[phase];
-  if (phase === 'ovulation' && anyFeature('hidesPregnancyChance')) return copy.birthControl.steadyOutlook;
+  if (phase === 'follicular' && state.analysis.timing.skipsOvulation) return copy.birthControl.steadyOutlook;
   const top = pattern.ready && forPhase.hasEnoughMoods && forPhase.topMoods[0];
   const mood = top && moodById(top.mood);
-  return mood ? html`${copy.today.usualMood(emoji(mood.emoji), mood.label.toLowerCase(), percent(top.share))} ${tip}` : `${feeling} ${tip}`;
+  if (!mood) return `${feeling} ${tip}`;
+  const isHard = HARD_MOODS.includes(mood.id);
+  const isUnexpected = phase === 'premenstrual' ? EASY_MOODS.includes(mood.id) : isHard && EASY_PHASES.includes(phase);
+  const fittingTip = isUnexpected ? copy.today[isHard ? 'hardMoodTip' : 'easyMoodTip'] : tip;
+  return html`${copy.today.usualMood(emoji(mood.emoji), mood.label.toLowerCase(), percent(top.share))} ${fittingTip}`;
 }
 
 function pregnancyChanceRow() {
@@ -200,9 +223,10 @@ function trackingToday() {
 }
 
 function body() {
-  const { hasData, pregnancy, logsAreStale } = state.analysis;
+  const { hasData, pregnancy, logsAreStale, daysWithoutPeriod } = state.analysis;
   if (!hasData) return emptyToday();
   if (pregnancy) return pregnancy.isActive ? activePregnancyToday(pregnancy) : waitingAfterPregnancy(pregnancy);
+  if (daysWithoutPeriod) return withoutPeriodsToday(daysWithoutPeriod);
   if (logsAreStale) return catchUpToday();
   return trackingToday();
 }

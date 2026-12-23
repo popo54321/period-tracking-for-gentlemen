@@ -44,6 +44,10 @@ export async function exportBackup() {
 }
 
 function confirmImport(data, { title, message, confirmLabel, done, alternative, bringIn }) {
+  if (!Object.keys(data.logs).length && !data.pregnancies.length) {
+    showToast(copy.backup.empty);
+    return;
+  }
   const periods = analyse(data, today()).periods.length;
   const lastEntry = Object.keys(data.logs).sort().at(-1);
   confirmAction({

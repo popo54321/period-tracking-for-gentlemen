@@ -23,6 +23,7 @@ export const addDays = (isoDate, days) => fromDayNumber(toDayNumber(isoDate) + d
 export const daysBetween = (from, to) => toDayNumber(to) - toDayNumber(from);
 
 export const earlierOf = (a, b) => (a < b ? a : b);
+export const laterOf = (a, b) => (a > b ? a : b);
 
 export const monthOf = (isoDate) => isoDate.slice(0, 7);
 

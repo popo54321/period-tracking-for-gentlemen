@@ -1,5 +1,6 @@
 import { analyse } from '../core/analysis.js';
 import { localToday } from '../core/dates.js';
+import { featureParts } from './edition.js';
 
 export const state = {
   data: null,
@@ -10,6 +11,7 @@ export const state = {
     calendarHint: false,
     guidePhase: null,
     onboardingStep: 0,
+    onboardingFoundALog: null,
     onboardingMonth: null,
     showAllWarnings: false,
     showAllHistory: false,
@@ -30,7 +32,7 @@ export function openStore(chosenStore) {
 export const today = () => localToday();
 
 export function refresh() {
-  state.analysis = analyse(state.data, today());
+  state.analysis = analyse(state.data, today(), Object.assign({}, ...featureParts('cycleOptions')));
 }
 
 export function persist() {

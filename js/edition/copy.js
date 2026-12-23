@@ -40,8 +40,10 @@ export const copy = {
     periodExpected: (date, days) => `Period ~${date} · ${inDays(days)}`,
     periodMargin: (margin, confidence) => `±${margin} · ${confidence} confidence`,
     dueQuestion: "Her period's due. Has it started?",
-    inAMood: 'In a mood right now? What to say',
-    inAMoodLogged: "Logged. Here's what to do.",
+    inAMood: 'In a mood? Log it and see what to say',
+    inAMoodLogged: "Logged as Irritable. You can change it in today's log.",
+    hardMoodTip: "That's not typical for this stretch, so ask her what's up.",
+    easyMoodTip: "No sign of a short fuse in your logs, so just carry on.",
     inAMoodTitle: "She's in a mood",
     inAMoodSay: 'Say',
     inAMoodAvoid: "Don't say",
@@ -199,7 +201,7 @@ export const copy = {
       joined: (start) => `↳ Added to the period that started ${start}. Wrong start? Open ${start} and pick No.`,
       cameBack: '↳ Came back after it "ended"? No problem. I\'ll count it as the same period.',
       falseAlarm: '↳ That last one was a false alarm, then. I\'ll count this as the real start.',
-      lastDayWithoutStart: "↳ Last day marked. Add the first day too, or I'll count this as day 1.",
+      lastDayWithoutStart: "↳ Last day marked. I'll guess it started 4 days before. Add the first day if you know it.",
       lastDay: "↳ Marked as her last day. If it comes back in the next few days, log it and I'll count it as the same period.",
       tooSoon: "↳ That's soon after her last period, so I'll only count it as a new one if you log a third day.",
       start: (days) => `↳ Marked as a period start. I'll assume ~${days} unless you mark the last day.`,
@@ -303,6 +305,7 @@ export const copy = {
       standard: 'Using the standard timing for now. Log her mood for 2+ cycles and the phases start shifting to fit her.',
       personal: (share, premenstrualDays) =>
         `PMS timing is ${share}% based on your logs. It starts about ${premenstrualDays} days before her period.`,
+      noPattern: "Your logs don't show a PMS pattern, so I'm using the standard 6 days. She may just not get much of one.",
       progress: 'Phase timing personalised',
     },
     pattern: {
@@ -363,6 +366,7 @@ export const copy = {
     shared: 'Backup ready. Keep it somewhere safe.',
     downloaded: 'Backup saved to your downloads. New phone? Send yourself the file and import it there.',
     notABackup: "That's not a WATCHOUT! or My Cycle backup.",
+    empty: "That backup is empty, so I haven't changed anything.",
     replaceTitle: 'Replace everything with this backup?',
     replaceMessage: (periods, lastEntry) => `${periods} logged, last entry ${lastEntry}. Whatever's on this phone now gets replaced.`,
     none: 'none',
@@ -495,6 +499,14 @@ export const copy = {
     },
     save: 'Save',
     saved: 'Saved.',
+  },
+
+  noPeriods: {
+    title: "I've stopped guessing dates",
+    text: "With a hormonal coil, implant or jab, periods often get lighter, turn up at odd times or stop. That's normal. If she feels pregnant, a test is worth doing. If she has strong belly pain, get it checked today.",
+    sinceLast: 'since her last period',
+    startedToday: 'Started today',
+    short: (day) => `Day ${day} since her last period`,
   },
 
   birthControl: {

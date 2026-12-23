@@ -1,5 +1,5 @@
 import { addDays, daysBetween } from './dates.js';
-import { derivePeriods, periodContaining, MAX_GAP_INSIDE_ONE_PERIOD } from './periods.js';
+import { derivePeriods, fillInForgottenStarts, periodContaining, MAX_GAP_INSIDE_ONE_PERIOD } from './periods.js';
 import { classifyCycles, splitStrayBleeds, SHORTEST_REAL_CYCLE } from './cycles.js';
 import { phaseLayout, phaseOnDate, phaseOnDay } from './phases.js';
 import { learnMoodPattern, personaliseTiming } from './mood-pattern.js';
@@ -84,9 +84,10 @@ function predictPeriods({ lastPeriod, cycleLength, spread, countedCycles, today 
   });
 }
 
-export function analyse(data, today) {
+export function analyse(data, today, { skipsOvulation = false, periodsMayStop = false } = {}) {
   const logs = data.logs ?? {};
-  const { periods, strayGaps } = splitStrayBleeds(derivePeriods(logs).filter((period) => period.start <= today));
+  const { periods: logged, strayGaps } = splitStrayBleeds(derivePeriods(logs).filter((period) => period.start <= today));
+  const periods = fillInForgottenStarts(logged);
   const pregnancies = pregnancyStretches(data.pregnancies ?? [], today);
   const isPregnantOn = (date) => isDuringPregnancy(date, pregnancies);
   const cycles = classifyCycles(periods, data.cycleNotes ?? {}, pregnancies);
@@ -96,14 +97,16 @@ export function analyse(data, today) {
   const roundedLength = Math.round(cycleLength);
 
   const standardLayout = phaseLayout(roundedLength, periodLength);
-  const timing = personaliseTiming(learnMoodPattern({ logs, periods, layout: standardLayout, today, timing: {}, isPregnantOn }));
+  const timing = { ...personaliseTiming(learnMoodPattern({ logs, periods, layout: standardLayout, today, timing: {}, isPregnantOn })), skipsOvulation };
   const layout = phaseLayout(roundedLength, periodLength, timing);
   const pattern = learnMoodPattern({ logs, periods, layout, today, timing, isPregnantOn });
 
   const lastPeriod = periods.at(-1) ?? null;
   const pregnancy = pregnancyStatus(pregnancies, periods, today);
-  const tracking = lastPeriod && !pregnancy;
-  const current = tracking ? currentCycle(lastPeriod, layout, spread, today) : null;
+  const cycleNow = lastPeriod && !pregnancy ? currentCycle(lastPeriod, layout, spread, today) : null;
+  const periodsHaveStopped = Boolean(periodsMayStop && cycleNow?.daysLate);
+  const tracking = cycleNow && !periodsHaveStopped;
+  const current = tracking ? cycleNow : null;
   const predictions = tracking ? predictPeriods({ lastPeriod, cycleLength: roundedLength, spread, countedCycles: lengths.length, today }) : [];
   const lastLogged = Object.keys(logs).filter((date) => date <= today).sort().at(-1) ?? null;
   const logsAreStale = Boolean(current?.daysLate > 0 && lastLogged && daysBetween(lastLogged, today) > roundedLength * CYCLES_OF_SILENCE_BEFORE_STALE);
@@ -126,6 +129,7 @@ export function analyse(data, today) {
     pattern,
     pregnancy,
     pregnancies,
+    daysWithoutPeriod: periodsHaveStopped ? cycleNow.day : null,
     current,
     predictions,
     lastLogged,
@@ -142,7 +146,7 @@ function predictedDay(date, analysis) {
   const { roundedCycleLength, periodLength } = analysis.stats;
   if (cycleDay > roundedCycleLength + 10) return { cycleDay: null, phase: null };
   const layout = phaseLayout(roundedCycleLength, periodLength, analysis.timing);
-  return { cycleDay, phase: phaseOnDay(cycleDay, layout), isOvulation: cycleDay === layout.ovulationDay, isPredicted: true };
+  return { cycleDay, phase: phaseOnDay(cycleDay, layout), isOvulation: !analysis.timing.skipsOvulation && cycleDay === layout.ovulationDay, isPredicted: true };
 }
 
 export function describeDay(date, analysis) {
@@ -155,6 +159,7 @@ export function describeDay(date, analysis) {
   const nextPeriod = periods[periods.indexOf(period) + 1];
   const isOpenCycle = !nextPeriod;
   if (isOpenCycle && analysis.pregnancy) return blank;
+  if (isOpenCycle && analysis.daysWithoutPeriod) return { ...blank, phase: date <= period.end ? 'menstrual' : null };
   if (isOpenCycle && date > analysis.today) {
     const predicted = predictedDay(date, analysis);
     if (predicted) return { ...blank, ...predicted };
@@ -170,7 +175,7 @@ export function describeDay(date, analysis) {
     ...blank,
     cycleDay,
     phase: phaseOnDate(date, period, layout),
-    isOvulation: cycleDay === layout.ovulationDay,
+    isOvulation: !analysis.timing.skipsOvulation && cycleDay === layout.ovulationDay,
     isPredicted,
   };
 }

@@ -5,7 +5,7 @@ import { showToast } from '../../ui/toast.js';
 import { vibrate } from '../../ui/device.js';
 import { ignoreClicksFor, onHorizontalSwipe, onLongPress } from '../../ui/gestures.js';
 import { datesInMonth, monthOf, shiftMonth, weekdayOffsetFromMonday } from '../../core/dates.js';
-import { PHASES } from '../../core/phases.js';
+import { PHASES, phaseIsEmpty } from '../../core/phases.js';
 import { isBleeding, LAST_DAY, SPOTTING } from '../../core/periods.js';
 import { describeDay } from '../../core/analysis.js';
 import { assumedPeriodDays, calendarRange, predictedPeriodDays } from '../../core/period-status.js';
@@ -86,8 +86,9 @@ export function weekdayHeadings() {
 const blanks = (amount) => Array.from({ length: amount }, () => html`<div class="cal-cell blank"></div>`);
 
 function subtitle() {
-  const { pregnancy, current, predictions, logsAreStale } = state.analysis;
+  const { pregnancy, current, predictions, logsAreStale, daysWithoutPeriod } = state.analysis;
   if (pregnancy) return pregnancy.isActive ? copy.calendar.pregnancyDay(pregnancy.days) : copy.calendar.waitingAfterPregnancy;
+  if (daysWithoutPeriod) return copy.noPeriods.short(daysWithoutPeriod);
   if (logsAreStale) return copy.calendar.catchUp;
   if (current?.daysLate) return copy.calendar.todayLate(current.day, count(current.daysLate, 'day'));
   if (current) return copy.calendar.today(current.day, predictions[0] && dayAndMonth(predictions[0].start));
@@ -96,8 +97,8 @@ function subtitle() {
 
 function legend() {
   return html`<div class="legend" aria-label="${copy.calendar.legend}">
-    <div class="legend-row"><b>${copy.calendar.phasesKey}</b>${PHASES.map((phase) => html`<span><i class="lg-bar" data-phase="${phase}"></i>${copy.calendar.legendPrefix[phase] ?? ''}${phaseName(phase)}</span>`)}</div>
-    <div class="legend-row"><b>${copy.calendar.daysKey}</b><span><i class="lg-solid"></i>${copy.calendar.logged}</span><span><i class="lg-pale"></i>${copy.calendar.assumedKey}</span><span><i class="lg-dash"></i>${copy.calendar.predicted}</span><span><i class="lg-ov"></i>${copy.calendar.ovulationKey}</span>${state.analysis.pregnancies.length > 0 && html`<span><i class="lg-preg"></i>${copy.calendar.pregnancyKey}</span>`}${sectionParts('legend', state.data)}</div>
+    <div class="legend-row"><b>${copy.calendar.phasesKey}</b>${PHASES.filter((phase) => !phaseIsEmpty(state.analysis.layout, phase)).map((phase) => html`<span><i class="lg-bar" data-phase="${phase}"></i>${copy.calendar.legendPrefix[phase] ?? ''}${phaseName(phase)}</span>`)}</div>
+    <div class="legend-row"><b>${copy.calendar.daysKey}</b><span><i class="lg-solid"></i>${copy.calendar.logged}</span><span><i class="lg-pale"></i>${copy.calendar.assumedKey}</span><span><i class="lg-dash"></i>${copy.calendar.predicted}</span>${!state.analysis.timing.skipsOvulation && html`<span><i class="lg-ov"></i>${copy.calendar.ovulationKey}</span>`}${state.analysis.pregnancies.length > 0 && html`<span><i class="lg-preg"></i>${copy.calendar.pregnancyKey}</span>`}${sectionParts('legend', state.data)}</div>
   </div>`;
 }
 

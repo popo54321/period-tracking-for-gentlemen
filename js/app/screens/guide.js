@@ -2,7 +2,7 @@ import { html, joinHtml } from '../../ui/html.js';
 import { percent } from '../../ui/format.js';
 import { vibrate, prefersReducedMotion } from '../../ui/device.js';
 import { onHorizontalSwipe } from '../../ui/gestures.js';
-import { PHASES } from '../../core/phases.js';
+import { PHASES, phaseIsEmpty } from '../../core/phases.js';
 import { content, copy, featureParts } from '../edition.js';
 import { state } from '../state.js';
 import { render } from '../shell.js';
@@ -12,7 +12,7 @@ const SWIPE_DISTANCE = 60;
 
 function phaseTiming(phase) {
   const { current, layout } = state.analysis;
-  if (!current) return '';
+  if (!current || phaseIsEmpty(layout, phase)) return '';
   const [first, last] = layout.phases[phase];
   const range = copy.guide.dayRange(first, last);
   if (current.day > current.length) {

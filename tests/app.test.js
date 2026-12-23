@@ -210,3 +210,28 @@ test('locking keeps a half-finished log and takes Undo off the screen', { skip: 
   assert.deepEqual((await savedData()).logs[TODAY].moods, ['happy']);
   assert.equal(await page.locator('.toast.show').count(), 0);
 });
+
+test('setup still runs beside a log from the other app, without asking for dates or touching them', { skip: whyItCannotRun() }, async (t) => {
+  const { page, storageKey, savedData } = await openApp(t);
+  await page.evaluate(([key, log]) => { localStorage.removeItem(key); localStorage.setItem('cyclelog.v1', JSON.stringify(log)); }, [storageKey, { logs: periodLogs(['2026-12-07'], { days: 4 }) }]);
+  await page.reload();
+  await page.click('[data-act=onboarding-next]');
+  assert.equal(await page.locator('.mini-cal').count(), 0);
+  await page.click('.actions [data-act=finish-onboarding]');
+  await page.waitForSelector('.ring-num');
+  assert.equal(Object.keys((await savedData()).logs).length, 4);
+});
+
+test('"Not yet" keeps the late advice, and a coil shows no lateness on any screen', { skip: whyItCannotRun() }, async (t) => {
+  const { page, errors, fill } = await openApp(t);
+  const log = { logs: periodLogs(['2026-08-17', '2026-09-14', '2026-10-12', '2026-11-09'], { days: 4 }) };
+  await fill({}, log);
+  await page.click('[data-act=not-started-yet]');
+  assert.match(await page.innerText('.outlook'), /test/);
+  await fill({ settings: { theme: 'light', birthControl: 'hormonalCoil' } }, log);
+  for (const tab of ['today', 'guide', 'calendar', 'insights']) {
+    await page.click(`[data-tab=${tab}]`);
+    assert.doesNotMatch(await page.innerText('#app'), /\d days? late|days late/, tab);
+  }
+  assert.deepEqual(errors, []);
+});

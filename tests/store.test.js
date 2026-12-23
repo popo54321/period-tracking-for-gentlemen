@@ -212,3 +212,18 @@ test('days that do not exist are refused', () => {
   const { store } = makeStore();
   assert.deepEqual(store.readBackup('{"logs":{"2026-99-99":{"flow":"heavy"},"2026-02-30":{"flow":"heavy"},"2028-02-29":{"flow":"heavy"}}}').logs, { '2028-02-29': { flow: 'heavy', moods: [], symptoms: [], cravings: [] } });
 });
+
+test('two windows can each add a pregnancy record', () => {
+  const storage = new MemoryStorage();
+  const [a, b] = [makeStore(storage).store, makeStore(storage).store];
+  const [inA, inB] = [a.load(), b.load()];
+  inA.pregnancies.push({ start: '2025-01-01', end: '2025-02-01' });
+  a.save(inA);
+  inB.pregnancies.push({ start: '2026-01-01', end: null });
+  b.save(inB);
+  const both = a.load();
+  assert.deepEqual(both.pregnancies.map(({ start }) => start), ['2025-01-01', '2026-01-01']);
+  both.pregnancies.shift();
+  a.save(both);
+  assert.deepEqual(b.load().pregnancies.map(({ start }) => start), ['2026-01-01']);
+});

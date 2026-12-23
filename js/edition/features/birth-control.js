@@ -8,6 +8,9 @@ import { copy } from '../copy.js';
 const CHOICES = ['none', 'pill', 'hormonalCoil', 'implant', 'copper', 'unsure'];
 const NATURAL_CYCLE = ['none', 'unsure'];
 
+const STOPS_OVULATION = ['pill', 'implant'];
+const MAY_STOP_PERIODS = ['hormonalCoil', 'implant'];
+
 const chosen = () => (CHOICES.includes(state.data.settings.birthControl) ? state.data.settings.birthControl : null);
 const protectsHer = () => Boolean(chosen()) && !NATURAL_CYCLE.includes(chosen());
 
@@ -37,6 +40,7 @@ export const birthControl = {
   todayCards: question,
   guideBeforeAdvice: guideNote,
   hidesPregnancyChance: protectsHer,
+  cycleOptions: () => ({ skipsOvulation: STOPS_OVULATION.includes(chosen()), periodsMayStop: MAY_STOP_PERIODS.includes(chosen()) }),
   settingsSections: () => ({ title: copy.birthControl.title, rows: CHOICES.map(choiceRow), note: copy.birthControl.settingsNote }),
   actions: {
     'choose-birth-control': ({ dataset: { choice } }) => {

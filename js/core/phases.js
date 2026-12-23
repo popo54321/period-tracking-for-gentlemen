@@ -23,7 +23,8 @@ export function phaseLayout(cycleLength, periodLength, timing = {}) {
     Math.max(3, length - ovulationDay - 3),
   );
   const menstrual = [1, periodDays];
-  const ovulation = [Math.max(periodDays + 1, ovulationDay - 2), Math.min(ovulationDay + 1, length - premenstrualDays - 1)];
+  const aroundOvulation = [Math.max(periodDays + 1, ovulationDay - 2), Math.min(ovulationDay + 1, length - premenstrualDays - 1)];
+  const ovulation = timing.skipsOvulation ? [aroundOvulation[1] + 1, aroundOvulation[1]] : aroundOvulation;
   const follicular = [periodDays + 1, ovulation[0] - 1];
   const premenstrual = [length - premenstrualDays + 1, length];
   const luteal = [ovulation[1] + 1, premenstrual[0] - 1];
