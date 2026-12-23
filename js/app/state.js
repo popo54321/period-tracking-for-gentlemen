@@ -32,7 +32,7 @@ export function openStore(chosenStore) {
 export const today = () => localToday();
 
 export function refresh() {
-  state.analysis = analyse(state.data, today(), Object.assign({}, ...featureParts('cycleOptions')));
+  state.analysis = analyse(state.data, today(), Object.assign({}, ...featureParts('cycleOptions', state.data)));
 }
 
 export function persist() {

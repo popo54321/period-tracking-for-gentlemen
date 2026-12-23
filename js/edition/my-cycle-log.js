@@ -1,10 +1,9 @@
-import { isBleeding, MAX_GAP_INSIDE_ONE_PERIOD, SPOTTING } from '../core/periods.js';
-import { daysBetween } from '../core/dates.js';
 import { symptoms as ownSymptoms } from './content.js';
 
 const GUESS = 'guess';
 const SHE_SAID = 'her';
-const NOT_A_PERIOD = 'not';
+const STORAGE_KEY = 'mycycle.v1';
+const FACTS = ['contraception', 'pill', 'irregular', 'perimenopause', 'hormonesOffOn'];
 const OWN_SYMPTOMS = ownSymptoms.map(({ id }) => id);
 
 const listOf = (value) => (Array.isArray(value) ? value : []);
@@ -18,22 +17,8 @@ function entryAsSeenHere(entry) {
   return { ...entry, moods, symptoms, source: entry.source === GUESS ? GUESS : SHE_SAID };
 }
 
-function daysOfTheBleed(logs, start) {
-  const days = [];
-  for (const date of Object.keys(logs).filter((day) => day >= start && isBleeding(logs[day].flow)).sort()) {
-    if (daysBetween(days.at(-1) ?? start, date) > MAX_GAP_INSIDE_ONE_PERIOD) break;
-    days.push(date);
-  }
-  return days;
-}
-
-const bleedsNotAPeriod = ({ bleedNotes }) => Object.keys(bleedNotes ?? {}).filter((start) => bleedNotes[start] === NOT_A_PERIOD);
-
 function seenHere(log) {
   const logs = Object.fromEntries(Object.entries(log.logs).filter(([, entry]) => entry && typeof entry === 'object').map(([date, entry]) => [date, entryAsSeenHere(entry)]));
-  for (const start of bleedsNotAPeriod(log)) {
-    for (const date of daysOfTheBleed(logs, start)) logs[date].flow = SPOTTING;
-  }
   return { ...log, logs };
 }
 
@@ -43,10 +28,6 @@ function onDayChanged(log, date, before, after) {
   const unticked = (field, id) => listOf(before[field]).includes(id) && !listOf(after[field]).includes(id);
   if (unticked('moods', 'anxious')) day.symptoms = without(day.symptoms, 'anxious');
   if (unticked('symptoms', 'energy') && day.energy === 'low') delete day.energy;
-  if (before.flow === after.flow || !isBleeding(after.flow)) return;
-  for (const start of bleedsNotAPeriod(log)) {
-    if (daysOfTheBleed(log.logs, start).includes(date)) delete log.bleedNotes[start];
-  }
 }
 
 function adapt(backup) {
@@ -55,4 +36,19 @@ function adapt(backup) {
   return seen;
 }
 
-export const myCycleLog = { appName: 'My Cycle', adapt, seenHere, onDayChanged };
+// The answers in My Cycle's settings that change the predictions. Nothing else there is read.
+const factsIn = (settings) => Object.fromEntries(FACTS.filter((name) => settings && name in settings).map((name) => [name, settings[name]]));
+
+// What she told My Cycle on this phone, or null when it isn't set up here.
+export function factsFromMyCycle(storage = globalThis.localStorage) {
+  try {
+    const saved = JSON.parse(storage.getItem(STORAGE_KEY));
+    return saved?.onboarded ? factsIn(saved.settings) : null;
+  } catch {
+    return null;
+  }
+}
+
+const settingsFrom = (backup) => ({ herAnswers: factsIn(backup.settings) });
+
+export const myCycleLog = { appName: 'My Cycle', storageKey: STORAGE_KEY, adapt, seenHere, onDayChanged, settingsFrom };

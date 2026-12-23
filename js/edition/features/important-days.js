@@ -13,6 +13,7 @@ import { saveFile } from '../../app/backup.js';
 import { linkRow } from '../../app/settings-rows.js';
 import { guardUnsaved } from '../../app/unsaved.js';
 import { emoji, hiddenEmoji } from '../../app/phase-view.js';
+import { birthControlIsKnown } from './birth-control.js';
 import { copy } from '../copy.js';
 
 const DAYS_AHEAD_ON_TODAY = 45;
@@ -95,14 +96,14 @@ function openDayEditor(existing = null) {
 }
 
 function cycleEvents() {
-  const { current, periods, predictions, layout, pregnancy, logsAreStale } = state.analysis;
-  if (!current || pregnancy || logsAreStale) return [];
+  const { current, periods, predictions, layout, pregnancy, phasesApply, cyclesVary } = state.analysis;
+  if (!current || pregnancy) return [];
   const daysOfPms = layout.cycleLength - layout.phases.premenstrual[0] + 1;
   return predictions.flatMap((prediction, index) => {
     const cycle = periods.length + index;
     const pmsStart = addDays(prediction.start, -daysOfPms);
     const events = [{ uid: `period-${cycle}@watchout`, date: prediction.start, title: copy.calendarExport.periodTitle, description: copy.calendarExport.periodText(prediction.margin), alarms: ['-PT15H', 'PT9H'] }];
-    if (pmsStart > today()) events.unshift({ uid: `pms-${cycle}@watchout`, date: pmsStart, title: copy.calendarExport.pmsTitle, description: copy.calendarExport.pmsText, alarms: ['-PT15H', 'PT9H'] });
+    if (phasesApply && !cyclesVary && pmsStart > today()) events.unshift({ uid: `pms-${cycle}@watchout`, date: pmsStart, title: copy.calendarExport.pmsTitle, description: copy.calendarExport.pmsText, alarms: ['-PT15H', 'PT9H'] });
     return events;
   });
 }
@@ -129,7 +130,7 @@ function calendarOffer() {
   const lastAnswer = recall(LAST_OFFER);
   const isAgain = isIsoDate(lastAnswer);
   const isTooSoon = isAgain ? daysBetween(lastAnswer, today()) < DAYS_UNTIL_OFFERED_AGAIN : lastAnswer === DECLINED;
-  if (isTooSoon || !state.data.settings.birthControl || state.analysis.periods.length < PERIODS_BEFORE_OFFERING || !cycleEvents().length) return [];
+  if (isTooSoon || !birthControlIsKnown() || state.analysis.periods.length < PERIODS_BEFORE_OFFERING || state.analysis.predictions.length < 2) return [];
   const words = copy.calendarExport;
   return html`<div class="card due-prompt"><p class="headline">${emoji('📅')} ${isAgain ? words.offerAgainTitle : words.offerTitle}</p>
     <p class="foot before-buttons">${isAgain ? words.offerAgainText : words.offerText}</p>

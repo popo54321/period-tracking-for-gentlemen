@@ -1,25 +1,21 @@
 # Science notes
 
-What the app's numbers and claims rest on, checked on 22 December 2026 for version 1.1.0. Four AI reviewers (fertility, cycle statistics, behaviour research, women's health) read the sources below, mostly as web pages through a reading tool, some only as abstracts. No doctor has reviewed the app.
+What the app's numbers and claims rest on, first checked on 22 December 2026, and the calculation again on 23 December for version 1.8.0. Four AI reviewers (fertility, cycle statistics, behaviour research, women's health) read the sources below, mostly as web pages through a reading tool, some only as abstracts. No doctor has reviewed the app.
 
-## Ovulation and pregnancy chance (`js/core/fertility.js`, `js/core/phases.js`)
+## The calculation
 
-- **Ovulation is 14 days before the next period:** day 15 of 28. In 28-day cycles the first half averages 15.4 days up to and including ovulation, and the second half 12.6 ([Bull 2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC6710244)).
-- **The day is a guess.** The second half varies by about 2.7 days between and within women ([Henry 2024](https://academic.oup.com/humrep/article/39/11/2565/7775370)), so the app spreads ovulation by her cycle spread combined with 3 days, up to 8.
-- **Chance on each day around ovulation:** 10% five days before, 33% on the day (Wilcox 1995, abstract). The 5% for the day after is a safety margin: a later estimate is about 1% ([Colombo and Masarotto 2000](https://www.demographic-research.org/volumes/vol3/5/)).
-- **Check on the result:** across a 28-day cycle the output is compared with chances measured by cycle day in women with regular cycles (Table 3 of [Stirnemann 2013](https://pmc.ncbi.nlm.nih.gov/articles/PMC4374046)). The highest real average for one act is about 10%, so "High" starts at 7%, "Medium" at 3% and "Low" at 1%.
-- **Days she could be fertile:** every day the chance rounds to 3% or more, so the dates never disagree with today's figure. For a first 28-day cycle that is days 6 to 21, wider than days 8 to 19 in the CDC's [Standard Days Method](https://www.cdc.gov/contraception/hcp/usspr/standard-days-method.html). Only about 30% of women have their whole fertile window between days 10 and 17 ([Wilcox 2000](https://pmc.ncbi.nlm.nih.gov/articles/PMC27529)).
-- **Once she's due,** the chance shows as unknown: 4 to 6% of women still waiting in week five were in their fertile window (Wilcox 2000).
-- **Judgement calls:** the 3-day spread and the level cut-offs are fitted to those figures, not taken from a paper.
+WATCHOUT! and My Cycle hold the same copy of the files that work out periods, phases and pregnancy chance, so one log gives the same dates in both. The studies behind every number, and how accurate it is, are in one place: [My Cycle's science notes](https://github.com/popo54321/period-tracking/blob/main/docs/science.md).
 
-## Period predictions (`js/core/analysis.js`, `cycles.js`, `assessment.js`)
+What changed here in 1.8.0:
 
-- **28-day start, leaning on it by 1 cycle:** medians are 28 to 29 days ([Apple study](https://pmc.ncbi.nlm.nih.gov/articles/PMC10226714/), [Clue](https://pmc.ncbi.nlm.nih.gov/articles/PMC8714275)). Other starting points changed the error by under 0.1 day.
-- **Ranges aim to hold the true date about 8 times in 10.** In simulated women with regular cycles they do; with irregular cycles it is nearer 5 to 7 in 10, so the app never prints a figure.
-- **Once she's late,** the next guess moves out by half the days she is late, up to 5, because the wait tends to be longer the later she is.
-- **24 to 38 days is typical, and a period over 8 days is long:** FIGO definitions, from [a review](https://pmc.ncbi.nlm.nih.gov/articles/PMC10952771/).
-- **A 1 or 2 day bleed within 3 weeks of the start of a longer period is not a new period,** and the log says so. In [one study](https://pmc.ncbi.nlm.nih.gov/articles/PMC3299419) of 250 women, 4.8% had bleeding mid-cycle, lasting 1 to 2 days.
-- **Realistic accuracy:** about 2.5 to 3 days off on average in simulation, about 3.5 in [real Clue data](https://pmc.ncbi.nlm.nih.gov/articles/PMC8782440).
+| | Before | Now | Why |
+|---|---|---|---|
+| Ovulation | always 14 days before the next period | 14 days, or 11 to 13 in cycles under 27 days | [Bull 2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC6710244), 612,613 cycles: the stretch after ovulation is shorter in short cycles |
+| "Late" | from 1 day after the expected date | once the likely range has passed | fewer false alarms |
+| Irregular cycles | one date and phases | a range, no phases | dates can't place ovulation there |
+| Hormonal birth control | phases still shown | no phases or ovulation | bleeding there doesn't show where she is in a cycle |
+| A 1 or 2 day bleed within 3 weeks | dropped with a warning | set aside, and the app asks | sometimes it is a period |
+| Typical cycle, long period | 24 to 38 days, over 8 | 21 to 35 days, over 7 | the [NHS](https://www.nhs.uk/conditions/periods/) figures My Cycle uses |
 
 ## The guide (`js/edition/content.js`)
 

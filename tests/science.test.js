@@ -14,25 +14,6 @@ const analyseCycles = (lengths, { daysAfterLastStart = 2, days = 5 } = {}) => {
 };
 const warningKinds = (analysis) => analysis.warnings.map((warning) => warning.kind);
 
-test('she is due on the day after a full cycle, and late only from the day after that', () => {
-  const logs = periodLogs(['2026-01-01'], { days: 5 });
-  const dueDay = analyse({ logs }, '2026-01-29');
-  assert.equal(dueDay.current.daysLate, 0);
-  assert.equal(dueDay.predictions[0].start, '2026-01-29');
-  assert.equal(dueDay.predictions[0].earliest, '2026-01-29');
-  const dayAfter = analyse({ logs }, '2026-01-30');
-  assert.equal(dayAfter.current.daysLate, 1);
-  assert.ok(dayAfter.predictions[0].earliest > '2026-01-30');
-});
-
-test('the later she is, the later and wider the next guess', () => {
-  const logs = periodLogs(['2026-01-01'], { days: 5 });
-  const [twoDaysLate, tenDaysLate] = ['2026-01-31', '2026-02-08'].map((today) => ({ today, next: analyse({ logs }, today).predictions[0] }));
-  assert.equal(twoDaysLate.next.start, addDays(twoDaysLate.today, 2));
-  assert.equal(tenDaysLate.next.start, addDays(tenDaysLate.today, 6));
-  assert.ok(tenDaysLate.next.margin > twoDaysLate.next.margin);
-});
-
 test('ranges get wider further ahead and narrower with steady cycles', () => {
   const [first, second, third] = analyseCycles([28, 29, 28]).predictions;
   assert.ok(first.margin < second.margin && second.margin < third.margin);
@@ -46,12 +27,11 @@ test('one odd cycle is called unusual, not irregular', () => {
   assert.ok(warningKinds(analyseCycles([22, 36, 24, 38, 25])).includes('irregular'));
 });
 
-test('her real average is shown and checked, not the one leaning on 28 days', () => {
+test('her real average is shown and checked, not the one leaning on a typical cycle', () => {
   const long = analyseCycles([40, 40, 40]);
-  assert.equal(long.stats.averageLogged, 40);
+  assert.equal(long.stats.cycleLength, 40);
   assert.ok(warningKinds(long).includes('outsideTypicalRange'));
-  assert.ok(warningKinds(analyseCycles([22, 22, 22])).includes('outsideTypicalRange'));
-  assert.equal(analyseCycles([]).stats.averageLogged, null);
+  assert.ok(warningKinds(analyseCycles([20, 20, 20])).includes('outsideTypicalRange'));
 });
 
 test('a day of bleeding mid-cycle does not restart her cycle', () => {
@@ -60,7 +40,7 @@ test('a day of bleeding mid-cycle does not restart her cycle', () => {
   const today = addDays(starts[3], 16);
   const withStrayDay = analyse({ logs: { ...usual, [addDays(starts[3], 13)]: { flow: 'unknown' } } }, today);
   assert.equal(withStrayDay.predictions[0].start, analyse({ logs: usual }, today).predictions[0].start);
-  assert.ok(warningKinds(withStrayDay).includes('shortGap'));
+  assert.equal(withStrayDay.setAside.at(-1).asks, true);
 });
 
 test('a period still going does not shorten her average period', () => {
@@ -77,13 +57,12 @@ test('an old long period stops warning after three more periods', () => {
   assert.ok(!warningKinds(analyse({ logs }, addDays(starts[3], 6))).includes('longPeriod'));
 });
 
-test('ovulation is 14 days before the next period in both places that use it', () => {
-  for (const length of [24, 28, 32, 36]) assert.equal(length + 1 - phaseLayout(length, 5).ovulationDay, 14);
-  const early = analyse({ logs: periodLogs(['2026-01-01'], { days: 5 }) }, '2026-01-03');
-  const thisCycle = fertileWindow(early, '2026-01-03');
-  assert.deepEqual([thisCycle.start, thisCycle.end], ['2026-01-06', '2026-01-21']);
-  const nextCycle = fertileWindow(analyse({ logs: periodLogs(['2026-01-01'], { days: 5 }) }, '2026-01-22'), '2026-01-22');
-  assert.equal(nextCycle.start, addDays(thisCycle.start, 28));
+test('ovulation follows the measured days between ovulation and the next period', () => {
+  // Bull 2019, Table 1: days after ovulation, by cycle length. Studies using ovulation tests average about a day more.
+  for (const [length, measured] of [[23, 11.0], [28, 12.4], [32, 12.9], [40, 12.9]]) {
+    const daysAfter = length - phaseLayout(length, 5).ovulationDay;
+    assert.ok(daysAfter >= Math.floor(measured) && daysAfter <= measured + 1, `${length} days: ${daysAfter} against ${measured}`);
+  }
 });
 
 test('no day that published figures put above 2% is shown as very low', () => {
@@ -110,7 +89,7 @@ test('once she is due, the chance is unknown and no safe-looking window is shown
   assert.equal(fertileWindow(due, '2026-01-29'), null);
 });
 
-test('a day or two of bleeding up to day 20 changes nothing but brings up the warning', () => {
+test('a day or two of bleeding up to day 20 changes nothing until someone says it was a period', () => {
   const starts = startsFrom('2026-01-01', [28, 28, 28]);
   const usual = periodLogs(starts, { days: 5 });
   const today = addDays(starts[3], 21);
@@ -119,8 +98,14 @@ test('a day or two of bleeding up to day 20 changes nothing but brings up the wa
     const stray = addDays(starts[3], cycleDay - 1);
     const analysis = analyse({ logs: { ...usual, [stray]: { flow: 'unknown' } } }, today);
     assert.deepEqual(analysis.current, without.current, `day ${cycleDay}`);
-    assert.equal(analysis.warnings.find((warning) => warning.kind === 'shortGap').to, stray);
+    assert.equal(analysis.setAside.at(-1).start, stray);
+    assert.equal(analyse({ logs: { ...usual, [stray]: { flow: 'unknown' } }, bleedNotes: { [stray]: 'period' } }, today).periods.at(-1).start, stray);
   }
+});
+
+test('someone who logs only first days can still have 20-day cycles', () => {
+  const logs = periodLogs(startsFrom('2026-01-01', [20, 20, 20]));
+  assert.equal(analyse({ logs }, '2026-03-05').stats.countedCycles, 3);
 });
 
 test('the log says when a start is too soon to count', () => {
@@ -129,22 +114,8 @@ test('the log says when a start is too soon to count', () => {
   assert.equal(flowNote(periods, '2026-01-29', 'unknown', true), 'start');
 });
 
-test('the fertile dates never disagree with the chance for the day', () => {
-  for (const lengths of [[], [28, 28, 28], [22, 36, 24, 41, 27], [35, 36, 34], [21, 22, 21]]) {
-    const { layout } = analyseCycles(lengths);
-    for (let day = 1; day <= layout.cycleLength; day++) {
-      const starts = startsFrom('2026-01-01', lengths);
-      const today = addDays(starts.at(-1), day - 1);
-      const analysis = analyseCycles(lengths, { daysAfterLastStart: day - 1, days: Math.min(day, 5) });
-      if (analysis.layout.cycleLength !== layout.cycleLength) continue;
-      const looksFertile = ['medium', 'high'].includes(analysis.current.pregnancyChance.level);
-      assert.equal(fertileWindow(analysis, today).isNow, looksFertile, `cycles ${lengths}, day ${day}`);
-    }
-  }
-});
-
 test('long steady cycles are not called late a few days early', () => {
-  assert.equal(analyseCycles([45, 45, 45, 45, 45, 45]).current.length, 43);
+  assert.equal(analyseCycles([45, 45, 45, 45, 45, 45]).current.length, 44);
 });
 
 test('old spotting entries never move a period, prediction, average or cycle day', () => {

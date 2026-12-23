@@ -1,4 +1,4 @@
-const VERSION = 'watchout-1.7.0';
+const VERSION = 'watchout-1.8.0';
 const FILES = [
   './',
   './index.html',
@@ -8,6 +8,8 @@ const FILES = [
   './js/app/actions.js',
   './js/app/app.js',
   './js/app/backup.js',
+  './js/app/bleed-question.js',
+  './js/app/late-period.js',
   './js/app/day-edits.js',
   './js/app/device-memory.js',
   './js/app/edition.js',
@@ -32,7 +34,10 @@ const FILES = [
   './js/app/update.js',
   './js/core/analysis.js',
   './js/core/assessment.js',
+  './js/core/cycle-facts.js',
+  './js/core/cycle-length.js',
   './js/core/cycles.js',
+  './js/core/set-aside.js',
   './js/core/calendar-file.js',
   './js/core/dates.js',
   './js/core/fertility.js',

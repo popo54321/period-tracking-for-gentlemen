@@ -262,3 +262,22 @@ test('calendar reminders are offered after the second period, and stay away once
   }
   assert.deepEqual(errors, []);
 });
+
+test('answers given in My Cycle on this phone steer the dates here, and a doubtful bleed is asked about', { skip: whyItCannotRun() }, async (t) => {
+  const { page, errors, savedData, fill } = await openApp(t);
+  const setHerAnswers = (settings) => page.evaluate((answers) => localStorage.setItem('mycycle.v1', JSON.stringify({ onboarded: true, settings: answers })), settings);
+  const log = { logs: { ...periodLogs(['2026-10-12', '2026-11-08', '2026-12-05'], { days: 4 }), '2026-12-20': { flow: 'light' } } };
+  await setHerAnswers({ contraception: 'none' });
+  await fill({ settings: { theme: 'light', birthControl: 'pill' } }, log);
+  assert.equal(await page.locator('.outlook [data-act=open-guide]').count(), 1, 'her answer wins over his');
+  assert.equal(await page.innerText('.ring-num'), '17');
+  await page.click('[data-act=answer-bleed][data-answer=not]');
+  assert.deepEqual((await savedData()).bleedNotes, { '2026-12-20': 'not' });
+  assert.equal(await page.locator('[data-act=answer-bleed]').count(), 0);
+  await setHerAnswers({ contraception: 'hormonal' });
+  await page.evaluate(() => dispatchEvent(new Event('pageshow')));
+  assert.equal(await page.locator('.outlook [data-act=open-guide]').count(), 0, 'a change over there shows here without a restart');
+  await page.click('[data-act=in-a-mood]');
+  await page.waitForSelector('.sheet.show .prose');
+  assert.deepEqual(errors, []);
+});

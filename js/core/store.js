@@ -1,9 +1,11 @@
 import { isIsoDate } from './dates.js';
 import { FLOWS } from './periods.js';
 import { CYCLE_NOTE } from './cycles.js';
+import { PREGNANCY_OUTCOMES } from './pregnancy.js';
+import { BLEED_ANSWER } from './set-aside.js';
 import { applyEdits, blankLog, combineLogs, parseLog } from './shared-log.js';
 
-const LOG_PARTS = ['logs', 'cycleNotes', 'pregnancies'];
+const LOG_PARTS = ['logs', 'cycleNotes', 'pregnancies', 'bleedNotes'];
 const THEMES = ['system', 'light', 'dark'];
 const LEGACY_FORGOTTEN_PREFIX = 'missed:';
 
@@ -52,13 +54,18 @@ function cleanCycleNotes(notes, legacyAcknowledgements) {
   return clean;
 }
 
+function cleanBleedNotes(notes) {
+  const answers = Object.values(BLEED_ANSWER);
+  return Object.fromEntries(Object.entries(isObject(notes) ? notes : {}).filter(([start, note]) => isIsoDate(start) && answers.includes(note)));
+}
+
 function cleanPregnancies(records) {
   return (Array.isArray(records) ? records : [])
     .filter((record) => isObject(record) && isIsoDate(record.start) && ((record.end ?? null) === null || isIsoDate(record.end)))
     .map((record) => ({
       start: record.start,
       end: record.end ?? null,
-      ...(record.end && typeof record.outcome === 'string' ? { outcome: record.outcome } : {}),
+      ...(record.end && PREGNANCY_OUTCOMES.includes(record.outcome) ? { outcome: record.outcome } : {}),
     }));
 }
 
@@ -78,6 +85,7 @@ export function createStore({ key, logKey = `${key}.log`, appName, logFields = [
       cycleNotes: {},
       pregnancies: [],
       logs: {},
+      bleedNotes: {},
       ...Object.fromEntries(deviceOnly.map((name) => [name, null])),
     };
   }
@@ -121,6 +129,7 @@ export function createStore({ key, logKey = `${key}.log`, appName, logFields = [
       cycleNotes: cleanCycleNotes(raw.cycleNotes, raw.ack),
       pregnancies: cleanPregnancies(raw.pregnancies),
       logs: cleanLogs(raw.logs),
+      bleedNotes: cleanBleedNotes(raw.bleedNotes),
       ...Object.fromEntries(deviceOnly.map((name) => [name, raw[name] ?? null])),
     };
   }
@@ -140,7 +149,7 @@ export function createStore({ key, logKey = `${key}.log`, appName, logFields = [
     }
   }
 
-  const textsOnDisk = () => [storage.getItem(key), storage.getItem(logKey)];
+  const textsOnDisk = () => [storage.getItem(key), storage.getItem(logKey), otherApp?.storageKey ? storage.getItem(otherApp.storageKey) : null];
   const hasNews = () => !same(textsOnDisk(), lastTexts);
   const readOwn = () => readSaved(key, (text) => normalise(JSON.parse(text)));
   const readLog = () => readSaved(logKey, parseLog) ?? blankLog();
@@ -237,12 +246,11 @@ export function createStore({ key, logKey = `${key}.log`, appName, logFields = [
   function readOtherAppsLog(text) {
     const parsed = JSON.parse(text);
     if (!otherApp || !isObject(parsed) || parsed.app !== otherApp.appName || !isObject(parsed.logs)) return null;
-    const { logs, cycleNotes, pregnancies } = normalise(otherApp.adapt?.(parsed) ?? parsed);
-    return { logs, cycleNotes, pregnancies };
+    return { ...logOf(normalise(otherApp.adapt?.(parsed) ?? parsed)), importedSettings: otherApp.settingsFrom?.(parsed) ?? {} };
   }
 
-  function replaceLog(current, log) {
-    const updated = { ...current, ...log, onboarded: true };
+  function replaceLog(current, { importedSettings, ...log }) {
+    const updated = { ...current, ...log, settings: { ...current.settings, ...importedSettings }, onboarded: true };
     save(updated);
     return updated;
   }

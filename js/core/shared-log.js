@@ -6,7 +6,7 @@ import { isBleeding } from './periods.js';
 export const SHARED_LOG_KEY = 'cyclelog.v1';
 
 const FEELINGS_AND_FLOW = ['flow', 'moods', 'symptoms', 'cravings'];
-const GUESS = 'guess';
+export const PARTNERS_GUESS = 'guess';
 const DAYS_A_GUESSED_PERIOD_GIVES_WAY_WITHIN = 10;
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -98,7 +98,7 @@ function dropGuessesNearHerPeriods(logs) {
   const herDates = Object.keys(logs).filter((date) => !logs[date].source && isBleeding(logs[date].flow));
   const kept = {};
   for (const [date, entry] of Object.entries(logs)) {
-    const givesWay = entry.source === GUESS && isBleeding(entry.flow)
+    const givesWay = entry.source === PARTNERS_GUESS && isBleeding(entry.flow)
       && herDates.some((hers) => Math.abs(daysBetween(hers, date)) <= DAYS_A_GUESSED_PERIOD_GIVES_WAY_WITHIN);
     const day = givesWay ? { ...entry, flow: null } : entry;
     if (recordsSomething(day)) kept[date] = day;

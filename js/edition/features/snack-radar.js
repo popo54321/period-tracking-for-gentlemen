@@ -26,6 +26,6 @@ function radar(phase) {
 }
 
 export const snackRadar = {
-  todayRows: (phase) => radar(phase),
+  todayRows: (phase) => (phase ? radar(phase) : []),
   guideAfterAdvice: (phase) => html`<div class="card flat">${radar(phase)}</div>`,
 };

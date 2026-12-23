@@ -21,7 +21,7 @@ const settings = () => state.data.settings;
 const isOn = () => settings().training;
 
 function trainingToday(phase) {
-  if (!isOn()) return [];
+  if (!isOn() || !phase) return [];
   return html`<button class="card tappable bare" type="button" data-act="open-guide" data-phase="${phase}"><p class="eyebrow">${copy.training.today}</p>
     <p class="m-0">${training[phase].today}\u00a0<span class="chev">›</span></p></button>`;
 }
