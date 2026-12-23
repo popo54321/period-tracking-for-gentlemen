@@ -11,6 +11,7 @@ import { applyTheme, followSystemTheme } from './theme.js';
 import { installActions } from './install-hint.js';
 import { infoActions } from './info-sheets.js';
 import { pregnancyActions } from './pregnancy-mode.js';
+import { bleedActions } from './bleed-question.js';
 import { keepCurrent } from './keep-current.js';
 import { backupActions } from './backup.js';
 import { todayActions, todayScreen } from './screens/today.js';
@@ -31,7 +32,7 @@ const SCREENS = {
 
 const SHARED_ACTIONS = [
   shellActions, todayActions, guideActions, calendarActions, insightsActions, settingsActions, onboardingActions,
-  installActions, infoActions, pregnancyActions, backupActions,
+  installActions, infoActions, pregnancyActions, bleedActions, backupActions,
 ];
 
 function storeFor({ storageKey, name, logSheet, features, otherApp }) {

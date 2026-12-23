@@ -2,7 +2,7 @@ import { html } from '../ui/html.js';
 import { count, dayAndMonth } from '../ui/format.js';
 
 const inDays = (days) => (days <= 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`);
-const variesBy = (days) => `cycle length varies by about ${count(days, 'day')}`;
+const span = ({ shortest, longest }) => (shortest === longest ? `all ${shortest} days long` : `from ${shortest} to ${longest} days long`);
 
 export const copy = {
   appName: 'WATCHOUT!',
@@ -38,7 +38,13 @@ export const copy = {
     phaseSoon: (phase, days, name) => html`${phase} ${days === 1 ? 'from tomorrow' : `in ${days} days`}${name === 'follicular' ? '. Hang in there.' : ''}`,
     goodStretchBack: (days) => `Back to the good stretch ${inDays(days)}`,
     periodExpected: (date, days) => `Period ~${date} · ${inDays(days)}`,
-    periodMargin: (margin, confidence) => `±${margin} · ${confidence} confidence`,
+    periodLikely: (earliest, latest, confidence) => `likely ${earliest}–${latest} · ${confidence} confidence`,
+    anyDayNow: (latest) => `Her period's due any day now, most likely by ${latest}`,
+    anyDay: 'due any day',
+    pastMyGuess: 'past my guess',
+    pastRange: 'past the usual range',
+    ofBetween: (shortest, longest) => `of ${shortest} to ${longest}`,
+    pastRangeQuestion: "It's past her usual range. Has her period started?",
     dueQuestion: "Her period's due. Has it started?",
     inAMood: 'In a mood? Log it and see what to say',
     inAMoodLogged: "Logged as Irritable. You can change it in today's log.",
@@ -48,17 +54,11 @@ export const copy = {
     inAMoodSay: 'Say',
     inAMoodAvoid: "Don't say",
     inAMoodThisWeek: 'This week',
-    catchUpShort: 'catch me up',
-    catchUpTitle: 'Been a while. When did her last period start?',
-    catchUpHint: "Pick the day and everything lines up again. If she really hasn't had one, a pregnancy test is worth doing, and three months without a period is worth a doctor.",
-    catchUpToday: 'Today',
-    catchUpPick: 'Pick the day',
     lateQuestion: (days) => `About ${days} late. Has it started?`,
     yesToday: 'Yes, today',
     notYet: 'Not yet',
     startedEarlier: 'It started earlier…',
     veryLate: "That's later than most. Stress, illness and travel can all push a period back. If there's any chance she's pregnant, it's worth a test. If it's negative, test again in a few days. Still nothing? Time to see a doctor. If she has bad belly pain or feels faint, don't wait. Get medical help now.",
-    cyclesDrift: 'Cycles drift. Stress, travel and being ill can all shift them.',
     stillGoing: (day) => `Period day ${day}. Still going?`,
     endedToday: 'It ended today',
     stillOn: 'Still on',
@@ -68,6 +68,40 @@ export const copy = {
     logged: '✓ Logged today · Edit',
     loggedMood: (mood) => `${mood} today · Edit`,
     loggedMoods: (moods) => `${moods} today · Edit`,
+  },
+
+  late: {
+    test: "If there's any chance she's pregnant, a test already works. If it's negative and her period still hasn't come in a few days, test again.",
+    testWhenVarying: "Any chance she's pregnant? A test works from 21 days after you last had sex without protection. No need to wait for a late period.",
+    noDate: "I can't give you a good date this time. Did a period go unlogged? If not, log it when it comes.",
+    maybeUnlogged: "Not logged for a while? Add her last period and I'll catch up.",
+    maybeMenopause: "It's been a year or more since her last period, so I've stopped guessing dates. If she bleeds again, even a little, she should tell her doctor.",
+    afterHormones: "I'm waiting for her first period since she stopped hormonal birth control. The bleed in the first week after stopping doesn't count. She can get pregnant before that first period.",
+    onHormones: "No date to give you. On hormonal birth control, periods often get lighter, turn up at odd times or stop. That's normal. If she feels pregnant, a test is worth doing. If she has strong belly pain, get it checked today.",
+  },
+
+  varying: {
+    chosen: "Her cycles vary, so dates can't tell you when she ovulates. She can get pregnant at any point.",
+    fromLogs: "Her last few cycles jump around a lot, so I'm showing a range and hiding the phases for now. She can get pregnant at any point.",
+    settling: "Her cycles are starting fresh, so I'm showing a wide range and hiding the phases until 3 new ones are logged. She can get pregnant at any point.",
+    guideNotice: "Her cycles vary, so I can't say which phase she's in. Read this as a general guide, not a timetable.",
+    periodRange: (earliest, latest) => `Next period likely between ${earliest} and ${latest}`,
+  },
+
+  bleeds: {
+    asks: {
+      between: { title: 'Was this a period or just spotting?', body: (date) => `The bleed from ${date} came soon after her last period, so I haven't started a new cycle yet.` },
+      afterPregnancy: { title: 'Is this her period?', body: (date) => `She bled from ${date}. It could be her first period, or still the bleeding after the pregnancy. I'm not counting it until you say.` },
+    },
+    explains: {
+      between: { title: 'Not counted as a period', body: (date) => `The bleed from ${date} is in the log, but it doesn't start a new cycle.` },
+      afterPregnancy: { title: "I'm not counting this as a period", body: (date) => `Bleeding this soon after a pregnancy usually isn't one. What's logged from ${date} is saved.` },
+      afterHormones: { title: "I'm not counting this as a period", body: (date) => `The bleed from ${date} came within a week of stopping hormonal birth control. That's usually the hormones wearing off, and her own cycle starts later.` },
+    },
+    isPeriod: "It's her period",
+    isNotPeriod: 'Not a period',
+    countedToast: 'Counted as a period.',
+    notCountedToast: "Okay, I won't count it.",
   },
 
   chance: {
@@ -81,13 +115,14 @@ export const copy = {
     title: (level) => `${level} confidence`,
     levels: { none: 'No data', low: 'Low', medium: 'Medium', high: 'High' },
     reasons: {
-      stale: () => 'Nothing logged for a while, so these dates are a rough guess.',
       noPeriods: () => 'Add the day her last period started to get going.',
-      onePeriod: () => "Only one period so far, so I'm assuming a typical 28-day cycle for now.",
+      onePeriod: () => "Only one period so far, so this is a wide guess. Most come 24 to 35 days after the last one.",
+      freshStart: () => "Her cycles are starting fresh, so I'm only counting the new ones. Give me 3 and I'll get closer.",
+      late: () => "This one's running later than I expected, so I'm less sure about dates.",
       fewCycles: ({ countedCycles }) => `Only ${count(countedCycles, 'full cycle')} so far. Predictions get a bit sharper with each one, up to about 6.`,
-      irregular: ({ countedCycles, variation }) => `${countedCycles} cycles logged, but her ${variesBy(variation)}, so treat the dates as rough.`,
-      steady: ({ countedCycles, variation }) => `${countedCycles} cycles logged and her ${variesBy(variation)}.`,
-      settling: ({ countedCycles, variation }) => `${countedCycles} cycles logged. Her ${variesBy(variation)}.`,
+      irregular: (facts) => `${facts.countedCycles} cycles logged, ${span(facts)}, so treat the dates as rough.`,
+      steady: (facts) => `${facts.countedCycles} cycles logged, ${span(facts)}.`,
+      settling: (facts) => `${facts.countedCycles} cycles logged, ${span(facts)}.`,
     },
   },
 
@@ -104,9 +139,13 @@ export const copy = {
       title: () => 'Very short gap',
       body: ({ length, from, to }) => `Only ${length} days between the periods on ${dayAndMonth(from)} and ${dayAndMonth(to)}. One of them may be a mis-tap, or a few drops that weren't a proper period. Left out of the averages. If it was bleeding between periods, it's worth her seeing a doctor.`,
     },
+    manyLongGaps: {
+      title: () => 'Several long gaps lately',
+      body: () => "If they aren't just periods nobody logged, her cycles may be irregular, and that's worth her telling a doctor.",
+    },
     irregular: {
       title: () => 'Irregular cycles',
-      body: ({ variation }) => `Her cycle length varies by about ${variation} days, so predictions are rough. If it keeps jumping around, it's worth her bringing up with a doctor.`,
+      body: ({ cycles, shortest, longest }) => `Her last ${cycles} cycles ran from ${shortest} to ${longest} days, and they often jump by a week or more. If it keeps happening, it's worth her bringing up with a doctor.`,
     },
     unusualLastCycle: {
       title: () => 'Last cycle was unusual',
@@ -114,17 +153,17 @@ export const copy = {
     },
     outsideTypicalRange: {
       title: () => 'Outside the typical range',
-      body: ({ average }) => `Her average cycle is ${average} days. The typical range is 24 to 38. If it stays like this, it's worth her bringing up with a doctor.`,
+      body: ({ average }) => `Her average cycle is ${average} days. The typical range is 21 to 35. If it stays like this, it's worth her bringing up with a doctor.`,
     },
     late: {
-      title: ({ days }) => `Period ${days} days late`,
+      title: ({ days }) => `Period ${count(days, 'day')} late`,
       body: ({ veryLate }) => (veryLate
         ? "That's later than most. Stress, illness and travel can all push a period back. If there's any chance she's pregnant, it's worth a test. If it's negative, test again in a few days. Still nothing? Time to see a doctor. If she has bad belly pain or feels faint, don't wait. Get medical help now."
-        : "A bit later than expected. A few days late is common. If she could be pregnant, a test already works. If it's negative, test again in a few days. Log it when it starts."),
+        : "Later than her usual range. It happens to most women now and then. If she could be pregnant, a test already works. If it's negative, test again in a few days. Log it when it starts."),
     },
     longPeriod: {
       title: () => 'Long period',
-      body: ({ start, days }) => `Her period from ${dayAndMonth(start)} lasted ${days} days. If periods over 8 days keep happening, it's worth her seeing a doctor.`,
+      body: ({ start, days }) => `Her period from ${dayAndMonth(start)} lasted ${days} days. If periods over 7 days keep happening, it's worth her seeing a doctor.`,
     },
   },
 
@@ -199,11 +238,12 @@ export const copy = {
     },
     flowNotes: {
       joined: (start) => `↳ Added to the period that started ${start}. Wrong start? Open ${start} and pick No.`,
+      afterPregnancy: "↳ Log what you see. Bleeding soon after a pregnancy doesn't count as a period unless you tell me it is.",
       cameBack: '↳ Came back after it "ended"? No problem. I\'ll count it as the same period.',
       falseAlarm: '↳ That last one was a false alarm, then. I\'ll count this as the real start.',
       lastDayWithoutStart: "↳ Last day marked. I'll guess it started 4 days before. Add the first day if you know it.",
       lastDay: "↳ Marked as her last day. If it comes back in the next few days, log it and I'll count it as the same period.",
-      tooSoon: "↳ That's soon after her last period, so I'll only count it as a new one if you log a third day.",
+      tooSoon: "↳ That's soon after her last period, so I'll ask on Today if it's her period, or count it once you log a third day.",
       start: (days) => `↳ Marked as a period start. I'll assume ~${days} unless you mark the last day.`,
     },
     mood: 'Her mood',
@@ -242,7 +282,8 @@ export const copy = {
     waitingAfterPregnancy: 'Waiting for her first period after pregnancy mode',
     today: (day, nextPeriod) => `Day ${day} today${nextPeriod ? ` · period ~${nextPeriod}` : ''}`,
     todayLate: (day, late) => `Day ${day} today · period about ${late} late`,
-    catchUp: 'Been a while. Tap the day her last period started.',
+    todayInRange: (day, earliest, latest) => `Day ${day} today · period between ${earliest} and ${latest}`,
+    todayAnyDay: (day) => `Day ${day} today · period due any day now`,
     noPeriods: 'No periods logged yet',
     hint: html`Tap the first day of any past period. <b>Long-press</b> to add starts quickly.`,
     legend: 'Calendar key',
@@ -272,8 +313,10 @@ export const copy = {
     emptyHint: "Predictions need at least one period start. Two is better. Six is chef's kiss.",
     addPeriodStart: 'Add a period start',
     nextPeriod: 'Next period',
-    periodLate: (days) => `${days} late`,
-    lateSince: (date) => `Expected around ${date}. Log it when it starts.`,
+    laterRange: (earliest, latest) => `${earliest}–${latest}`,
+    anyDayNow: 'Any day now',
+    mostLikelyBy: (latest) => `Most likely by ${latest}`,
+    bleedNote: 'Worked out from the gaps between her bleeds. On many hormonal methods bleeds come and go, so a missed one is common.',
     likelyBetween: (when, earliest, latest) => `${when} · likely ${earliest}–${latest}`,
     howItWorks: 'How it works ›',
     then: 'Then',
@@ -296,16 +339,15 @@ export const copy = {
       days: (days) => `${days} days`,
       averageCycle: 'Avg cycle',
       averageCycleNeedsData: 'Avg cycle (need 2 starts)',
-      variation: 'Variation',
+      shortestToLongest: 'Shortest–longest',
       averagePeriod: 'Avg period',
       cyclesLogged: 'Cycles logged',
     },
     timing: {
       title: 'Phase timing',
-      standard: 'Using the standard timing for now. Log her mood for 2+ cycles and the phases start shifting to fit her.',
+      standard: 'Using the standard timing for now. Log her mood before and after a few periods and the PMS days shift to fit her.',
       personal: (share, premenstrualDays) =>
         `PMS timing is ${share}% based on your logs. It starts about ${premenstrualDays} days before her period.`,
-      noPattern: "Your logs don't show a PMS pattern, so I'm using the standard 6 days. She may just not get much of one.",
       progress: 'Phase timing personalised',
     },
     pattern: {
@@ -393,9 +435,9 @@ export const copy = {
 
   info: {
     predictionsTitle: 'How predictions work',
-    predictions: html`<p>I take the gaps between her period starts, count recent cycles a bit more, and add a range based on how much they vary. With little data I lean on a typical 28-day cycle.</p>
-      <p>Phases are worked back from the next period, with ovulation about 14 days before it. As you log her mood, the PMS stretch shifts to match when her tough days start. After about 6 cycles of mood logs, that timing is all hers. Ovulation stays at about 14 days before her period, because mood can't tell you when she ovulates.</p>
-      <p>Gaps that look like a missed entry, or are far too short or long, are left out of the averages and flagged. A day or two of bleeding within three weeks of the start of a longer period doesn't count as a new one.</p>
+    predictions: html`<p>I take the gaps between her period starts, count recent cycles a bit more, and add a range based on how much they vary. I lean on a typical cycle until I know hers. My Cycle does exactly the same sums, so both apps give the same dates.</p>
+      <p>Phases are worked back from the next period, with ovulation about 14 days before it, or a day or two less if her cycles are short. As you log her mood, the PMS stretch shifts to match when her tough days start. Mood never moves ovulation, because mood can't tell you when she ovulates.</p>
+      <p>Gaps that look like a missed entry, or are far too short or long, are left out of the averages and flagged. A day or two of bleeding within three weeks of the start of a period doesn't count as a new one until you say so.</p>
       <p>The more starts you log, the tighter it gets, up to about 6 cycles. The further ahead I look, the wider the range. If her cycles jump around, expect more misses. It's still a guess, so never use it as contraception.</p>`,
     researchLabelsTitle: 'Research labels',
     researchLabels: (label) => html`<p>Each line in the guide has a label for how much research backs it up.</p>
@@ -507,14 +549,6 @@ export const copy = {
     saved: 'Saved.',
   },
 
-  noPeriods: {
-    title: "I've stopped guessing dates",
-    text: "With a hormonal coil, implant or jab, periods often get lighter, turn up at odd times or stop. That's normal. If she feels pregnant, a test is worth doing. If she has strong belly pain, get it checked today.",
-    sinceLast: 'since her last period',
-    startedToday: 'Started today',
-    short: (day) => `Day ${day} since her last period`,
-  },
-
   birthControl: {
     steadyOutlook: "On hormonal birth control her days are usually steadier, so go by how she seems, not by the date.",
     title: 'Her birth control',
@@ -528,11 +562,15 @@ export const copy = {
       copper: 'Copper coil',
       unsure: 'Not sure',
     },
-    settingsNote: "Changes the notes in the guide. On the pill, coil, implant or jab it also hides the pregnancy chance, because day-by-day estimates don't fit there. No method is perfect.",
+    settingsNote: "Changes the notes in the guide. On the pill, hormonal coil, implant or jab it also hides the phases, ovulation and pregnancy chance, because bleeding can't show where she is in her cycle there. The copper coil only hides the pregnancy chance. No method is perfect.",
+    fromMyCycle: 'Taken from My Cycle',
+    fromMyCycleNote: "My Cycle is on this phone, so its answers about hormonal birth control and irregular cycles are used here too. That way both apps give the same dates. Change them in My Cycle's Settings.",
+    fromBackupNote: "Right now this follows the answers in her My Cycle backup. Pick one here if something's changed since.",
     saved: 'Got it.',
     notes: {
+      hormonal: "She's on hormonal birth control, so I don't show her phases. Bleeding can't tell me where she is in her cycle. The ups and downs in this guide may be flatter, so go by how she seems.",
       pill: "The pill, patch and ring keep her hormones steadier and usually stop ovulation, though some mini-pills don't always. The ups and downs in this guide are usually flatter, and the ovulation and peak-desire tips mostly don't apply. If she has a break week, that bleed isn't a real period, but the period and PMS tips can still help. Being sick or missing pills can stop it working.",
-      hormonalCoil: 'With a hormonal coil, periods often get lighter, come at odd times or stop, so the dates here are a rough guess. Most women with one still ovulate, so the phase tips can still fit.',
+      hormonalCoil: "With a hormonal coil, periods often get lighter, come at odd times or stop, so I don't show her phases. Most women with one still ovulate, so the tips can still fit, but bleeding can't tell me when.",
       implant: 'The implant and the jab usually stop ovulation. Periods can get lighter, irregular or stop altogether, so the dates here are a rough guess, and the ovulation and peak-desire tips mostly don\'t apply.',
       copper: 'A copper coil has no hormones, so her cycle runs as normal and the whole guide applies. Periods can be heavier and more painful, especially in the first few months.',
       unsure: "Worth asking her. If she's on hormonal birth control, the ovulation and peak-desire tips may not apply.",

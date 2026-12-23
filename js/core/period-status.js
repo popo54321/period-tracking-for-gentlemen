@@ -1,5 +1,5 @@
 import { addDays, daysBetween, earlierOf, monthOf, shiftMonth } from './dates.js';
-import { isStrayBleed } from './cycles.js';
+import { isTooSoonToCount } from './set-aside.js';
 import { isBleeding, isFalseAlarm, LAST_DAY, MAX_GAP_INSIDE_ONE_PERIOD, DAYS_A_PERIOD_CAN_COME_BACK_WITHIN } from './periods.js';
 
 const MONTHS_SHOWN_BEFORE_FIRST_LOG = 1;
@@ -13,11 +13,11 @@ export function periodDayToday({ current, periods, stats, today }) {
   return day <= Math.max(stats.periodLength, latest.length) ? day : null;
 }
 
-export function isPeriodDue({ current, predictions, today }, todaysFlow) {
-  if (!current || !predictions.length || isBleeding(todaysFlow)) return false;
-  const next = predictions[0];
-  const insideExpectedWindow = today >= addDays(next.start, -1) && today <= next.latest;
-  return current.daysLate > 0 || insideExpectedWindow || current.daysToNextPeriod <= 1;
+export function isPeriodDue({ current, predictions, cyclesVary, phasesApply }, todaysFlow) {
+  if (!current || isBleeding(todaysFlow) || current.mayBeMenopause) return false;
+  if (cyclesVary) return current.daysLate > 0;
+  if (!predictions.length) return phasesApply && current.daysLate > 0;
+  return current.daysToNextPeriod <= 1;
 }
 
 export function mayHaveEnded(analysis, todaysFlow) {
@@ -43,7 +43,7 @@ export function flowNote(periods, date, flow, startsNew) {
   if (recent && recent.end < date) return 'joined';
   const alreadyCounted = periods.some((period) => period.start === date);
   const previous = periods.findLast((period) => period.start < date);
-  return !alreadyCounted && isStrayBleed({ start: date, length: 1 }, previous) ? 'tooSoon' : 'start';
+  return !alreadyCounted && isTooSoonToCount({ start: date, length: 1 }, previous) ? 'tooSoon' : 'start';
 }
 
 export function assumedPeriodDays({ periods, stats }, logs) {
@@ -58,8 +58,9 @@ export function assumedPeriodDays({ periods, stats }, logs) {
   return days;
 }
 
-export function predictedPeriodDays({ predictions, stats }) {
+export function predictedPeriodDays({ predictions, stats, cyclesVary }) {
   const days = new Set();
+  if (cyclesVary) return days;
   for (const prediction of predictions) {
     for (let offset = 0; offset < stats.periodLength; offset++) days.add(addDays(prediction.start, offset));
   }

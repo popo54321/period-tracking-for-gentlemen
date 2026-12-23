@@ -368,6 +368,7 @@ button:disabled { opacity: .4; cursor: default; }
 .section-title.first { margin-top: 8px; }
 .section-title.follows-card { margin-top: 16px; }
 .hero-date { font-size: 2.5rem; line-height: 2.75rem; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; margin: 0; }
+.hero-date.range { font-size: 1.75rem; line-height: 2.25rem; }
 .conf { display: flex; align-items: center; gap: 8px; font-size: .9375rem; font-weight: 600; }
 .list-row { display: flex; align-items: center; justify-content: space-between; min-height: 48px; gap: 12px; }
 .list-row + .list-row { border-top: 1px solid var(--border); }
@@ -451,3 +452,5 @@ button.row:active { background: var(--surface-2); }
   .sheet { transition: transform 1ms !important; }
   .halo { animation: none !important; }
 }
+.bleed-answers { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.bleed-answers .btn { flex: 1 1 40%; }

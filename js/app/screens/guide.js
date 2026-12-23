@@ -12,10 +12,10 @@ const SWIPE_DISTANCE = 60;
 
 function phaseTiming(phase) {
   const { current, layout } = state.analysis;
-  if (!current || phaseIsEmpty(layout, phase)) return '';
+  if (!current?.phase || phaseIsEmpty(layout, phase)) return '';
   const [first, last] = layout.phases[phase];
   const range = copy.guide.dayRange(first, last);
-  if (current.day > current.length) {
+  if (current.daysPast >= 0) {
     if (phase !== 'premenstrual') return range;
     return current.daysLate ? copy.guide.nowLate(range) : copy.guide.nowDue(range);
   }
@@ -27,7 +27,7 @@ function phaseTiming(phase) {
 function patternCard(phase) {
   const { pattern } = state.analysis;
   const forPhase = pattern.phases[phase];
-  if (!pattern.ready || !forPhase.hasEnoughMoods || !forPhase.topMoods.length) return '';
+  if (!state.analysis.phasesApply || !pattern.ready || !forPhase.hasEnoughMoods || !forPhase.topMoods.length) return '';
   const moods = forPhase.topMoods
     .map(({ mood, share }) => ({ mood: moodById(mood), share }))
     .filter(({ mood }) => mood)
@@ -75,6 +75,8 @@ function phaseTabs(shown, now) {
   return html`<div class="phase-tabs" role="tablist" aria-label="${copy.guide.phases}">${PHASES.map((phase) => html`<button type="button" role="tab" class="ptab${phase === now ? ' here' : ''}" aria-selected="${phase === shown}" data-act="choose-phase" data-phase="${phase}" aria-label="${phaseName(phase)}${phase === now ? copy.guide.now : ''}">${hiddenEmoji(phaseEmoji(phase))}<span class="name">${phaseName(phase)}</span></button>`)}</div>`;
 }
 
+const varyingNote = () => state.analysis.cyclesVary && html`<div class="banner">${copy.varying.guideNotice}</div>`;
+
 function pregnancyNote() {
   const { pregnancy } = state.analysis;
   if (!pregnancy) return '';
@@ -94,7 +96,7 @@ export const guideScreen = {
     const shown = state.view.guidePhase ?? now ?? 'menstrual';
     state.view.guidePhase = shown;
     return html`<header class="screen-head"><h1 class="title1">${copy.guide.title}</h1></header>
-      <div class="guide-bar">${phaseTabs(shown, now)}</div>${pregnancyNote()}
+      <div class="guide-bar">${phaseTabs(shown, now)}</div>${pregnancyNote()}${varyingNote()}
       <div id="guide-body">${phaseDetails(shown)}</div>`;
   },
   afterRender(screen) {

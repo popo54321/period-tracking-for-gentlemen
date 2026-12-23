@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStore } from '../js/core/store.js';
 import { MemoryStorage } from './fixtures.js';
-import { derivePeriods } from '../js/core/periods.js';
+import { analyse } from '../js/core/analysis.js';
 import { myCycleLog } from '../js/edition/my-cycle-log.js';
 
 const LOG = 'shared';
@@ -71,12 +71,13 @@ test('a day added by the other app in the meantime is not lost', () => {
   assert.deepEqual(Object.keys(savedLog().logs).sort(), ['2026-12-01', '2026-12-05']);
 });
 
-test('bleeding she said was not a period stays out until it is marked as one here', () => {
+test('bleeding she said was not a period stays out until someone says it was one', () => {
   const { store } = phone({ log: { bleedNotes: { '2026-12-14': 'not' }, logs: { '2026-12-14': { flow: 'light' } } } });
   const data = store.load();
-  assert.equal(derivePeriods(data.logs).length, 0);
-  store.writeDay(data, '2026-12-14', { ...data.logs['2026-12-14'], flow: 'unknown' });
-  assert.equal(derivePeriods(store.load().logs).length, 1);
+  assert.equal(analyse(data, '2026-12-20').periods.length, 0);
+  data.bleedNotes['2026-12-14'] = 'period';
+  store.save(data);
+  assert.equal(analyse(store.load(), '2026-12-20').periods.length, 1);
 });
 
 test('the old separate log joins hers without overruling it', () => {

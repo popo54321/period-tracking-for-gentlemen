@@ -3,50 +3,54 @@ import { chancePercent, count, dayAndMonth, percent, shortDate } from '../../ui/
 import { showToast } from '../../ui/toast.js';
 import { vibrate } from '../../ui/device.js';
 import { addDays, daysBetween } from '../../core/dates.js';
-import { PHASES, phaseIsEmpty } from '../../core/phases.js';
-import { CYCLE_NOTE, LONGEST_TYPICAL_CYCLE } from '../../core/cycles.js';
+import { PHASES } from '../../core/phases.js';
+import { CYCLE_NOTE } from '../../core/cycles.js';
 import { fertileWindow } from '../../core/fertility.js';
 import { needsAnswer } from '../../core/assessment.js';
 import { anyFeature, copy, featureParts } from '../edition.js';
 import { state, store, today } from '../state.js';
 import { render } from '../shell.js';
 import { prepareUndo } from '../day-edits.js';
+import { bleedQuestionCard } from '../bleed-question.js';
+import { noDateReason, testAdvice } from '../late-period.js';
 import { cravingById, emoji, hiddenEmoji, moodById, phaseLabel } from '../phase-view.js';
 
 const WARNINGS_SHOWN_AT_FIRST = 2;
 const LATER_PERIODS_SHOWN = 2;
 const HISTORY_SHOWN_AT_FIRST = 5;
 const CYCLES_TO_UNLOCK_PATTERN = 3;
+const LONG_CYCLE_FROM = 45;
 
 const relativeDays = (date) => copy.common.inDays(daysBetween(today(), date));
 
-function nextPeriodHeadline() {
-  const { current, predictions, logsAreStale } = state.analysis;
-  const next = predictions[0];
-  if (current.daysLate > 0 && !logsAreStale) {
-    return html`<p class="hero-date">${copy.insights.periodLate(count(current.daysLate, 'day'))}</p>
-    <p class="sub mt-4">${copy.insights.lateSince(dayAndMonth(addDays(today(), -current.daysLate)))}</p>`;
-  }
-  return html`<p class="hero-date">${shortDate(next.start)}</p>
-    <p class="sub mt-4">${copy.insights.likelyBetween(relativeDays(next.start), dayAndMonth(next.earliest), dayAndMonth(next.latest))}</p>`;
-}
-
 function nextPeriodCard() {
-  const { confidence } = state.analysis;
+  const { predictions, confidence, cyclesVary, phasesApply } = state.analysis;
+  const next = predictions[0];
+  const advice = testAdvice();
+  if (!next) {
+    return html`<div class="card"><p class="eyebrow">${copy.insights.nextPeriod}</p><p class="m-0">${noDateReason()}</p>${advice && html`<p class="foot mt-8">${advice}</p>`}</div>`;
+  }
+  const isRange = cyclesVary || next.isAnyDayNow;
+  const heading = cyclesVary ? copy.insights.laterRange(dayAndMonth(next.earliest), dayAndMonth(next.latest)) : next.isAnyDayNow ? copy.insights.anyDayNow : shortDate(next.start);
   return html`<div class="card hero">
     <p class="eyebrow">${copy.insights.nextPeriod}</p>
-    ${nextPeriodHeadline()}
+    <p class="hero-date${isRange ? ' range' : ''}">${heading}</p>
+    ${next.isAnyDayNow && !cyclesVary && html`<p class="sub mt-4">${copy.insights.mostLikelyBy(dayAndMonth(next.latest))}</p>`}
+    ${!isRange && html`<p class="sub mt-4">${copy.insights.likelyBetween(relativeDays(next.start), dayAndMonth(next.earliest), dayAndMonth(next.latest))}</p>`}
     <hr class="hairline">
-    <div class="conf">${copy.confidence.title(copy.confidence.levels[confidence.level])}</div>
-    <p class="foot mt-4 muted">${copy.confidence.reasons[confidence.reason](confidence)}</p>
+    ${phasesApply
+      ? html`<div class="conf">${copy.confidence.title(copy.confidence.levels[confidence.level])}</div>
+    <p class="foot mt-4 muted">${copy.confidence.reasons[confidence.reason](confidence)}</p>`
+      : html`<p class="foot m-0 muted">${copy.insights.bleedNote}</p>`}
+    ${advice && html`<p class="foot mt-8">${advice}</p>`}
     <div class="card-link-end"><button class="btn-text" type="button" data-act="explain-predictions">${copy.insights.howItWorks}</button></div>
   </div>`;
 }
 
 function laterPeriods() {
   const later = state.analysis.predictions.slice(1, 1 + LATER_PERIODS_SHOWN);
-  if (!later.length) return '';
-  return html`<p class="eyebrow section-title follows-card">${copy.insights.then}</p><div class="card list-card">${later.map((prediction) => html`<div class="list-row"><span>${emoji('🩸')} ${shortDate(prediction.start)}</span><span class="r">±${count(prediction.margin, 'day')}</span></div>`)}</div>`;
+  if (!later.length || state.analysis.cyclesVary) return '';
+  return html`<p class="eyebrow section-title follows-card">${copy.insights.then}</p><div class="card list-card">${later.map((prediction) => html`<div class="list-row"><span>${emoji('🩸')} ${shortDate(prediction.start)}</span><span class="r">${copy.insights.laterRange(dayAndMonth(prediction.earliest), dayAndMonth(prediction.latest))}</span></div>`)}</div>`;
 }
 
 function warningCard(warning) {
@@ -61,7 +65,7 @@ function warningCard(warning) {
 }
 
 function warningCards() {
-  const warnings = state.analysis.warnings.filter((warning) => warning.kind !== 'late' || !state.analysis.logsAreStale);
+  const warnings = state.analysis.warnings;
   const showAll = state.view.showAllWarnings;
   const shown = showAll ? warnings : warnings.slice(0, WARNINGS_SHOWN_AT_FIRST);
   const hidden = warnings.length - shown.length;
@@ -80,11 +84,11 @@ function fertilityCard() {
 }
 
 function numbers() {
-  const { countedCycles, averageLogged, variation, periodLength } = state.analysis.stats;
+  const { countedCycles, cycleLength, shortest, longest, periodLength } = state.analysis.stats;
   const stat = (value, label) => html`<div class="stat"><b>${value}</b><span>${label}</span></div>`;
   return html`<p class="eyebrow section-title">${copy.insights.numbers.title}</p><div class="stats">
-    ${stat(countedCycles ? copy.insights.numbers.days(Math.round(averageLogged)) : '–', countedCycles ? copy.insights.numbers.averageCycle : copy.insights.numbers.averageCycleNeedsData)}
-    ${stat(variation === null ? '–' : `±${count(Math.max(1, Math.round(variation)), 'day')}`, copy.insights.numbers.variation)}
+    ${stat(countedCycles ? copy.insights.numbers.days(Math.round(cycleLength)) : '–', countedCycles ? copy.insights.numbers.averageCycle : copy.insights.numbers.averageCycleNeedsData)}
+    ${stat(countedCycles > 1 ? `${shortest}–${longest}` : '–', copy.insights.numbers.shortestToLongest)}
     ${stat(copy.insights.numbers.days(periodLength), copy.insights.numbers.averagePeriod)}
     ${stat(countedCycles, copy.insights.numbers.cyclesLogged)}</div>`;
 }
@@ -93,10 +97,9 @@ const progressBar = (value, maximum, label) =>
   html`<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="${maximum}" aria-valuenow="${value}" aria-label="${label}"><i style="width:${(value / maximum) * 100}%"></i></div>`;
 
 function phaseTimingCard() {
-  const { personalShare, premenstrualDays, foundNoPattern } = state.analysis.timing;
+  const { personalShare, premenstrualDays } = state.analysis.timing;
   const share = percent(personalShare);
-  const standard = foundNoPattern ? copy.insights.timing.noPattern : copy.insights.timing.standard;
-  const text = share === 0 ? standard : copy.insights.timing.personal(share, premenstrualDays);
+  const text = share === 0 ? copy.insights.timing.standard : copy.insights.timing.personal(share, premenstrualDays);
   return html`<div class="card"><p class="eyebrow">${copy.insights.timing.title}</p><p class="m-0">${text}</p>${progressBar(share, 100, copy.insights.timing.progress)}</div>`;
 }
 
@@ -119,7 +122,7 @@ function patternSection() {
   }
   const premenstrual = pattern.phases.premenstrual;
   const cravings = premenstrual.topCravings.map(cravingById).filter(Boolean).map((craving) => `${craving.emoji} ${craving.label.toLowerCase()}`);
-  return html`<div class="card list-card">${PHASES.filter((phase) => !phaseIsEmpty(state.analysis.layout, phase)).map(patternRow)}</div>${premenstrual.hasEnoughCravings && html`<p class="foot card-note">${copy.insights.pattern.cravings(cravings.join(', '))}</p>`}${pattern.hardestStretch && html`<p class="foot card-note last">${copy.insights.pattern.hardestStretch(pattern.hardestStretch.fromDaysBefore)}</p>`}`;
+  return html`<div class="card list-card">${PHASES.map(patternRow)}</div>${premenstrual.hasEnoughCravings && html`<p class="foot card-note">${copy.insights.pattern.cravings(cravings.join(', '))}</p>`}${pattern.hardestStretch && html`<p class="foot card-note last">${copy.insights.pattern.hardestStretch(pattern.hardestStretch.fromDaysBefore)}</p>`}`;
 }
 
 function cycleRows() {
@@ -134,8 +137,8 @@ function cycleRows() {
     let detail = copy.insights.history.cycle(cycle.length, period?.loggedDays > 1 ? period.length : null, cycle.kind !== 'counted');
     if (cycle.kind === 'pregnancy') detail = copy.insights.history.pregnancyCycle(cycle.length);
     else if (cycle.markedForgotten) detail = copy.insights.history.forgotten(cycle.length);
-    else if (cycle.confirmedReal && cycle.length > LONGEST_TYPICAL_CYCLE) detail = copy.insights.history.irregular(cycle.length);
-    const isOdd = cycle.kind !== 'counted' && cycle.kind !== 'pregnancy' && !cycle.markedForgotten;
+    else if (cycle.confirmedReal && cycle.length > LONG_CYCLE_FROM) detail = copy.insights.history.irregular(cycle.length);
+    const isOdd = cycle.kind !== 'counted' && cycle.kind !== 'pregnancy' && !cycle.markedForgotten && !cycle.confirmedReal;
     rows.push({ label: `${dayAndMonth(cycle.start)} – ${dayAndMonth(addDays(cycle.end, -1))}`, detail, date: cycle.start, isOdd });
   }
   return rows;
@@ -148,7 +151,11 @@ function cycleHistory() {
     ${rows.length > shown.length && html`<button class="btn-text center" type="button" data-act="show-all-history">${copy.insights.history.showAll(rows.length)}</button>`}`;
 }
 
-const learnedSoFar = () => html`${numbers()}<p class="eyebrow section-title">${copy.insights.pattern.title}</p>${patternSection()}${phaseTimingCard()}${cycleHistory()}`;
+const phasePattern = () => html`<p class="eyebrow section-title">${copy.insights.pattern.title}</p>${patternSection()}${phaseTimingCard()}`;
+
+const learnedSoFar = () => html`${numbers()}${state.analysis.phasesApply && phasePattern()}${cycleHistory()}`;
+
+const showsFertility = () => Boolean(state.analysis.current) && state.analysis.phasesApply && !state.analysis.cyclesVary && !anyFeature('hidesPregnancyChance');
 
 function pregnancyCard(pregnancy) {
   return html`<div class="card hero">
@@ -160,19 +167,15 @@ function pregnancyCard(pregnancy) {
   </div>`;
 }
 
-const periodsStoppedCard = () => html`<div class="card hero"><p class="eyebrow">${copy.insights.nextPeriod}</p>
-  <p class="hero-date">${copy.noPeriods.title}</p><p class="sub mt-4">${copy.noPeriods.text}</p></div>`;
-
 function body() {
-  const { hasData, pregnancy, daysWithoutPeriod } = state.analysis;
-  if (!hasData) {
-    return html`<div class="empty roomy"><span class="big-emoji emoji">🔮</span><h2 class="headline">${copy.insights.emptyTitle}</h2>
+  const { hasData, pregnancy } = state.analysis;
+  if (!hasData && !pregnancy) {
+    return html`${bleedQuestionCard()}<div class="empty roomy"><span class="big-emoji emoji">🔮</span><h2 class="headline">${copy.insights.emptyTitle}</h2>
       <p class="sub">${copy.insights.emptyHint}</p></div>
       <button class="btn btn-primary" type="button" data-act="add-period-start">${copy.insights.addPeriodStart}</button>`;
   }
-  if (pregnancy) return html`${pregnancyCard(pregnancy)}${warningCards()}${learnedSoFar()}<p class="disclaimer">${copy.common.shortDisclaimer}</p>`;
-  if (daysWithoutPeriod) return html`${periodsStoppedCard()}${warningCards()}${learnedSoFar()}<p class="disclaimer">${copy.common.disclaimer}</p>`;
-  return html`${nextPeriodCard()}${laterPeriods()}${warningCards()}${anyFeature('hidesPregnancyChance') ? '' : fertilityCard()}${featureParts('insightsCards')}${learnedSoFar()}
+  if (pregnancy) return html`${pregnancyCard(pregnancy)}${bleedQuestionCard()}${warningCards()}${learnedSoFar()}<p class="disclaimer">${copy.common.shortDisclaimer}</p>`;
+  return html`${bleedQuestionCard()}${nextPeriodCard()}${laterPeriods()}${warningCards()}${showsFertility() && fertilityCard()}${featureParts('insightsCards')}${learnedSoFar()}
     <p class="disclaimer">${copy.common.disclaimer}</p>`;
 }
 

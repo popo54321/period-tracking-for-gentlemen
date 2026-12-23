@@ -2,7 +2,8 @@ import { addDays } from '../core/dates.js';
 import { LAST_DAY } from '../core/periods.js';
 import { showToast } from '../ui/toast.js';
 import { vibrate } from '../ui/device.js';
-import { replaceData, state, store } from './state.js';
+import { BLEED_ANSWER } from '../core/set-aside.js';
+import { refresh, replaceData, state, store } from './state.js';
 import { render } from './shell.js';
 
 // Call before changing the log. The function it returns puts everything back.
@@ -14,6 +15,14 @@ export function prepareUndo() {
   };
 }
 
+function countBleedOnAsPeriod(date) {
+  refresh();
+  const bleed = state.analysis.setAside.find(({ start, end }) => start <= date && date <= end);
+  if (!bleed) return;
+  state.data.bleedNotes[bleed.start] = BLEED_ANSWER.period;
+  store.save(state.data);
+}
+
 // Moving the last day earlier would otherwise leave the old mark behind it.
 export function saveDay(date, entry) {
   const later = [1, 2, 3].map((days) => addDays(date, days)).filter((day) => state.data.logs[day]?.flow === LAST_DAY);
@@ -21,11 +30,12 @@ export function saveDay(date, entry) {
   store.writeDay(state.data, date, entry);
 }
 
-export function editDay(date, change, { message, vibration = 'confirm', keepScroll = false } = {}) {
+export function editDay(date, change, { message, vibration = 'confirm', keepScroll = false, isSurelyPeriod = false } = {}) {
   const undo = prepareUndo();
   const entry = structuredClone(state.data.logs[date] ?? {});
   change(entry);
   saveDay(date, entry);
+  if (isSurelyPeriod) countBleedOnAsPeriod(date);
   vibrate(vibration);
   render({ keepScroll });
   if (message) showToast(message, { undo });
