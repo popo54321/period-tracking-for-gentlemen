@@ -5,8 +5,6 @@ import { copy, edition, featureParts } from '../edition.js';
 import { state, store, replaceData } from '../state.js';
 import { render } from '../shell.js';
 import { applyTheme, THEMES } from '../theme.js';
-import { keepLanguage } from '../../ui/language.js';
-import { languageButtons } from '../language-picker.js';
 import { pregnancySettings } from '../pregnancy-mode.js';
 import { exportBackup, watchBackupPicker } from '../backup.js';
 import { checkForUpdate } from '../update.js';
@@ -25,9 +23,6 @@ function featureGroups() {
 
 const featureHandles = (act) => edition.features.some((feature) => Object.hasOwn(feature.actions ?? {}, act));
 
-const languagePicker = () => html`<p class="eyebrow section-title">${copy.settings.language}</p>
-    ${languageButtons()}`;
-
 function themePicker() {
   const chosen = state.data.settings.theme;
   return html`<p class="eyebrow section-title">${copy.settings.appearance}</p>
@@ -38,7 +33,6 @@ function themePicker() {
 
 export function eraseEverything() {
   store.wipe();
-  keepLanguage();
   replaceData(store.load());
   applyTheme();
   state.view.onboardingStep = 0;
@@ -54,7 +48,6 @@ export const settingsScreen = {
     return html`<header class="screen-head"><h1 class="title1">${copy.settings.title}</h1></header>
       ${groups.map((group, index) => settingsGroup({ ...group, isFirst: index === 0 }))}
       ${pregnancySettings()}
-      ${languagePicker()}
       ${themePicker()}
       ${settingsGroup({
         title: copy.settings.yourData,

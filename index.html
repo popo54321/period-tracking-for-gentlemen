@@ -36,10 +36,7 @@
         if (isHandled || app.childElementCount || document.querySelector('.lock')) return;
         isHandled = true;
         if (recall()) {
-          const inThai = (() => { try { return localStorage.getItem('watchout.language') === 'th'; } catch { return false; } })();
-          app.innerHTML = inThai
-            ? "<p class='noscript'>เปิด WATCHOUT! ไม่ขึ้น ลองปิดแล้วเปิดใหม่ ข้อมูลยังอยู่ในเครื่องนี้</p>"
-            : "<p class='noscript'>WATCHOUT! didn't load. Close it and open it again. Your data is still on this phone.</p>";
+          app.innerHTML = "<p class='noscript'>WATCHOUT! didn't load. Close it and open it again. Your data is still on this phone.</p>";
           remember('');
           return;
         }

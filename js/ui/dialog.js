@@ -1,5 +1,4 @@
 import { html } from './html.js';
-import { words } from './words.js';
 import { openLayer, dismissLayer } from './layers.js';
 import { afterNextPaint, vibrate } from './device.js';
 
@@ -33,7 +32,7 @@ function holdToConfirm(button, onComplete) {
   button.addEventListener('contextmenu', (event) => event.preventDefault());
 }
 
-export function confirmAction({ title, message, confirmLabel, cancelLabel = words.cancel, tone = 'danger', hold = false, alternative, onConfirm }) {
+export function confirmAction({ title, message, confirmLabel, cancelLabel = 'Cancel', tone = 'danger', hold = false, alternative, onConfirm }) {
   const scrim = document.createElement('div');
   scrim.className = 'scrim dialog-scrim';
   const dialog = document.createElement('div');

@@ -1,4 +1,4 @@
-const VERSION = 'watchout-1.6.0';
+const VERSION = 'watchout-1.7.0';
 const FILES = [
   './',
   './index.html',
@@ -13,7 +13,6 @@ const FILES = [
   './js/app/edition.js',
   './js/app/info-sheets.js',
   './js/app/install-hint.js',
-  './js/app/language-picker.js',
   './js/app/log-sections.js',
   './js/app/log-sheet.js',
   './js/app/keep-current.js',
@@ -48,10 +47,6 @@ const FILES = [
   './js/core/store.js',
   './js/edition/content.js',
   './js/edition/copy.js',
-  './js/edition/en/content.js',
-  './js/edition/en/copy.js',
-  './js/edition/th/content.js',
-  './js/edition/th/copy.js',
   './js/edition/edition.js',
   './js/edition/features/log-source.js',
   './js/edition/features/passkey.js',
@@ -71,12 +66,10 @@ const FILES = [
   './js/ui/gestures.js',
   './js/ui/html.js',
   './js/ui/icons.js',
-  './js/ui/language.js',
   './js/ui/layers.js',
   './js/ui/ring.js',
   './js/ui/sheet.js',
   './js/ui/toast.js',
-  './js/ui/words.js',
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',
   './icons/icon-512.png',

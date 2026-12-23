@@ -11,7 +11,6 @@ import { state, store, today } from '../state.js';
 import { render } from '../shell.js';
 import { editDay } from '../day-edits.js';
 import { wordmark } from '../phase-view.js';
-import { languageButtons } from '../language-picker.js';
 import { weekdayHeadings } from './calendar.js';
 
 const AFTER_SETUP_MS = 400;
@@ -19,7 +18,6 @@ const DEMO_RING_SIZE = 160;
 
 const welcomeStep = {
   render: () => html`<div class="grow">
-      ${languageButtons()}
       <div class="center mt-8">${demoRing(DEMO_RING_SIZE)}</div>
       <div class="center mt-16">${wordmark(true)}</div>
       <p class="sub center mt-4">${copy.onboarding.tagline}</p>

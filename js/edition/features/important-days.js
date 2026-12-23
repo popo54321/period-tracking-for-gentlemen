@@ -3,10 +3,11 @@ import { showToast } from '../../ui/toast.js';
 import { vibrate } from '../../ui/device.js';
 import { openSheet } from '../../ui/sheet.js';
 import { dayAndMonth } from '../../ui/format.js';
-import { addDays } from '../../core/dates.js';
+import { addDays, daysBetween, isIsoDate } from '../../core/dates.js';
 import { KINDS, cleanImportantDays, nextOccurrence, reminderDates, upcomingImportantDays } from '../../core/important-days.js';
 import { calendarFile } from '../../core/calendar-file.js';
 import { persist, state, today } from '../../app/state.js';
+import { recall, remember } from '../../app/device-memory.js';
 import { render } from '../../app/shell.js';
 import { saveFile } from '../../app/backup.js';
 import { linkRow } from '../../app/settings-rows.js';
@@ -16,6 +17,10 @@ import { copy } from '../copy.js';
 
 const DAYS_AHEAD_ON_TODAY = 45;
 const MOST_SHOWN_ON_TODAY = 3;
+const PERIODS_BEFORE_OFFERING = 2;
+const DAYS_UNTIL_OFFERED_AGAIN = 140;
+const LAST_OFFER = 'calendarOffer';
+const DECLINED = 'no';
 const EMOJI = { birthday: '🎂', anniversary: '💍', other: '⭐' };
 
 const savedDays = () => cleanImportantDays(state.data.settings.importantDays);
@@ -119,17 +124,33 @@ function importantDayEvents() {
   });
 }
 
+// Offered once her second period is in, and again when the dates already added start to run out.
+function calendarOffer() {
+  const lastAnswer = recall(LAST_OFFER);
+  const isAgain = isIsoDate(lastAnswer);
+  const isTooSoon = isAgain ? daysBetween(lastAnswer, today()) < DAYS_UNTIL_OFFERED_AGAIN : lastAnswer === DECLINED;
+  if (isTooSoon || !state.data.settings.birthControl || state.analysis.periods.length < PERIODS_BEFORE_OFFERING || !cycleEvents().length) return [];
+  const words = copy.calendarExport;
+  return html`<div class="card due-prompt"><p class="headline">${emoji('📅')} ${isAgain ? words.offerAgainTitle : words.offerTitle}</p>
+    <p class="foot before-buttons">${isAgain ? words.offerAgainText : words.offerText}</p>
+    <div class="btns"><button class="btn btn-secondary btn-sm" type="button" data-act="add-to-calendar">${words.offerYes}</button><button class="btn btn-secondary btn-sm" type="button" data-act="decline-calendar">${words.offerNo}</button></div></div>`;
+}
+
 async function addToCalendar() {
   const events = [...cycleEvents(), ...importantDayEvents()];
   if (!events.length) return showToast(copy.calendarExport.nothing);
   const file = new File([calendarFile({ name: 'WATCHOUT!', events })], `watchout-${today()}.ics`, { type: 'text/calendar' });
   const outcome = await saveFile(file, copy.calendarExport.button);
-  if (outcome) showToast(outcome === 'shared' ? copy.calendarExport.shared : copy.calendarExport.downloaded);
+  if (!outcome) return;
+  remember(LAST_OFFER, today());
+  render({ keepScroll: true });
+  showToast(outcome === 'shared' ? copy.calendarExport.shared : copy.calendarExport.downloaded);
 }
 
 export const importantDays = {
   settings: { importantDays: [] },
   todayRows: upcomingRows,
+  todayCards: calendarOffer,
   settingsSections: () => [
     { title: text().title, rows: [...soonestFirst(savedDays()).map(dayRow), linkRow({ act: 'add-important-day', emoji: '➕', label: text().add })], note: savedDays().length ? text().settingsNote : text().none },
     { title: copy.calendarExport.title, rows: [linkRow({ act: 'add-to-calendar', emoji: '📅', label: copy.calendarExport.button })], note: copy.calendarExport.note },
@@ -138,5 +159,9 @@ export const importantDays = {
     'add-important-day': () => openDayEditor(),
     'edit-important-day': ({ dataset: { id } }) => openDayEditor(savedDays().find((day) => day.id === id)),
     'add-to-calendar': addToCalendar,
+    'decline-calendar': () => {
+      remember(LAST_OFFER, DECLINED);
+      render({ keepScroll: true });
+    },
   },
 };

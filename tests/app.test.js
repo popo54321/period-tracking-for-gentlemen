@@ -236,25 +236,29 @@ test('"Not yet" keeps the late advice, and a coil shows no lateness on any scree
   assert.deepEqual(errors, []);
 });
 
-test('Thai can be chosen before setup, shows on every screen, and survives erasing', { skip: whyItCannotRun() }, async (t) => {
-  const { page, errors, storageKey, fill } = await openApp(t);
-  await page.click('[data-act=choose-language][data-language=th]');
-  await page.waitForSelector('html[lang=th]');
-  assert.match(await page.innerText('[data-act=onboarding-next]'), /[ก-๙]/);
-  await fill({}, { logs: periodLogs(['2026-10-12', '2026-11-09', '2026-12-07'], { days: 4 }) });
-  const brands = /WATCHOUT!|MY CYCLE\.?|My Cycle|PIN|PMDD|PMS|LH|FSH|English|\/ Language/gi;
-  for (const tab of ['today', 'guide', 'calendar', 'insights', 'settings']) {
-    await page.click(`[data-tab=${tab}]`);
-    assert.doesNotMatch((await page.innerText('body')).replace(brands, ''), /[A-Za-z]{3,}/, tab);
-  }
-  assert.match(await page.evaluate((key) => localStorage.getItem(key.replace('v1', 'language')), storageKey), /th/);
-  await page.evaluate(async () => {
-    const { store } = await import('./js/app/state.js');
-    const { keepLanguage } = await import('./js/ui/language.js');
-    store.wipe();
-    keepLanguage();
-  });
+test('calendar reminders are offered after the second period, and stay away once declined', { skip: whyItCannotRun() }, async (t) => {
+  const { page, errors, fill } = await openApp(t);
+  const settings = { theme: 'light', birthControl: 'none' };
+  await fill({ settings }, { logs: periodLogs(['2026-12-07'], { days: 4 }) });
+  assert.equal(await page.locator('[data-act=decline-calendar]').count(), 0);
+  await fill({ settings }, { logs: periodLogs(['2026-11-09', '2026-12-07'], { days: 4 }) });
+  const download = page.waitForEvent('download');
+  await page.click('#app [data-act=add-to-calendar]');
+  const text = await (await import('node:fs/promises')).readFile(await (await download).path(), 'utf8');
+  assert.equal(text.match(/UID:period-/g).length, 6);
+  assert.equal(await page.locator('[data-act=decline-calendar]').count(), 0);
+  await page.evaluate(() => localStorage.setItem('watchout.calendarOffer', '2026-07-01'));
   await page.reload();
-  assert.equal(await page.getAttribute('html', 'lang'), 'th');
+  await page.click('[data-act=decline-calendar]');
+  await page.reload();
+  await page.waitForSelector('.ring-num');
+  assert.equal(await page.locator('[data-act=decline-calendar]').count(), 0);
+  await page.click('[data-tab=guide]');
+  for (const id of ['pcos', 'perimenopause', 'trying', 'loss']) {
+    await page.click(`[data-act=open-handbook][data-value=${id}]`);
+    await page.waitForSelector('.sheet.show .prose p');
+    await page.goBack();
+    await page.clock.runFor(500);
+  }
   assert.deepEqual(errors, []);
 });

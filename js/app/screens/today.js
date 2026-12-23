@@ -260,7 +260,7 @@ export const todayActions = {
     const list = (items) => html`<ul>${items.map((item) => html`<li>${item}</li>`)}</ul>`;
     openInfoSheet(copy.today.inAMoodTitle, html`<h3>${copy.today.inAMoodSay}</h3>${list(content.inAMood.say)}
       <h3>${copy.today.inAMoodAvoid}</h3>${list(content.inAMood.avoid)}
-      <h3>${copy.today.inAMoodThisWeek}</h3><p>${content.outlook[phase].tip}</p>${list(content.advice[phase].avoid.map((item) => copy.today.dont(item)))}`);
+      <h3>${copy.today.inAMoodThisWeek}</h3><p>${content.outlook[phase].tip}</p>${list(content.advice[phase].avoid.map((item) => `Don't: ${item.charAt(0).toLowerCase()}${item.slice(1)}`))}`);
   },
   'not-started-yet': () => {
     remember('dueSnooze', today());
