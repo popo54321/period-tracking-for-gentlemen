@@ -1,8 +1,8 @@
 import { toLocalDate } from '../core/dates.js';
+import { words } from './words.js';
 
-const LOCALE = 'en-GB';
 const formatter = (options) => {
-  const format = new Intl.DateTimeFormat(LOCALE, options);
+  const format = new Intl.DateTimeFormat(words.locale, options);
   return (isoDate) => format.format(toLocalDate(isoDate));
 };
 
@@ -13,11 +13,11 @@ export const dayMonthYear = formatter({ day: 'numeric', month: 'short', year: 'n
 const monthAndYearOfDate = formatter({ month: 'long', year: 'numeric' });
 export const monthAndYear = (yearMonth) => monthAndYearOfDate(`${yearMonth}-01`);
 
-export const count = (amount, noun) => `${amount} ${noun}${amount === 1 ? '' : 's'}`;
+export const { count } = words;
 
 export const percent = (share) => Math.round(share * 100);
 
 export function chancePercent(chance) {
   if (chance.percent === null) return '';
-  return chance.percent === '<1' ? ' · <1%' : ` · ~${chance.percent}%`;
+  return chance.percent === '<1' ? ` · ${words.tiny}` : ` · ~${chance.percent}%`;
 }

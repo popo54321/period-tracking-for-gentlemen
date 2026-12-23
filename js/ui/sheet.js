@@ -1,4 +1,5 @@
 import { html } from './html.js';
+import { words } from './words.js';
 import { ICONS } from './icons.js';
 import { openLayer, dismissLayer } from './layers.js';
 import { afterNextPaint } from './device.js';
@@ -94,7 +95,7 @@ export function openSheet({ title, header, body, footer, onRender, hasUnsavedCha
     element: sheet,
     render() {
       parts.head.innerHTML = String(html`${header ? header(titleId) : html`<h2 class="title2" id="${titleId}" tabindex="-1">${title}</h2>`}
-        <button class="icon-btn" type="button" data-close aria-label="Close">${ICONS.close}</button>`);
+        <button class="icon-btn" type="button" data-close aria-label="${words.close}">${ICONS.close}</button>`);
       parts.body.innerHTML = String(body());
       if (parts.foot) parts.foot.innerHTML = String(footer());
       onRender?.(sheet, controller);

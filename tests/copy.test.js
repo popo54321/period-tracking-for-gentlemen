@@ -41,3 +41,23 @@ test('every piece of wording the code asks for exists', () => {
 test('every piece of guide content the code asks for exists', () => {
   assert.deepEqual(missingPaths('content', content), []);
 });
+
+const shapeOf = (value) => {
+  if (Array.isArray(value)) return value.map(shapeOf);
+  if (typeof value === 'function') return `function of ${value.length}`;
+  if (value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, shapeOf(inner)]));
+  return typeof value;
+};
+const facts = (value) => JSON.stringify(value, (key, inner) => (['id', 'emoji', 'research', 'group', 'cravings'].includes(key) || typeof inner === 'object' ? inner : undefined));
+
+test('Thai has every piece of wording that English has', async () => {
+  const [english, thai] = await Promise.all(['en', 'th'].map((language) => import(`../js/edition/${language}/copy.js`)));
+  assert.deepEqual(shapeOf(thai.copy), shapeOf(english.copy));
+});
+
+test('Thai guide content has the same entries, research labels and ids as English', async () => {
+  const [english, thai] = await Promise.all(['en', 'th'].map((language) => import(`../js/edition/${language}/content.js`)));
+  assert.deepEqual(shapeOf({ ...thai }), shapeOf({ ...english }));
+  const comparable = ({ topics, topicGroups, ...rest }) => ({ ...rest, topics: topics.map((topic) => ({ ...topic, group: topicGroups.indexOf(topic.group) })) });
+  assert.equal(facts(comparable({ ...thai })), facts(comparable({ ...english })));
+});

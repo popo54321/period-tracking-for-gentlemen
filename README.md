@@ -6,6 +6,9 @@ WATCHOUT! helps you keep track of your partner's cycle: what day it is, which ph
 
 **Open the app:** https://popo54321.github.io/period-tracking-for-gentlemen/
 
+
+The app speaks English and Thai. The switch is on the welcome screen and in Settings. Each language has its own text in `js/edition/en` and `js/edition/th`, and a test checks that neither misses a line.
+
 ## Install it on your phone
 
 **iPhone (Safari):** open the link → tap Share (square with arrow) → **Add to Home Screen** → **Add**.

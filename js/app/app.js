@@ -9,6 +9,8 @@ import { handleActions, registerActions } from './actions.js';
 import { registerScreen, render, shellActions, followAddress } from './shell.js';
 import { applyTheme, followSystemTheme } from './theme.js';
 import { installActions } from './install-hint.js';
+import { languageActions } from './language-picker.js';
+import { language } from '../ui/language.js';
 import { infoActions } from './info-sheets.js';
 import { pregnancyActions } from './pregnancy-mode.js';
 import { keepCurrent } from './keep-current.js';
@@ -31,7 +33,7 @@ const SCREENS = {
 
 const SHARED_ACTIONS = [
   shellActions, todayActions, guideActions, calendarActions, insightsActions, settingsActions, onboardingActions,
-  installActions, infoActions, pregnancyActions, backupActions,
+  installActions, infoActions, languageActions, pregnancyActions, backupActions,
 ];
 
 function storeFor({ storageKey, name, logSheet, features, otherApp }) {
@@ -60,6 +62,7 @@ function passGatesThenRender() {
 
 export function startApp(chosenEdition) {
   useEdition(chosenEdition);
+  document.documentElement.lang = language;
   openStore(storeFor(edition));
   applyTheme();
   followSystemTheme();

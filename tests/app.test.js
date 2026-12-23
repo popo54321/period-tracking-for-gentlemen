@@ -235,3 +235,26 @@ test('"Not yet" keeps the late advice, and a coil shows no lateness on any scree
   }
   assert.deepEqual(errors, []);
 });
+
+test('Thai can be chosen before setup, shows on every screen, and survives erasing', { skip: whyItCannotRun() }, async (t) => {
+  const { page, errors, storageKey, fill } = await openApp(t);
+  await page.click('[data-act=choose-language][data-language=th]');
+  await page.waitForSelector('html[lang=th]');
+  assert.match(await page.innerText('[data-act=onboarding-next]'), /[ก-๙]/);
+  await fill({}, { logs: periodLogs(['2026-10-12', '2026-11-09', '2026-12-07'], { days: 4 }) });
+  const brands = /WATCHOUT!|MY CYCLE\.?|My Cycle|PIN|PMDD|PMS|LH|FSH|English|\/ Language/gi;
+  for (const tab of ['today', 'guide', 'calendar', 'insights', 'settings']) {
+    await page.click(`[data-tab=${tab}]`);
+    assert.doesNotMatch((await page.innerText('body')).replace(brands, ''), /[A-Za-z]{3,}/, tab);
+  }
+  assert.match(await page.evaluate((key) => localStorage.getItem(key.replace('v1', 'language')), storageKey), /th/);
+  await page.evaluate(async () => {
+    const { store } = await import('./js/app/state.js');
+    const { keepLanguage } = await import('./js/ui/language.js');
+    store.wipe();
+    keepLanguage();
+  });
+  await page.reload();
+  assert.equal(await page.getAttribute('html', 'lang'), 'th');
+  assert.deepEqual(errors, []);
+});
