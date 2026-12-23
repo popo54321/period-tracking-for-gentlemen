@@ -1,3 +1,8 @@
+import { ignoreClicksFor } from './gestures.js';
+
+// A double tap must not press whatever appears under the finger next.
+const FALL_THROUGH_MS = 350;
+
 const layers = [];
 let background = [];
 
@@ -17,13 +22,18 @@ export function openLayer(layer) {
   layers.push(layer);
   history.pushState({ layerDepth: layers.length }, '');
   syncWithStack();
+  ignoreClicksFor(FALL_THROUGH_MS);
 }
 
 function requestDismissTop() {
   const top = layers.at(-1);
-  if (!top) return;
-  if (top.mustStay?.()) top.onStayRequested();
-  else history.back();
+  if (!top || top.isClosing) return;
+  if (top.mustStay?.()) {
+    top.onStayRequested();
+    return;
+  }
+  top.isClosing = true;
+  history.back();
 }
 
 export function dismissLayer(layer, { discardChanges = false } = {}) {
@@ -34,12 +44,19 @@ export function dismissLayer(layer, { discardChanges = false } = {}) {
 
 export function dismissAllLayers() {
   if (!layers.length) return;
-  for (const layer of layers) layer.mustStay = null;
+  for (const layer of layers) {
+    layer.onForcedClose?.();
+    layer.mustStay = null;
+  }
   history.go(-layers.length);
 }
 
 addEventListener('popstate', (event) => {
   const depth = event.state?.layerDepth ?? 0;
+  if (depth > layers.length) {
+    history.go(layers.length - depth);
+    return;
+  }
   while (layers.length > depth) {
     const top = layers.at(-1);
     if (top.mustStay?.()) {
@@ -48,9 +65,10 @@ addEventListener('popstate', (event) => {
       break;
     }
     layers.pop();
+    syncWithStack();
     top.close();
+    ignoreClicksFor(FALL_THROUGH_MS);
   }
-  syncWithStack();
 });
 
 addEventListener('keydown', (event) => {

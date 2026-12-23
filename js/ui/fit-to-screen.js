@@ -4,7 +4,7 @@ const RESIZE_SETTLE_MS = 150;
 
 let zoomedViewport = null;
 
-export const viewportSize = () => zoomedViewport ?? { width: innerWidth, height: innerHeight };
+const viewportSize = () => zoomedViewport ?? { width: innerWidth, height: innerHeight };
 
 export const ringSize = () => {
   const { width, height } = viewportSize();

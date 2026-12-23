@@ -7,9 +7,9 @@ import { state, refresh, today } from './state.js';
 
 export const TABS = ['today', 'guide', 'calendar', 'insights', 'settings'];
 const ONBOARDING = 'onboarding';
-const DAY_CHECK_MS = 60_000;
 
 const screens = new Map();
+let shownDay = null;
 const appElement = () => document.getElementById('app');
 const tabBar = () => document.getElementById('tabbar');
 
@@ -24,6 +24,7 @@ function renderTabBar() {
 export function render({ keepScroll = false, scrollToTop = false, slide = 0 } = {}) {
   if (state.view.covered) return;
   refresh();
+  shownDay = today();
   const app = appElement();
   if (!state.data.onboarded) {
     tabBar().hidden = true;
@@ -42,6 +43,20 @@ export function render({ keepScroll = false, scrollToTop = false, slide = 0 } = 
   else if (keepScroll || slide) scrollTo(0, scrolledTo);
 }
 
+const pageAddress = () => location.pathname + location.search;
+
+function showTab(id) {
+  state.view.tab = id;
+  if (id !== 'calendar') state.view.calendarHint = false;
+  render();
+  scrollTo(0, 0);
+}
+
+function tabInAddress() {
+  const id = location.hash.slice(1);
+  return TABS.includes(id) ? id : 'today';
+}
+
 export function switchTab(id, { phase = null } = {}) {
   if (id === 'guide') state.view.guidePhase = phase;
   if (state.view.tab === id) {
@@ -51,29 +66,25 @@ export function switchTab(id, { phase = null } = {}) {
     }
     return;
   }
-  state.view.tab = id;
-  if (id !== 'calendar') state.view.calendarHint = false;
+  const wasToday = state.view.tab === 'today';
+  showTab(id);
   vibrate('select');
-  history.replaceState(history.state, '', `#${id}`);
-  render();
-  scrollTo(0, 0);
+  if (wasToday) history.pushState({ layerDepth: 0, cameFromToday: true }, '', `#${id}`);
+  else if (id === 'today' && history.state?.cameFromToday) history.back();
+  else history.replaceState(history.state, '', id === 'today' ? pageAddress() : `#${id}`);
 }
 
-export function showTabFromAddress() {
-  const requested = location.hash.slice(1);
-  if (TABS.includes(requested)) state.view.tab = requested;
-  const address = location.pathname + location.search + (state.view.tab === 'today' ? '' : `#${state.view.tab}`);
-  history.replaceState({ layerDepth: 0 }, '', address);
+export function followAddress() {
+  history.scrollRestoration = 'manual';
+  state.view.tab = tabInAddress();
+  const address = state.view.tab === 'today' ? pageAddress() : `#${state.view.tab}`;
+  history.replaceState({ layerDepth: 0, cameFromToday: history.state?.cameFromToday }, '', address);
+  addEventListener('popstate', () => {
+    if (state.data.onboarded && !hasOpenLayers() && tabInAddress() !== state.view.tab) showTab(tabInAddress());
+  });
 }
 
-export function rerenderWhenTheDayChanges() {
-  let shownDay = today();
-  setInterval(() => {
-    if (today() === shownDay || state.view.covered) return;
-    shownDay = today();
-    if (!hasOpenLayers()) render({ keepScroll: true });
-  }, DAY_CHECK_MS);
-}
+export const showsAnEarlierDay = () => shownDay !== today();
 
 export const shellActions = {
   'switch-tab': (trigger) => switchTab(trigger.dataset.tab),

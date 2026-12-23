@@ -57,7 +57,7 @@ function dragToDismiss(sheet, dismiss) {
   }
 }
 
-export function openSheet({ title, header, body, footer, onRender, hasUnsavedChanges, confirmDiscard, onClose }) {
+export function openSheet({ title, header, body, footer, onRender, hasUnsavedChanges, confirmDiscard, onForcedClose, onClose }) {
   const titleId = `sheet-title-${++sheetsOpened}`;
   const scrim = createElement('scrim');
   const sheet = createElement('sheet', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId });
@@ -78,6 +78,7 @@ export function openSheet({ title, header, body, footer, onRender, hasUnsavedCha
     locksScroll: true,
     mustStay: hasUnsavedChanges,
     onStayRequested: confirmDiscard,
+    onForcedClose,
     close() {
       sheet.classList.add('closing');
       sheet.classList.remove('show');

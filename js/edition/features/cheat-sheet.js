@@ -4,6 +4,7 @@ import { vibrate } from '../../ui/device.js';
 import { openSheet } from '../../ui/sheet.js';
 import { persist, state } from '../../app/state.js';
 import { render } from '../../app/shell.js';
+import { guardUnsaved } from '../../app/unsaved.js';
 import { linkRow } from '../../app/settings-rows.js';
 import { copy } from '../copy.js';
 
@@ -28,8 +29,10 @@ function todayRow(phase) {
 
 function openEditor() {
   const draft = savedSheet();
-  openSheet({
+  const opened = JSON.stringify(draft);
+  const sheet = openSheet({
     title: copy.cheatSheet.title,
+    ...guardUnsaved(() => JSON.stringify(draft) !== opened, () => sheet),
     body: () => html`${FIELDS.map((field) => html`<label class="field"><span class="field-label">${copy.cheatSheet.fields[field].label}</span><input type="text" maxlength="${LONGEST_ANSWER}" data-field="${field}" value="${draft[field]}" placeholder="${copy.cheatSheet.fields[field].placeholder}"></label>`)}
       <p class="foot mt-8">${copy.cheatSheet.note}</p>`,
     footer: () => html`<button class="btn btn-primary" type="button" data-save>${copy.cheatSheet.save}</button>`,
@@ -39,7 +42,7 @@ function openEditor() {
         state.data.settings.cheatSheet = Object.fromEntries(FIELDS.map((field) => [field, draft[field].trim()]));
         persist();
         vibrate('confirm');
-        controller.close();
+        controller.discardAndClose();
         render({ keepScroll: true });
         showToast(copy.cheatSheet.saved);
       };

@@ -24,6 +24,28 @@
   <div id="overlays"></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <noscript><p class="noscript">WATCHOUT! needs JavaScript turned on.</p></noscript>
+  <script>
+    // While an update arrives a file can fail to load. Try once more, so the screen doesn't stay blank.
+    (() => {
+      const FLAG = 'watchout.retried';
+      const app = document.getElementById('app');
+      const recall = () => { try { return sessionStorage.getItem(FLAG); } catch { return 'yes'; } };
+      const remember = (value) => { try { sessionStorage.setItem(FLAG, value); } catch { /* storage is off */ } };
+      let isHandled = false;
+      addEventListener('error', () => {
+        if (isHandled || app.childElementCount || document.querySelector('.lock')) return;
+        isHandled = true;
+        if (recall()) {
+          app.innerHTML = "<p class='noscript'>WATCHOUT! didn't load. Close it and open it again. Your data is still on this phone.</p>";
+          remember('');
+          return;
+        }
+        remember('yes');
+        setTimeout(() => location.reload(), 800);
+      }, true);
+      addEventListener('load', () => app.childElementCount && !isHandled && remember(''));
+    })();
+  </script>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>

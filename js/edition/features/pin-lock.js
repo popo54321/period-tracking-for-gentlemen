@@ -1,9 +1,10 @@
 import { html, trustedHtml } from '../../ui/html.js';
 import { openSheet } from '../../ui/sheet.js';
 import { confirmAction } from '../../ui/dialog.js';
-import { showToast } from '../../ui/toast.js';
+import { hideToast, showToast } from '../../ui/toast.js';
 import { prefersReducedMotion, vibrate } from '../../ui/device.js';
 import { dismissAllLayers } from '../../ui/layers.js';
+import { recall, remember } from '../../app/device-memory.js';
 import { state, store } from '../../app/state.js';
 import { render } from '../../app/shell.js';
 import { wordmark } from '../../app/phase-view.js';
@@ -30,7 +31,6 @@ const ICONS = {
 };
 
 let passkeyReady = false;
-let failedTries = 0;
 let hiddenAt = null;
 
 const toHex = (bytes) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
@@ -57,7 +57,9 @@ async function savePin(pin) {
   store.save(state.data);
 }
 
-const pinMatches = async (pin) => !state.data.pin || (await hashPin(pin, state.data.pin.salt)) === state.data.pin.hash;
+// A damaged PIN could never be typed correctly, so it counts as none.
+const savedPin = () => (typeof state.data.pin?.salt === 'string' && typeof state.data.pin.hash === 'string' ? state.data.pin : null);
+const pinMatches = async (pin) => !savedPin() || (await hashPin(pin, savedPin().salt)) === savedPin().hash;
 
 const pinDots = () => html`<div class="pin-dots" aria-hidden="true">${Array.from({ length: PIN_LENGTH }, () => html`<i></i>`)}</div>`;
 
@@ -123,17 +125,17 @@ function showPinError(root, message) {
 
 function coolDown(lock) {
   const message = lock.querySelector('.pin-msg');
-  let secondsLeft = COOLDOWN_SECONDS;
+  const until = Number(recall('lockedUntil'));
   lock.dataset.disabled = 'true';
   showPinError(lock, '');
   const tick = () => {
-    message.textContent = copy.pin.tooManyTries(`0:${String(secondsLeft).padStart(2, '0')}`);
-    if (secondsLeft-- > 0) {
+    const secondsLeft = Math.min(COOLDOWN_SECONDS, Math.ceil((until - Date.now()) / 1000));
+    if (secondsLeft > 0) {
+      message.textContent = copy.pin.tooManyTries(`0:${String(secondsLeft).padStart(2, '0')}`);
       setTimeout(tick, 1000);
       return;
     }
     lock.dataset.disabled = 'false';
-    failedTries = 0;
     message.textContent = '';
   };
   tick();
@@ -142,6 +144,7 @@ function coolDown(lock) {
 function showLockScreen(onUnlock) {
   state.view.covered = true;
   dismissAllLayers();
+  hideToast();
   const app = document.getElementById('app');
   const tabBar = document.getElementById('tabbar');
   const lock = document.createElement('div');
@@ -158,8 +161,9 @@ function showLockScreen(onUnlock) {
   tabBar.hidden = true;
 
   const unlock = () => {
-    failedTries = 0;
+    remember('failedTries', 0);
     state.view.covered = false;
+    dismissAllLayers();
     lock.remove();
     app.removeAttribute('aria-hidden');
     onUnlock();
@@ -193,11 +197,18 @@ function showLockScreen(onUnlock) {
       unlock();
       return;
     }
-    failedTries += 1;
+    const failedTries = Number(recall('failedTries')) + 1;
     reset();
-    if (failedTries >= TRIES_BEFORE_COOLDOWN) coolDown(lock);
-    else showPinError(lock, copy.pin.wrong);
+    if (failedTries < TRIES_BEFORE_COOLDOWN) {
+      remember('failedTries', failedTries);
+      showPinError(lock, copy.pin.wrong);
+      return;
+    }
+    remember('failedTries', 0);
+    remember('lockedUntil', Date.now() + COOLDOWN_SECONDS * 1000);
+    coolDown(lock);
   });
+  if (Number(recall('lockedUntil')) > Date.now()) coolDown(lock);
 
   lock.querySelector('[data-forgot]').onclick = () => confirmAction({
     title: copy.pin.forgotTitle,
@@ -259,24 +270,24 @@ function openPinSetup(mode, onDone = () => render({ keepScroll: true })) {
   });
 }
 
+function savePasskey(passkey, message) {
+  state.data.bio = passkey;
+  store.save(state.data);
+  render({ keepScroll: true });
+  showToast(message);
+}
+
 async function togglePasskey() {
   if (state.data.bio) {
-    state.data.bio = null;
-    store.save(state.data);
-    render({ keepScroll: true });
-    showToast(copy.pin.passkeyOff);
+    savePasskey(null, copy.pin.passkeyOff);
     return;
   }
   try {
-    state.data.bio = await createPasskey(copy.appName);
-    if (!(await confirmWithPasskey(state.data.bio))) throw new Error('The new passkey could not be confirmed');
-    store.save(state.data);
+    const passkey = await createPasskey(copy.appName);
+    if (!(await confirmWithPasskey(passkey))) throw new Error('The new passkey could not be confirmed');
     vibrate('confirm');
-    render({ keepScroll: true });
-    showToast(copy.pin.passkeyOn);
+    savePasskey(passkey, copy.pin.passkeyOn);
   } catch (error) {
-    state.data.bio = null;
-    store.save(state.data);
     render({ keepScroll: true });
     if (error?.name !== 'NotAllowedError') showToast(copy.pin.passkeyUnavailable);
   }
@@ -284,9 +295,9 @@ async function togglePasskey() {
 
 function lockWhenHiddenForLong() {
   document.addEventListener('visibilitychange', () => {
-    if (!state.data.pin) return;
+    if (!savedPin()) return;
     if (document.hidden) hiddenAt = Date.now();
-    else if (hiddenAt && Date.now() - hiddenAt >= HIDDEN_LONG_ENOUGH_TO_LOCK_MS && !state.view.covered) showLockScreen(() => render());
+    else if (hiddenAt && Math.abs(Date.now() - hiddenAt) >= HIDDEN_LONG_ENOUGH_TO_LOCK_MS && !state.view.covered) showLockScreen(() => render());
   });
 }
 
@@ -310,12 +321,12 @@ export const pinLock = {
     });
   },
   gate(proceed) {
-    if (state.data.pin) showLockScreen(proceed);
+    if (savedPin()) showLockScreen(proceed);
     else proceed();
   },
-  todayHeaderButtons: () => state.data.pin && html`<button class="icon-btn" type="button" data-act="lock-now" aria-label="${copy.pin.lockNow}">${ICONS.lock}</button>`,
+  todayHeaderButtons: () => savedPin() && html`<button class="icon-btn" type="button" data-act="lock-now" aria-label="${copy.pin.lockNow}">${ICONS.lock}</button>`,
   settingsSections() {
-    const hasPin = Boolean(state.data.pin);
+    const hasPin = Boolean(savedPin());
     const offersPasskey = hasPin && (passkeyReady || Boolean(state.data.bio));
     return {
       title: copy.pin.settingsTitle,
@@ -330,7 +341,7 @@ export const pinLock = {
   onboardingSteps: () => offerStep,
   actions: {
     'lock-now': () => showLockScreen(() => render()),
-    'toggle-pin': () => openPinSetup(state.data.pin ? 'remove' : 'set'),
+    'toggle-pin': () => openPinSetup(savedPin() ? 'remove' : 'set'),
     'change-pin': () => openPinSetup('change'),
     'toggle-passkey': () => togglePasskey(),
     'set-pin-during-onboarding': () => openPinSetup('set', finishOnboarding),

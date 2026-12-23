@@ -139,3 +139,76 @@ test('this app\'s own backup is not mistaken for the other app\'s', () => {
   const store = createStore({ key: KEY, appName: 'Test', otherApp: OTHER, storage: new MemoryStorage() });
   assert.equal(store.readOtherAppsLog(store.exportBackup(store.load())), null);
 });
+
+class FullStorage extends MemoryStorage {
+  isFull = false;
+  setItem(key, value) {
+    if (this.isFull) throw new Error('QuotaExceededError');
+    super.setItem(key, value);
+  }
+}
+
+test('a save that fails says so, and goes through once there is room', () => {
+  const storage = new FullStorage();
+  let failures = 0;
+  const store = createStore({ key: KEY, appName: 'Test', storage, onSaveFailed: () => { failures += 1; } });
+  const data = store.load();
+  storage.isFull = true;
+  store.writeDay(data, '2026-12-01', { flow: 'heavy' });
+  assert.equal(failures, 1);
+  storage.isFull = false;
+  assert.equal(store.save(data), true);
+  assert.equal(store.load().logs['2026-12-01'].flow, 'heavy');
+});
+
+test('an old log survives when there is no room to move it, and moves later', () => {
+  const storage = new FullStorage();
+  storage.setItem(KEY, JSON.stringify({ onboarded: true, logs: { '2026-12-01': { flow: 'heavy' } } }));
+  storage.isFull = true;
+  const { store } = makeStore(storage);
+  const data = store.load();
+  assert.equal(store.save(data), false);
+  assert.ok(JSON.parse(storage.getItem(KEY)).logs['2026-12-01']);
+  storage.isFull = false;
+  data.settings.theme = 'dark';
+  assert.equal(store.save(data), true);
+  const reloaded = makeStore(storage).store.load();
+  assert.equal(reloaded.logs['2026-12-01'].flow, 'heavy');
+  assert.equal(reloaded.settings.theme, 'dark');
+});
+
+test('two open windows keep each other\'s settings and days', () => {
+  const storage = new MemoryStorage();
+  const [a, b] = [makeStore(storage).store, makeStore(storage).store];
+  a.save({ ...a.load(), onboarded: true });
+  const [inA, inB] = [a.load(), b.load()];
+  inA.secret = 'pin';
+  inA.settings.nickname = 'Mine';
+  a.writeDay(inA, '2026-12-01', { flow: 'light' });
+  assert.equal(b.hasNews(), true);
+  inB.settings.theme = 'dark';
+  b.writeDay(inB, '2026-12-02', { moods: ['happy'] });
+  assert.equal(b.hasNews(), true, 'saving does not hide what the other window wrote');
+  const merged = b.load();
+  assert.equal(b.hasNews(), false);
+  assert.equal(merged.secret, 'pin');
+  assert.deepEqual(merged.settings, { theme: 'dark', reminders: false, nickname: 'Mine' });
+  assert.deepEqual(Object.keys(merged.logs), ['2026-12-01', '2026-12-02']);
+});
+
+test('undo puts the stored log back exactly, with details this app does not show', () => {
+  const { store, storage } = makeStore();
+  const before = JSON.stringify({ version: 1, logs: { '2026-12-01': { flow: 'light', note: 'hers', energy: 'low' } }, cycleNotes: {}, bleedNotes: { '2026-12-01': 'not' }, pregnancies: [] });
+  storage.setItem(`${KEY}.log`, before);
+  const data = store.load();
+  const undo = store.rememberLog();
+  store.writeDay(data, '2026-12-01', {});
+  assert.notEqual(storage.getItem(`${KEY}.log`), before);
+  undo();
+  assert.equal(storage.getItem(`${KEY}.log`), before);
+});
+
+test('days that do not exist are refused', () => {
+  const { store } = makeStore();
+  assert.deepEqual(store.readBackup('{"logs":{"2026-99-99":{"flow":"heavy"},"2026-02-30":{"flow":"heavy"},"2028-02-29":{"flow":"heavy"}}}').logs, { '2028-02-29': { flow: 'heavy', moods: [], symptoms: [], cravings: [] } });
+});

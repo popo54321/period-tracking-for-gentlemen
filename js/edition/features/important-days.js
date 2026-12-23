@@ -10,13 +10,13 @@ import { persist, state, today } from '../../app/state.js';
 import { render } from '../../app/shell.js';
 import { saveFile } from '../../app/backup.js';
 import { linkRow } from '../../app/settings-rows.js';
+import { guardUnsaved } from '../../app/unsaved.js';
 import { emoji, hiddenEmoji } from '../../app/phase-view.js';
 import { copy } from '../copy.js';
 
 const DAYS_AHEAD_ON_TODAY = 45;
 const MOST_SHOWN_ON_TODAY = 3;
 const EMOJI = { birthday: '🎂', anniversary: '💍', other: '⭐' };
-const CYCLES_IN_THE_CALENDAR = 3;
 
 const savedDays = () => cleanImportantDays(state.data.settings.importantDays);
 const soonestFirst = (days) => [...days].sort((a, b) => ((nextOccurrence(a, today()) ?? '9999') < (nextOccurrence(b, today()) ?? '9999') ? -1 : 1));
@@ -42,6 +42,7 @@ function dayRow(day) {
 
 function openDayEditor(existing = null) {
   const draft = existing ? { ...existing } : { id: `day-${Date.now().toString(36)}`, kind: 'birthday', name: text().defaultNames.birthday, date: '', yearly: true };
+  const opened = JSON.stringify(draft);
   let sheet;
   const save = () => {
     draft.name = draft.name.trim();
@@ -50,11 +51,12 @@ function openDayEditor(existing = null) {
     const others = savedDays().filter((day) => day.id !== draft.id);
     saveDays([...others, draft]);
     vibrate('confirm');
-    sheet.close();
+    sheet.discardAndClose();
     showToast(text().saved);
   };
   sheet = openSheet({
     title: existing ? text().editTitle : text().addTitle,
+    ...guardUnsaved(() => JSON.stringify(draft) !== opened, () => sheet),
     body: () => html`<div class="chips" role="radiogroup">${KINDS.map((kind) => html`<button class="chip" type="button" role="radio" aria-pressed="${draft.kind === kind}" aria-checked="${draft.kind === kind}" data-kind="${kind}">${hiddenEmoji(EMOJI[kind])}${text().kinds[kind]}</button>`)}</div>
       <label class="field"><span class="field-label">${text().nameLabel}</span><input type="text" maxlength="60" data-field="name" value="${draft.name}" placeholder="${text().namePlaceholder}"></label>
       <label class="field"><span class="field-label">${text().dateLabel}</span><input type="date" data-field="date" value="${draft.date}"></label>
@@ -79,7 +81,7 @@ function openDayEditor(existing = null) {
       if (remove) {
         remove.onclick = () => {
           saveDays(savedDays().filter((day) => day.id !== draft.id));
-          controller.close();
+          controller.discardAndClose();
           showToast(text().deleted);
         };
       }
@@ -88,13 +90,14 @@ function openDayEditor(existing = null) {
 }
 
 function cycleEvents() {
-  const { current, predictions, layout, pregnancy, logsAreStale } = state.analysis;
+  const { current, periods, predictions, layout, pregnancy, logsAreStale } = state.analysis;
   if (!current || pregnancy || logsAreStale) return [];
   const daysOfPms = layout.cycleLength - layout.phases.premenstrual[0] + 1;
-  return predictions.slice(0, CYCLES_IN_THE_CALENDAR).flatMap((prediction) => {
+  return predictions.flatMap((prediction, index) => {
+    const cycle = periods.length + index;
     const pmsStart = addDays(prediction.start, -daysOfPms);
-    const events = [{ uid: `period-${prediction.start}@watchout`, date: prediction.start, title: copy.calendarExport.periodTitle, description: copy.calendarExport.periodText(prediction.margin), alarms: ['-PT15H', 'PT9H'] }];
-    if (pmsStart > today()) events.unshift({ uid: `pms-${pmsStart}@watchout`, date: pmsStart, title: copy.calendarExport.pmsTitle, description: copy.calendarExport.pmsText, alarms: ['-PT15H', 'PT9H'] });
+    const events = [{ uid: `period-${cycle}@watchout`, date: prediction.start, title: copy.calendarExport.periodTitle, description: copy.calendarExport.periodText(prediction.margin), alarms: ['-PT15H', 'PT9H'] }];
+    if (pmsStart > today()) events.unshift({ uid: `pms-${cycle}@watchout`, date: pmsStart, title: copy.calendarExport.pmsTitle, description: copy.calendarExport.pmsText, alarms: ['-PT15H', 'PT9H'] });
     return events;
   });
 }
@@ -103,7 +106,7 @@ function importantDayEvents() {
   return savedDays().flatMap((day) => {
     const next = nextOccurrence(day, today());
     if (!next) return [];
-    const reminders = reminderDates(day.yearly ? day.date : next)
+    const reminders = reminderDates(next)
       .filter(({ date }) => day.yearly || date >= today())
       .map(({ before, date }) => ({
         uid: `${day.id}-${before}@watchout`,

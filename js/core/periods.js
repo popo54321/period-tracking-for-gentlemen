@@ -1,7 +1,7 @@
 import { daysBetween } from './dates.js';
 
 export const SPOTTING = 'spotting';
-export const PERIOD_FLOWS = ['unknown', 'light', 'medium', 'heavy'];
+const PERIOD_FLOWS = ['unknown', 'light', 'medium', 'heavy'];
 export const LAST_DAY = 'end';
 export const FLOWS = [SPOTTING, ...PERIOD_FLOWS, LAST_DAY];
 

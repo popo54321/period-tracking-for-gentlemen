@@ -12,7 +12,7 @@ const MISSED_PERIOD_RANGE_IN_USUAL_CYCLES = [1.6, 3.3];
 const MISSED_PERIOD_RANGE_IN_DAYS = [45, 95];
 
 const overlapsPregnancy = (cycle, pregnancies) =>
-  pregnancies.some((stretch) => cycle.start <= stretch.lastDay && cycle.end > stretch.start);
+  pregnancies.some((stretch) => cycle.start < stretch.lastDay && cycle.end > stretch.start);
 
 // A day or two of bleeding soon after a longer period is rarely the next one.
 export const isStrayBleed = (bleed, previous) => Boolean(previous)
@@ -41,7 +41,7 @@ function missedPeriodTest(typicalLengths) {
 
 function classify(cycle, note, looksLikeMissedPeriod) {
   const longEnough = cycle.length >= SHORTEST_REAL_CYCLE;
-  if (note === CYCLE_NOTE.forgotToLog && longEnough) return { kind: 'missedEntry', markedForgotten: true };
+  if (note === CYCLE_NOTE.forgotToLog && cycle.length > LONG_ENOUGH_TO_HIDE_A_PERIOD) return { kind: 'missedEntry', markedForgotten: true };
   if (note === CYCLE_NOTE.reallyThatLong && longEnough) return { kind: 'counted', confirmedReal: true };
   if (!longEnough) return { kind: 'tooShort' };
   if (looksLikeMissedPeriod(cycle.length)) return { kind: 'missedEntry' };

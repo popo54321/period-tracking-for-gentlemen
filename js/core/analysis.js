@@ -1,15 +1,15 @@
 import { addDays, daysBetween } from './dates.js';
 import { derivePeriods, periodContaining, MAX_GAP_INSIDE_ONE_PERIOD } from './periods.js';
 import { classifyCycles, splitStrayBleeds, SHORTEST_REAL_CYCLE } from './cycles.js';
-import { phaseLayout, phaseOnDay } from './phases.js';
+import { phaseLayout, phaseOnDate, phaseOnDay } from './phases.js';
 import { learnMoodPattern, personaliseTiming } from './mood-pattern.js';
 import { fertileDays, pregnancyChance, UNKNOWN_CHANCE } from './fertility.js';
 import { pregnancyStretches, pregnancyStatus, isDuringPregnancy } from './pregnancy.js';
 import { rateConfidence, collectWarnings } from './assessment.js';
 import { recencyWeightedStats } from './statistics.js';
 
-export const STANDARD_CYCLE_LENGTH = 28;
-export const STANDARD_PERIOD_LENGTH = 5;
+const STANDARD_CYCLE_LENGTH = 28;
+const STANDARD_PERIOD_LENGTH = 5;
 
 const CYCLES_REMEMBERED = 12;
 const PERIODS_REMEMBERED = 8;
@@ -41,7 +41,7 @@ function estimateCycleLength(counted) {
 function estimatePeriodLength(periods, today) {
   const isFinished = (period) => period.ended || daysBetween(period.end, today) > MAX_GAP_INSIDE_ONE_PERIOD;
   const lengths = periods
-    .filter((period) => isFinished(period) && (period.ended || period.loggedDays >= 2) && period.length <= LONGEST_PERIOD_TO_LEARN_FROM)
+    .filter((period) => isFinished(period) && period.loggedDays >= 2 && period.length <= LONGEST_PERIOD_TO_LEARN_FROM)
     .map((period) => period.length)
     .slice(-PERIODS_REMEMBERED);
   if (!lengths.length) return STANDARD_PERIOD_LENGTH;
@@ -56,7 +56,7 @@ function currentCycle(lastPeriod, layout, spread, today) {
     start: lastPeriod.start,
     day,
     length,
-    phase: phaseOnDay(day, layout),
+    phase: phaseOnDate(today, lastPeriod, layout),
     daysLate,
     daysToNextPeriod: length - day + 1,
     pregnancyChance: day > length ? UNKNOWN_CHANCE : pregnancyChance(day, layout, spread),
@@ -153,7 +153,6 @@ export function describeDay(date, analysis) {
   const period = periodContaining(date, periods);
   if (!period) return blank;
   const nextPeriod = periods[periods.indexOf(period) + 1];
-  const isLoggedPeriodDay = date <= period.end;
   const isOpenCycle = !nextPeriod;
   if (isOpenCycle && analysis.pregnancy) return blank;
   if (isOpenCycle && date > analysis.today) {
@@ -170,7 +169,7 @@ export function describeDay(date, analysis) {
   return {
     ...blank,
     cycleDay,
-    phase: isLoggedPeriodDay ? 'menstrual' : phaseOnDay(cycleDay, layout),
+    phase: phaseOnDate(date, period, layout),
     isOvulation: cycleDay === layout.ovulationDay,
     isPredicted,
   };

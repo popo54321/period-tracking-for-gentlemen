@@ -7,7 +7,7 @@ import { daysBetween } from '../../core/dates.js';
 import { nextPhaseChange } from '../../core/phases.js';
 import { LAST_DAY } from '../../core/periods.js';
 import { isPeriodDue, mayHaveEnded, periodDayToday } from '../../core/period-status.js';
-import { content, copy, edition, featureParts, anyFeature } from '../edition.js';
+import { content, copy, featureParts, anyFeature } from '../edition.js';
 import { state, today } from '../state.js';
 import { remember, recall } from '../device-memory.js';
 import { installHint } from '../install-hint.js';
@@ -19,7 +19,7 @@ import { openCalendarToAddPeriods } from './calendar.js';
 import { emoji, phaseEmoji, phaseLabel, phaseName, moodById, wordmark } from '../phase-view.js';
 
 const SHOW_EMOJI_ON_RINGS_FROM = 240;
-const LATE_ENOUGH_TO_OFFER_AN_EARLIER_START = 3;
+const LATE_ENOUGH_TO_EXPLAIN = 3;
 const LATE_ENOUGH_TO_WORRY = 10;
 
 const todaysLog = () => state.data.logs[today()];
@@ -41,7 +41,7 @@ function loggedSummary(moods) {
   return html`<span class="mood-stack">${emojis}</span> ${copy.today.loggedMoods(count(moods.length, 'mood'))}`;
 }
 
-export function logButton() {
+function logButton() {
   const log = todaysLog();
   const date = today();
   if (log && (log.moods.length || log.flow || log.symptoms.length)) {
@@ -85,29 +85,27 @@ function waitingAfterPregnancy(pregnancy) {
     <div class="today-cta">${logButton()}</div>`;
 }
 
-const isQuietAboutStaleLogs = () => edition.goesQuietWhenLogsAreStale && state.analysis.logsAreStale;
-
 function catchUpToday() {
   return html`<div class="ring-wrap"><div class="ring ring-static">${emptyRing()}
       ${ringCentre({ caption: copy.common.day, number: '?', under: copy.today.catchUpShort })}</div></div>
     <div class="due-prompt"><p class="headline">${emoji('🩸')} ${copy.today.catchUpTitle}</p>
       <p class="foot before-buttons">${copy.today.catchUpHint}</p>
-      <div class="btns"><button class="btn btn-period btn-sm" type="button" data-act="period-started-today">${copy.today.yesToday}</button><button class="btn btn-secondary btn-sm" type="button" data-act="add-period-start">${copy.today.catchUpPick}</button></div></div>
+      <div class="btns"><button class="btn btn-period btn-sm" type="button" data-act="period-started-today">${copy.today.catchUpToday}</button><button class="btn btn-secondary btn-sm" type="button" data-act="add-period-start">${copy.today.catchUpPick}</button></div></div>
     <div class="today-cta">${logButton()}</div>`;
 }
 
 function duePrompt(daysLate) {
   return html`<div class="due-prompt"><p class="headline">${emoji('🩸')} ${daysLate > 0 ? copy.today.lateQuestion(count(daysLate, 'day')) : copy.today.dueQuestion}</p>
     <div class="btns"><button class="btn btn-period btn-sm" type="button" data-act="period-started-today">${copy.today.yesToday}</button><button class="btn btn-secondary btn-sm" type="button" data-act="not-started-yet">${copy.today.notYet}</button>
-    ${daysLate > LATE_ENOUGH_TO_OFFER_AN_EARLIER_START && html`<button class="btn btn-secondary btn-sm full-width" type="button" data-act="add-period-start">${copy.today.startedEarlier}</button>`}</div>
-    ${daysLate > LATE_ENOUGH_TO_WORRY ? html`<p class="foot">${copy.today.veryLate}</p>` : daysLate > LATE_ENOUGH_TO_OFFER_AN_EARLIER_START && html`<p class="foot">${copy.today.cyclesDrift}</p>`}</div>`;
+    ${daysLate > 0 && html`<button class="btn btn-secondary btn-sm full-width" type="button" data-act="add-period-start">${copy.today.startedEarlier}</button>`}</div>
+    ${daysLate > LATE_ENOUGH_TO_WORRY ? html`<p class="foot">${copy.today.veryLate}</p>` : daysLate > LATE_ENOUGH_TO_EXPLAIN && html`<p class="foot">${copy.today.cyclesDrift}</p>`}</div>`;
 }
 
 function comingUp() {
   const { current, layout, predictions, confidence } = state.analysis;
   const next = predictions[0];
   const rows = [];
-  const change = current.daysLate ? null : nextPhaseChange(current.day, layout);
+  const change = current.daysLate ? null : nextPhaseChange(current.day, layout, current.phase);
   const daysToPeriod = next && daysBetween(today(), next.start);
   if (change) {
     const inDays = change.startsOnDay - current.day;
@@ -140,12 +138,13 @@ function moodOutlook(phase) {
   const { pattern } = state.analysis;
   const forPhase = pattern.phases[phase];
   const { feeling, tip } = content.outlook[phase];
+  if (phase === 'ovulation' && anyFeature('hidesPregnancyChance')) return copy.birthControl.steadyOutlook;
   const top = pattern.ready && forPhase.hasEnoughMoods && forPhase.topMoods[0];
   const mood = top && moodById(top.mood);
   return mood ? html`${copy.today.usualMood(emoji(mood.emoji), mood.label.toLowerCase(), percent(top.share))} ${tip}` : `${feeling} ${tip}`;
 }
 
-export function pregnancyChanceRow() {
+function pregnancyChanceRow() {
   const chance = state.analysis.current.pregnancyChance;
   const note = chance.level === 'unknown' ? `${copy.chance.lateNote} ` : '';
   return html`<div class="preg-row"><span>${copy.chance.today}</span>
@@ -154,12 +153,12 @@ export function pregnancyChanceRow() {
 }
 
 function trackingToday() {
-  const { current, periods, predictions } = state.analysis;
+  const { current, stats, predictions } = state.analysis;
   const { phase } = current;
   const due = isDueNow();
   const periodDay = periodDayToday(state.analysis);
   const next = predictions[0];
-  let under = copy.today.ofAbout(current.length, periods.length < 2);
+  let under = copy.today.ofAbout(current.length, stats.countedCycles === 0);
   if (current.daysLate > 0) under = copy.today.daysLate(count(current.daysLate, 'day'));
   else if (periodDay) under = copy.today.periodDay(periodDay);
   const animate = !state.view.ringHasAnimated;
@@ -201,10 +200,10 @@ function trackingToday() {
 }
 
 function body() {
-  const { hasData, pregnancy } = state.analysis;
+  const { hasData, pregnancy, logsAreStale } = state.analysis;
   if (!hasData) return emptyToday();
   if (pregnancy) return pregnancy.isActive ? activePregnancyToday(pregnancy) : waitingAfterPregnancy(pregnancy);
-  if (isQuietAboutStaleLogs()) return catchUpToday();
+  if (logsAreStale) return catchUpToday();
   return trackingToday();
 }
 

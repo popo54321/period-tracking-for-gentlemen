@@ -47,7 +47,7 @@ function serveApp() {
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
 
-async function openApp(t) {
+async function openApp(t, { workers = 'block' } = {}) {
   const browser = await playwright.chromium.launch();
   t.after(() => browser.close());
   const server = await serveApp();
@@ -55,8 +55,9 @@ async function openApp(t) {
     server.close();
     server.closeAllConnections();
   });
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', serviceWorkers: workers });
   const page = await context.newPage();
+  page.setDefaultTimeout(8000);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
@@ -64,7 +65,14 @@ async function openApp(t) {
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   const storageKey = await page.evaluate(async () => (await import('./js/edition/edition.js')).edition.storageKey);
   const savedData = () => page.evaluate((key) => ({ ...JSON.parse(localStorage.getItem(key)), ...JSON.parse(localStorage.getItem('cyclelog.v1') ?? '{}') }), storageKey);
-  return { page, errors, storageKey, savedData };
+  const fill = async (data, log = {}) => {
+    await page.evaluate(([key, own, shared]) => {
+      localStorage.setItem(key, JSON.stringify(own));
+      localStorage.setItem('cyclelog.v1', JSON.stringify(shared));
+    }, [storageKey, { onboarded: true, settings: { theme: 'light' }, ...data }, log]);
+    await page.reload();
+  };
+  return { page, server, context, errors, storageKey, savedData, fill };
 }
 
 test('the app runs through every screen and saves a day', { skip: whyItCannotRun() }, async (t) => {
@@ -92,10 +100,113 @@ test('the app runs through every screen and saves a day', { skip: whyItCannotRun
 
   await page.click('[data-tab=today]');
   await page.click('.today-cta [data-act=open-log]');
+  await page.clock.runFor(400);
   await page.click('[data-log=mood][data-value=happy]');
   await page.click('[data-save]');
   await page.waitForFunction(({ date }) => JSON.parse(localStorage.getItem('cyclelog.v1'))?.logs[date], { date: TODAY });
   assert.deepEqual((await savedData()).logs[TODAY].moods, ['happy']);
 
   assert.deepEqual(errors, []);
+});
+
+test('a forgotten PIN can be cleared by holding the button, not by tapping it', { skip: whyItCannotRun() }, async (t) => {
+  const { page, storageKey, fill } = await openApp(t);
+  await fill({ pin: { salt: 'a', hash: 'b' } });
+  await page.click('[data-forgot]');
+  const hold = page.locator('.dialog.show [data-dialog-confirm]');
+  await hold.click();
+  assert.ok(await page.locator('.lock').isVisible());
+  await hold.hover();
+  await page.mouse.down();
+  await page.clock.runFor(2500);
+  await page.mouse.up();
+  await page.waitForSelector('[data-act=onboarding-next]');
+  assert.equal(await page.evaluate((key) => localStorage.getItem(key), storageKey), null);
+});
+
+test('after a night asleep, Today opens the new day', { skip: whyItCannotRun() }, async (t) => {
+  const { page, fill } = await openApp(t);
+  await fill({}, { logs: periodLogs(['2026-12-07'], { days: 4 }) });
+  await page.waitForSelector('.ring-num');
+  await page.clock.setSystemTime(new Date('2026-12-22T08:00:00'));
+  await page.evaluate(() => dispatchEvent(new Event('pageshow')));
+  assert.equal(await page.innerText('.ring-num'), '16');
+  assert.equal(await page.getAttribute('.today-cta [data-act=open-log]', 'data-date'), '2026-12-22');
+});
+
+test('a filled-in period follows the arrows to the right day', { skip: whyItCannotRun() }, async (t) => {
+  const { page, savedData, fill } = await openApp(t);
+  await fill({});
+  await page.click('[data-act=add-period-start]');
+  await page.click('[data-date="2026-12-10"]');
+  await page.clock.runFor(400);
+  await page.click('[data-step="1"]');
+  await page.click('[data-save]');
+  await page.waitForFunction(() => localStorage.getItem('cyclelog.v1')?.includes('2026-12-11'));
+  assert.deepEqual(Object.keys((await savedData()).logs), ['2026-12-11']);
+});
+
+test('the app opens offline, after server errors, and leaves the other app\'s copy alone', { skip: whyItCannotRun() }, async (t) => {
+  const { page, server, context } = await openApp(t, { workers: 'allow' });
+  await page.evaluate(() => caches.open('mycycle-9.9.9'));
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForFunction(() => navigator.serviceWorker.controller);
+  assert.ok((await page.evaluate(() => caches.keys())).includes('mycycle-9.9.9'));
+  server.removeAllListeners('request');
+  server.on('request', (_, response) => response.writeHead(503, { 'content-type': 'text/html' }).end('<h1>Busy</h1>'));
+  await page.reload();
+  await page.waitForSelector('[data-act=onboarding-next]');
+  await context.setOffline(true);
+  await page.reload();
+  await page.waitForSelector('[data-act=onboarding-next]');
+});
+
+test('back goes to Today, and back through setup keeps what was picked', { skip: whyItCannotRun() }, async (t) => {
+  const { page, savedData, fill } = await openApp(t);
+  const marked = () => page.$$eval('.mini-cal .period', (cells) => cells.map((cell) => cell.dataset.date));
+  await page.click('[data-act=onboarding-next]');
+  await page.click('[data-date="2026-12-03"]');
+  await page.click('[data-date="2026-12-11"]');
+  assert.deepEqual(await marked(), ['2026-12-11'], 'a second tap corrects the first');
+  await page.click('.actions .btn-primary');
+  await page.goBack();
+  assert.deepEqual(await marked(), ['2026-12-11']);
+  await page.click('.actions .btn-primary');
+  await page.click('[data-act=finish-onboarding]', { clickCount: 2 });
+  await page.waitForSelector('.ring-num');
+  assert.equal(await page.getAttribute('[data-tab=today]', 'aria-selected'), 'true', 'a double tap stays on Today');
+  assert.deepEqual(Object.keys((await savedData()).logs), ['2026-12-11']);
+
+  await fill({}, { logs: periodLogs(['2026-12-07'], { days: 4 }) });
+  await page.click('[data-tab=guide]');
+  await page.click('[data-tab=insights]');
+  await page.goBack();
+  await page.waitForSelector('[data-tab=today][aria-selected=true]');
+  await page.click('[data-tab=calendar]');
+  await page.click('[data-tab=today]');
+  await page.click('[data-tab=calendar]');
+  await page.waitForSelector('[data-tab=calendar][aria-selected=true]');
+});
+
+test('locking keeps a half-finished log and takes Undo off the screen', { skip: whyItCannotRun() }, async (t) => {
+  const { page, savedData, fill } = await openApp(t);
+  await fill({}, { logs: periodLogs(['2026-12-07'], { days: 4 }) });
+  await page.evaluate(async (key) => {
+    const { state, store } = await import('./js/app/state.js');
+    state.data.pin = { salt: 'a', hash: 'b' };
+    store.save(state.data);
+  });
+  await page.click('.today-cta [data-act=open-log]');
+  await page.clock.runFor(500);
+  await page.click('[data-log=mood][data-value=happy]');
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => window.isAway });
+    window.isAway = true;
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.clock.runFor(61_000);
+  await page.evaluate(() => { window.isAway = false; document.dispatchEvent(new Event('visibilitychange')); });
+  await page.waitForSelector('.lock');
+  assert.deepEqual((await savedData()).logs[TODAY].moods, ['happy']);
+  assert.equal(await page.locator('.toast.show').count(), 0);
 });

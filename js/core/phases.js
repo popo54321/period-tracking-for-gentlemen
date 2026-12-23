@@ -1,7 +1,8 @@
+import { daysBetween } from './dates.js';
 import { clamp } from './statistics.js';
 
 export const PHASES = ['menstrual', 'follicular', 'ovulation', 'luteal', 'premenstrual'];
-export const OVULATION_DAYS_BEFORE_PERIOD = 14;
+const OVULATION_DAYS_BEFORE_PERIOD = 14;
 export const PREMENSTRUAL_DAYS = 6;
 
 const SHORTEST_PERIOD = 2;
@@ -44,9 +45,16 @@ export function phaseOnDay(cycleDay, layout) {
   return PHASES.find(inPhase) ?? 'follicular';
 }
 
-export function nextPhaseChange(cycleDay, layout) {
+// What was logged wins over the average: bleeding is her period however long it lasts, and a logged last day ends it.
+export function phaseOnDate(date, period, layout) {
+  if (date <= period.end) return 'menstrual';
+  const phase = phaseOnDay(daysBetween(period.start, date) + 1, layout);
+  return phase === 'menstrual' && period.ended ? 'follicular' : phase;
+}
+
+export function nextPhaseChange(cycleDay, layout, currentPhase) {
   return PHASES
-    .filter((phase) => phase !== 'menstrual' && !phaseIsEmpty(layout, phase))
+    .filter((phase) => phase !== 'menstrual' && phase !== currentPhase && !phaseIsEmpty(layout, phase))
     .map((phase) => ({ phase, startsOnDay: layout.phases[phase][0] }))
     .filter(({ startsOnDay }) => startsOnDay > cycleDay)
     .reduce((soonest, change) => (!soonest || change.startsOnDay < soonest.startsOnDay ? change : soonest), null);

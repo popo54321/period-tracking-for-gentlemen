@@ -7,9 +7,10 @@ import { PHASES } from '../../core/phases.js';
 import { CYCLE_NOTE, LONGEST_TYPICAL_CYCLE } from '../../core/cycles.js';
 import { fertileWindow } from '../../core/fertility.js';
 import { needsAnswer } from '../../core/assessment.js';
-import { anyFeature, copy, edition, featureParts } from '../edition.js';
+import { anyFeature, copy, featureParts } from '../edition.js';
 import { state, store, today } from '../state.js';
 import { render } from '../shell.js';
+import { prepareUndo } from '../day-edits.js';
 import { cravingById, emoji, hiddenEmoji, moodById, phaseLabel } from '../phase-view.js';
 
 const WARNINGS_SHOWN_AT_FIRST = 2;
@@ -18,12 +19,10 @@ const CYCLES_TO_UNLOCK_PATTERN = 3;
 
 const relativeDays = (date) => copy.common.inDays(daysBetween(today(), date));
 
-const isQuietAboutStaleLogs = () => edition.goesQuietWhenLogsAreStale && state.analysis.logsAreStale;
-
 function nextPeriodHeadline() {
-  const { current, predictions } = state.analysis;
+  const { current, predictions, logsAreStale } = state.analysis;
   const next = predictions[0];
-  if (current.daysLate > 0 && !isQuietAboutStaleLogs()) {
+  if (current.daysLate > 0 && !logsAreStale) {
     return html`<p class="hero-date">${copy.insights.periodLate(count(current.daysLate, 'day'))}</p>
     <p class="sub mt-4">${copy.insights.lateSince(dayAndMonth(addDays(today(), -current.daysLate)))}</p>`;
   }
@@ -61,7 +60,7 @@ function warningCard(warning) {
 }
 
 function warningCards() {
-  const warnings = state.analysis.warnings.filter((warning) => warning.kind !== 'late' || !isQuietAboutStaleLogs());
+  const warnings = state.analysis.warnings.filter((warning) => warning.kind !== 'late' || !state.analysis.logsAreStale);
   const showAll = state.view.showAllWarnings;
   const shown = showAll ? warnings : warnings.slice(0, WARNINGS_SHOWN_AT_FIRST);
   const hidden = warnings.length - shown.length;
@@ -175,21 +174,14 @@ export const insightsScreen = {
   render: () => html`<header class="screen-head"><h1 class="title1">${copy.insights.title}</h1></header>${body()}`,
 };
 
-function restoreCycleNote(start, note) {
-  if (note) state.data.cycleNotes[start] = note;
-  else delete state.data.cycleNotes[start];
-  store.save(state.data);
-  render({ keepScroll: true });
-}
-
 export const insightsActions = {
   'answer-gap': ({ dataset: { start, note } }) => {
-    const before = state.data.cycleNotes[start] ?? null;
+    const undo = prepareUndo();
     state.data.cycleNotes[start] = note;
     store.save(state.data);
     vibrate('confirm');
     render({ keepScroll: true });
-    showToast(note === CYCLE_NOTE.forgotToLog ? copy.insights.forgottenToast : copy.insights.realToast, { undo: () => restoreCycleNote(start, before) });
+    showToast(note === CYCLE_NOTE.forgotToLog ? copy.insights.forgottenToast : copy.insights.realToast, { undo });
   },
   'show-all-warnings': () => {
     state.view.showAllWarnings = true;

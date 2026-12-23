@@ -10,6 +10,18 @@ const LEGACY_FORGOTTEN_PREFIX = 'missed:';
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const textList = (value) => (Array.isArray(value) ? [...new Set(value.filter((item) => typeof item === 'string'))] : []);
 
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const changesOver = (disk, before, after) => ({ ...disk, ...Object.fromEntries(Object.entries(after).filter(([name, value]) => !same(value, before[name]))) });
+
+function attempt(action) {
+  try {
+    action();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const ENTRY_FIELDS = {
   flow: (value) => (FLOWS.includes(value) ? value : null),
   moods: textList,
@@ -42,7 +54,7 @@ function cleanCycleNotes(notes, legacyAcknowledgements) {
 
 function cleanPregnancies(records) {
   return (Array.isArray(records) ? records : [])
-    .filter((record) => isObject(record) && isIsoDate(record.start) && (record.end == null || isIsoDate(record.end)))
+    .filter((record) => isObject(record) && isIsoDate(record.start) && ((record.end ?? null) === null || isIsoDate(record.end)))
     .map((record) => ({
       start: record.start,
       end: record.end ?? null,
@@ -50,10 +62,13 @@ function cleanPregnancies(records) {
     }));
 }
 
-export function createStore({ key, logKey = `${key}.log`, appName, logFields = [], settings = {}, deviceOnly = [], otherApp = null, storage = globalThis.localStorage }) {
+export function createStore({ key, logKey = `${key}.log`, appName, logFields = [], settings = {}, deviceOnly = [], otherApp = null, onSaveFailed = () => {}, storage = globalThis.localStorage }) {
   const defaultSettings = { theme: 'system', ...settings };
+  const keyFamily = key.slice(0, key.indexOf('.') + 1);
   let lastSeen = blankLog();
-  let lastLogText = null;
+  let lastOwn = null;
+  let lastTexts = [];
+  let unmovedLog = null;
 
   function blankData() {
     return {
@@ -110,6 +125,7 @@ export function createStore({ key, logKey = `${key}.log`, appName, logFields = [
     };
   }
 
+  const ownPartOf = (data) => Object.fromEntries(Object.entries(data).filter(([name]) => !LOG_PARTS.includes(name)));
   const logOf = (data) => Object.fromEntries(LOG_PARTS.map((name) => [name, data[name]]));
   const holdsALog = (data) => LOG_PARTS.some((name) => Object.keys(data[name]).length > 0);
 
@@ -119,58 +135,79 @@ export function createStore({ key, logKey = `${key}.log`, appName, logFields = [
     try {
       return parse(saved);
     } catch {
-      storage.setItem(`${from}.unreadable`, saved);
+      attempt(() => storage.setItem(`${from}.unreadable`, saved));
       return null;
     }
   }
 
+  const textsOnDisk = () => [storage.getItem(key), storage.getItem(logKey)];
+  const hasNews = () => !same(textsOnDisk(), lastTexts);
+  const readOwn = () => readSaved(key, (text) => normalise(JSON.parse(text)));
   const readLog = () => readSaved(logKey, parseLog) ?? blankLog();
 
-  function writeLog(log) {
-    const text = JSON.stringify(log);
-    storage.setItem(logKey, text);
-    lastLogText = text;
-  }
+  const writeLog = (log) => storage.setItem(logKey, JSON.stringify(log));
 
-  function writeOwn(data) {
-    storage.setItem(key, JSON.stringify(Object.fromEntries(Object.entries(data).filter(([name]) => !LOG_PARTS.includes(name)))));
+  // Another window may have changed a setting this one still shows as it was, so only what changed here is written.
+  function writeOwn(own) {
+    const disk = lastOwn && readOwn();
+    const merged = disk ? { ...changesOver(disk, lastOwn, own), settings: changesOver(disk.settings, lastOwn.settings, own.settings) } : own;
+    storage.setItem(key, JSON.stringify(ownPartOf(merged)));
+    lastOwn = structuredClone(own);
   }
 
   function moveIntoSharedLog(own) {
     const log = combineLogs(readLog(), { ...blankLog(), ...logOf(own) });
-    try {
-      storage.setItem(`${logKey}.before.${key}`, storage.getItem(key));
+    const safetyCopy = `${logKey}.before.${key}`;
+    const moved = attempt(() => {
+      storage.setItem(safetyCopy, storage.getItem(key));
       writeLog(log);
-      writeOwn(own);
-    } catch {
-      return log;
+      writeOwn(ownPartOf(own));
+    });
+    if (!moved) {
+      storage.removeItem(safetyCopy);
+      unmovedLog = log;
     }
     return log;
   }
 
   function load() {
-    const own = readSaved(key, (text) => normalise(JSON.parse(text)));
-    lastLogText = storage.getItem(logKey);
-    const log = own && holdsALog(own) ? moveIntoSharedLog(own) : readLog();
+    const saved = readOwn();
+    lastOwn = null;
+    unmovedLog = null;
+    const log = saved && holdsALog(saved) ? moveIntoSharedLog(saved) : readLog();
     const seen = logOf(normalise(otherApp?.seenHere?.(log) ?? log));
+    const own = ownPartOf(saved ?? { ...blankData(), onboarded: holdsALog(seen) });
     lastSeen = structuredClone(seen);
-    return { ...(own ?? { ...blankData(), onboarded: holdsALog(seen) }), ...seen };
+    lastOwn = saved && structuredClone(own);
+    lastTexts = textsOnDisk();
+    return { ...own, ...seen };
   }
 
-  const hasNews = () => storage.getItem(logKey) !== lastLogText;
-
   function save(data) {
-    try {
-      const edited = logOf(data);
-      if (JSON.stringify(edited) !== JSON.stringify(lastSeen)) {
-        writeLog(applyEdits(readLog(), lastSeen, edited, { onDayChanged: otherApp?.onDayChanged }));
+    const hadNews = hasNews();
+    const edited = logOf(data);
+    const own = ownPartOf(data);
+    const saved = attempt(() => {
+      if (unmovedLog || !same(edited, lastSeen)) {
+        writeLog(applyEdits(unmovedLog ?? readLog(), lastSeen, edited, { onDayChanged: otherApp?.onDayChanged }));
         lastSeen = structuredClone(edited);
       }
-      writeOwn(data);
-      return true;
-    } catch {
-      return false;
-    }
+      if (unmovedLog || !same(own, lastOwn)) writeOwn(own);
+      unmovedLog = null;
+    });
+    if (!hadNews) lastTexts = textsOnDisk();
+    if (!saved) onSaveFailed();
+    return saved;
+  }
+
+  // Undo puts the stored log back word for word, including details only the other app shows.
+  function rememberLog() {
+    const text = storage.getItem(logKey);
+    return () => {
+      const isBack = attempt(() => (text === null ? storage.removeItem(logKey) : storage.setItem(logKey, text)));
+      if (!isBack) onSaveFailed();
+      return load();
+    };
   }
 
   function writeDay(data, date, entry) {
@@ -187,7 +224,7 @@ export function createStore({ key, logKey = `${key}.log`, appName, logFields = [
 
   function readBackup(text) {
     const parsed = JSON.parse(text);
-    if (!isObject(parsed) || !parsed.logs) throw new Error(`Not a ${appName} backup`);
+    if (!isObject(parsed) || !isObject(parsed.logs)) throw new Error(`Not a ${appName} backup`);
     return normalise(parsed);
   }
 
@@ -212,8 +249,8 @@ export function createStore({ key, logKey = `${key}.log`, appName, logFields = [
 
   function wipe() {
     const names = Array.from({ length: storage.length }, (_, index) => storage.key(index));
-    for (const name of names) if (name === key || name === logKey || name.startsWith(`${logKey}.`)) storage.removeItem(name);
+    for (const name of names) if (name.startsWith(keyFamily) || name.startsWith(logKey)) storage.removeItem(name);
   }
 
-  return { load, save, hasNews, normalise, cleanEntry, writeDay, exportBackup, readBackup, restoreBackup, readOtherAppsLog, replaceLog, wipe };
+  return { load, save, hasNews, rememberLog, normalise, cleanEntry, writeDay, exportBackup, readBackup, restoreBackup, readOtherAppsLog, replaceLog, wipe };
 }

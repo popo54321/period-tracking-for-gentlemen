@@ -11,7 +11,8 @@ export function registerActions(actions) {
 
 export function handleActions() {
   document.addEventListener('click', (event) => {
-    if (clicksAreIgnored()) {
+    const isFromKeyboard = event.detail === 0;
+    if (!isFromKeyboard && clicksAreIgnored()) {
       event.preventDefault();
       event.stopPropagation();
       return;

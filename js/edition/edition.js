@@ -14,13 +14,12 @@ import { myCycleLog } from './my-cycle-log.js';
 export const edition = {
   id: 'watchout',
   name: 'WATCHOUT!',
-  version: '1.3.2',
+  version: '1.4.0',
   wordmark: { text: 'WATCHOUT', mark: '!' },
   storageKey: 'watchout.v1',
   copy,
   content,
   otherApp: myCycleLog,
   features: [pinLock, birthControl, importantDays, cheatSheet, snackRadar, handbookPages, trainingGuide],
-  goesQuietWhenLogsAreStale: true,
-  logSheet: [flowSection(), moodSection({ canPickSeveral: true, helper: copy.log.severalMoods }), symptomsSection, sourceSection],
+  logSheet: [flowSection, moodSection, symptomsSection, sourceSection],
 };

@@ -1,21 +1,23 @@
 import { showToast } from '../ui/toast.js';
 import { vibrate } from '../ui/device.js';
-import { state, store } from './state.js';
+import { replaceData, state, store } from './state.js';
 import { render } from './shell.js';
 
-const copyOf = (entry) => (entry ? structuredClone(entry) : null);
+// Call before changing the log. The function it returns puts everything back.
+export function prepareUndo() {
+  const putBack = store.rememberLog();
+  return () => {
+    replaceData(putBack());
+    render({ keepScroll: true });
+  };
+}
 
 export function editDay(date, change, { message, vibration = 'confirm', keepScroll = false } = {}) {
-  const before = copyOf(state.data.logs[date]);
-  const entry = copyOf(before) ?? {};
+  const undo = prepareUndo();
+  const entry = structuredClone(state.data.logs[date] ?? {});
   change(entry);
   store.writeDay(state.data, date, entry);
   vibrate(vibration);
   render({ keepScroll });
-  if (message) showToast(message, { undo: () => restoreDay(date, before, keepScroll) });
-}
-
-export function restoreDay(date, entry, keepScroll = false) {
-  store.writeDay(state.data, date, entry ?? {});
-  render({ keepScroll });
+  if (message) showToast(message, { undo });
 }

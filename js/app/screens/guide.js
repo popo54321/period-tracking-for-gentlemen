@@ -19,7 +19,7 @@ function phaseTiming(phase) {
     if (phase !== 'premenstrual') return range;
     return current.daysLate ? copy.guide.nowLate(range) : copy.guide.nowDue(range);
   }
-  if (phase === current.phase) return copy.guide.nowOnDay(range, current.day - first + 1, last - first + 1);
+  if (phase === current.phase) return copy.guide.nowOnDay(range, Math.max(1, current.day - first + 1), last - first + 1);
   const startsIn = first - current.day > 0 ? first - current.day : first - current.day + current.length;
   return copy.guide.startsIn(range, startsIn);
 }

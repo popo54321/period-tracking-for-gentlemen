@@ -78,9 +78,8 @@ export function demoRing(size) {
     const [first, last] = layout.phases[name];
     return html`<path d="${arcPath(RADIUS, (first - 1) / 28 * 360 + GAP_DEGREES, last / 28 * 360 - GAP_DEGREES)}" fill="none" stroke="var(--phase-${name})" stroke-width="${STROKE}"/>`;
   });
-  const [x, y] = pointAt(RADIUS, 24.5 / 28 * 360);
   return svg(
-    html`${arcs}<circle cx="${x}" cy="${y}" r="15" fill="var(--surface)" stroke="var(--phase-premenstrual)" stroke-width="5"/><circle cx="${x}" cy="${y}" r="4" fill="var(--phase-premenstrual)"/>`,
+    [arcs, marker(...pointAt(RADIUS, 24.5 / 28 * 360), 'premenstrual')],
     ` width="${size}" height="${size}" class="demo-ring"`,
   );
 }

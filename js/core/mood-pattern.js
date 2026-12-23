@@ -3,7 +3,7 @@ import { PHASES, phaseLayout, phaseOnDay, PREMENSTRUAL_DAYS } from './phases.js'
 import { SHORTEST_REAL_CYCLE } from './cycles.js';
 import { clamp } from './statistics.js';
 
-export const HARD_MOODS = ['sensitive', 'sad', 'anxious', 'irritable', 'angry'];
+const HARD_MOODS = ['sensitive', 'sad', 'anxious', 'irritable', 'angry'];
 
 const LONGEST_CYCLE_TO_LEARN_FROM = 60;
 const WEIGHT_OF_A_GUESS = 1;

@@ -8,7 +8,7 @@ import * as content from '../js/edition/content.js';
 useEdition({ copy, content, features: [] });
 
 const context = { date: '2026-12-21', data: { logs: {} }, analysis: { periods: [], stats: { periodLength: 5 } } };
-const choicesFor = (flow) => [...String(flowSection().render({ flow }, context)).matchAll(/data-log="flow" data-value="([^"]*)"/g)].map(([, value]) => value);
+const choicesFor = (flow) => [...String(flowSection.render({ flow }, context)).matchAll(/data-log="flow" data-value="([^"]*)"/g)].map(([, value]) => value);
 
 test('the log offers no period, a period or the last day', () => {
   for (const flow of [null, 'unknown', 'end']) assert.deepEqual(choicesFor(flow), ['', 'unknown', 'end']);

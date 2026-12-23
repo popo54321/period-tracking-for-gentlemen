@@ -8,6 +8,11 @@ export const copy = {
   appName: 'WATCHOUT!',
 
   common: {
+    discardTitle: 'Not saved yet',
+    discardMessage: "Leave now and you'll lose what you just changed.",
+    discard: 'Leave without saving',
+    keepEditing: 'Keep editing',
+    saveFailed: "Couldn't save that. Your phone's storage is full, so clear some space and try again.",
     day: 'Day',
     inDays,
     disclaimer: 'Not medical advice, not a contraception guide.',
@@ -35,7 +40,7 @@ export const copy = {
     periodExpected: (date, days) => `Period ~${date} · ${inDays(days)}`,
     periodMargin: (margin, confidence) => `±${margin} · ${confidence} confidence`,
     dueQuestion: "Her period's due. Has it started?",
-    inAMood: "She's in a mood right now",
+    inAMood: 'In a mood right now? What to say',
     inAMoodLogged: "Logged. Here's what to do.",
     inAMoodTitle: "She's in a mood",
     inAMoodSay: 'Say',
@@ -44,6 +49,7 @@ export const copy = {
     catchUpShort: 'catch me up',
     catchUpTitle: 'Been a while. When did her last period start?',
     catchUpHint: "Pick the day and everything lines up again. If she really hasn't had one, a pregnancy test is worth doing, and three months without a period is worth a doctor.",
+    catchUpToday: 'Today',
     catchUpPick: 'Pick the day',
     lateQuestion: (days) => `About ${days} late. Has it started?`,
     yesToday: 'Yes, today',
@@ -86,7 +92,7 @@ export const copy = {
   warnings: {
     missedEntry: {
       title: () => 'A period may be missing',
-      body: ({ length, gapStart }) => `The ${length}-day gap from ${dayAndMonth(gapStart)} looks like two cycles. It's left out of the averages until you say what happened.`,
+      body: ({ length, gapStart }) => `The ${length}-day gap from ${dayAndMonth(gapStart)} looks like I missed a period or two. It's left out of the averages until you say what happened.`,
     },
     longGap: {
       title: () => 'Long gap',
@@ -182,8 +188,9 @@ export const copy = {
     period: 'Period',
     flowGroup: 'Period flow',
     flowOptions: { none: 'No', period: 'Period', lastDay: 'Last day', spotting: 'Spotting' },
+    countedAsPeriod: "I'm already counting this as a period day. Nothing more to log unless it's her last day.",
     flowStates: {
-      '': 'Not on her period today.',
+      '': 'Not on her period.',
       unknown: "She's on her period. No need to ask how heavy.",
       end: 'Her period finished today.',
       spotting: "A few drops of blood, not a proper period. It can happen just before a period, now and then around ovulation, or because of the pill or coil. It won't count as a period start. It's usually nothing serious, but it's worth a check.",
@@ -191,7 +198,7 @@ export const copy = {
     flowNotes: {
       cameBack: '↳ Came back after it "ended"? No problem. I\'ll count it as the same period.',
       falseAlarm: '↳ That last one was a false alarm, then. I\'ll count this as the real start.',
-      lastDayWithoutStart: '↳ Last day marked. Add the first day too if you know it, so I learn how long her periods last.',
+      lastDayWithoutStart: "↳ Last day marked. Add the first day too, or I'll count this as day 1.",
       lastDay: "↳ Marked as her last day. If it comes back in the next few days, log it and I'll count it as the same period.",
       tooSoon: "↳ That's soon after her last period, so I'll only count it as a new one if you log a third day.",
       start: (days) => `↳ Marked as a period start. I'll assume ~${days} unless you mark the last day.`,
@@ -213,9 +220,6 @@ export const copy = {
     savedDay: (date) => `Saved ${date}`,
     savedMessages: ['Saved. Noted, gentleman.', 'Logged. Good man.', 'Saved. Future you says thanks.'],
     cleared: 'Day cleared.',
-    discardTitle: 'Discard changes?',
-    discardMessage: "You've picked a few things for this day but haven't saved them.",
-    discard: 'Discard',
   },
 
   calendar: {
@@ -234,6 +238,8 @@ export const copy = {
     pregnancyDay: (days) => `🤰 Pregnancy mode · day ${days}`,
     waitingAfterPregnancy: 'Waiting for her first period after pregnancy mode',
     today: (day, nextPeriod) => `Day ${day} today${nextPeriod ? ` · period ~${nextPeriod}` : ''}`,
+    todayLate: (day, late) => `Day ${day} today · period about ${late} late`,
+    catchUp: 'Been a while. Tap the day her last period started.',
     noPeriods: 'No periods logged yet',
     hint: html`Tap the first day of any past period. <b>Long-press</b> to add starts quickly.`,
     legend: 'Calendar key',
@@ -242,6 +248,7 @@ export const copy = {
     legendPrefix: { premenstrual: '⚠️ ' },
     logged: 'period logged',
     predicted: 'period predicted',
+    assumedKey: 'period, my guess',
     ovulationKey: 'likeliest ovulation day (a guess)',
     pregnancyKey: 'pregnancy',
     previousMonth: 'Previous month',
@@ -303,7 +310,7 @@ export const copy = {
       notEnough: 'Not enough logs yet',
       cravings: (cravings) => `Before her period she mostly craves ${cravings}.`,
       hardestStretch: (days) => `Her toughest stretch: the last ${days} days before her period.`,
-      locked: 'Log her mood for 3 cycles to unlock her pattern.',
+      locked: 'Log her mood on at least 10 days across 3 cycles to unlock her pattern.',
       progress: 'Cycles of mood logs',
       cyclesSoFar: (cycles, needed) => `${cycles} / ${needed} cycles`,
     },
@@ -353,7 +360,7 @@ export const copy = {
   backup: {
     shareTitle: 'WATCHOUT! backup',
     shared: 'Backup ready. Keep it somewhere safe.',
-    downloaded: 'Backup downloaded.',
+    downloaded: 'Backup saved to your downloads. New phone? Send yourself the file and import it there.',
     notABackup: "That's not a WATCHOUT! or My Cycle backup.",
     replaceTitle: 'Replace everything with this backup?',
     replaceMessage: (periods, lastEntry) => `${periods} logged, last entry ${lastEntry}. Whatever's on this phone now gets replaced.`,
@@ -374,8 +381,9 @@ export const copy = {
     dismiss: 'Dismiss',
     title: 'Add to Home Screen',
     steps: html`<h3>iPhone (Safari)</h3><ol><li>Tap the Share button (square with an arrow).</li><li>Scroll and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>.</li></ol>
+      <p>On iPhone the new icon starts empty. If you've already logged something, export a backup in Settings first, then import it there.</p>
       <h3>Android (Chrome)</h3><ol><li>Tap the <b>⋮</b> menu.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li></ol>
-      <p>It then opens full screen with its own icon and works offline. The data stays in that browser on this phone.</p>`,
+      <p>It then opens full screen with its own icon and works offline.</p>`,
   },
 
   info: {
@@ -404,7 +412,7 @@ export const copy = {
     start: "Let's go",
     skip: 'Skip setup',
     whenTitle: 'When did her last period start?',
-    whenHint: 'Tap the first day. Add older ones too: the more you add, the better the guesses.',
+    whenHint: 'Tap the first day. Not sure? A rough guess is fine. Add older ones too if you know them.',
     periodStart: ', period start',
     startsAdded: (starts) => {
       if (starts === 0) return 'No starts yet';
@@ -441,7 +449,7 @@ export const copy = {
     needsName: 'Give it a name first.',
     needsDate: 'Pick a date first.',
     passed: 'Passed',
-    inDays: (days) => (days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`),
+    inDays,
     none: "Her birthday, your anniversary, her mum's birthday, the day you met. She remembers all of them, so put them here.",
     settingsNote: 'Each one gets reminders 6 weeks, 1 month, 2 weeks, 1 week and 3 days before, once you add them to your calendar.',
   },
@@ -489,6 +497,7 @@ export const copy = {
   },
 
   birthControl: {
+    steadyOutlook: "On hormonal birth control her days are usually steadier, so go by how she seems, not by the date.",
     title: 'Her birth control',
     question: 'Quick one: is she on birth control?',
     why: "It changes what the guide can tell you. Not sure? Ask her, or pick \"Not sure\" for now.",
@@ -546,7 +555,7 @@ export const copy = {
     wrong: 'Nope. Try again.',
     tooManyTries: (wait) => `Too many tries. Take a breath and try again in ${wait}`,
     forgotTitle: 'Forgot your PIN?',
-    forgotMessage: "There's no account and no server, so there's nothing to reset. The only way back in is to erase all data on this phone, including the log in My Cycle if you have it.",
+    forgotMessage: "There's no account and no server, so there's nothing to reset. The only way back in is to wipe WATCHOUT! and start again. If My Cycle is on this phone, its log goes too.",
     forgotConfirm: 'Hold to erase and start over',
     setupTitles: { set: 'Set a PIN', change: 'Change PIN', remove: 'Turn off PIN' },
     steps: { current: 'Enter your current PIN', choose: 'Choose a 6-digit PIN', repeat: 'Type it again' },
@@ -563,7 +572,7 @@ export const copy = {
     passkeyOn: 'Done. Your finger or face is the key now.',
     passkeyUnavailable: "Couldn't set that up on this phone. Your PIN still works.",
     offerTitle: 'Lock it up?',
-    offerText: 'Add a 6-digit PIN so nobody stumbles into her cycle data. You can change it later.',
+    offerText: "Add a 6-digit PIN so nobody stumbles into her cycle data. Don't forget it, because there's no reset.",
     offerAccept: 'Set a PIN',
     offerDecline: 'Not now',
   },

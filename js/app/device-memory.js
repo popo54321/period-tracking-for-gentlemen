@@ -2,5 +2,10 @@ import { edition } from './edition.js';
 
 const keyFor = (name) => `${edition.id}.${name}`;
 
-export const remember = (name, value) => localStorage.setItem(keyFor(name), String(value));
+export function remember(name, value) {
+  try {
+    localStorage.setItem(keyFor(name), String(value));
+  } catch { /* These are only small conveniences, so a full phone can go without them. */ }
+}
+
 export const recall = (name) => localStorage.getItem(keyFor(name));

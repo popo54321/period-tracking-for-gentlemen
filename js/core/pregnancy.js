@@ -35,6 +35,6 @@ export function pregnancyStatus(stretches, periods, today) {
   if (active) return activePregnancy(active, periods, today);
   const latest = stretches.at(-1);
   const lastPeriod = periods.at(-1);
-  if (!latest || (lastPeriod && lastPeriod.start > latest.lastDay)) return null;
+  if (!latest || (lastPeriod && lastPeriod.start >= latest.lastDay)) return null;
   return { isActive: false, start: latest.start, end: latest.end, days: daysBetween(latest.start, latest.lastDay) + 1 };
 }

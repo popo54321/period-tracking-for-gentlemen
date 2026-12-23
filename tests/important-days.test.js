@@ -45,3 +45,19 @@ test('the calendar file is valid iCalendar with alarms and yearly repeats', () =
   assert.match(file, /TRIGGER:PT9H/);
   assert.ok(file.split('\r\n').every((line) => new TextEncoder().encode(line).length <= 75));
 });
+
+test('a yearly day first happening next year is not announced a year early', () => {
+  assert.equal(nextOccurrence({ ...birthday, date: '2027-12-30' }, '2026-12-23'), '2027-12-30');
+});
+
+test('a 29 February birthday falls on the 28th in ordinary years', () => {
+  const leapling = { ...birthday, date: '1996-02-29' };
+  assert.equal(nextOccurrence(leapling, '2027-02-01'), '2027-02-28');
+  assert.equal(nextOccurrence(leapling, '2028-02-01'), '2028-02-29');
+  const file = calendarFile({ name: 'WATCHOUT!', events: [{ uid: 'a', date: leapling.date, title: 'Birthday', yearly: true }] });
+  assert.match(file, /RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1/);
+});
+
+test('a name that is not text is dropped', () => {
+  assert.equal(cleanImportantDays([{ ...birthday, name: { toString: 1 } }])[0].name, '');
+});

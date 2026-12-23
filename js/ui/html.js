@@ -5,7 +5,7 @@ class Markup {
   toString() { return this.text; }
 }
 
-export const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (character) => ENTITIES[character]);
+const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (character) => ENTITIES[character]);
 
 export const trustedHtml = (text) => new Markup(text);
 

@@ -313,3 +313,34 @@ test('a long silence counts as stale logging, not just a late period', () => {
   assert.equal(gone.lastLogged, lastLog);
   assert.equal(gone.confidence.reason, 'stale');
 });
+
+test('a period longer than usual is still a period today', () => {
+  const analysis = analyse({ logs: periodLogs(['2026-12-01'], { days: 8 }) }, '2026-12-08');
+  assert.equal(analysis.current.phase, 'menstrual');
+});
+
+test('a period that starts the day pregnancy mode ends starts a normal cycle', () => {
+  const data = { logs: periodLogs(['2026-06-01', '2026-11-01', '2026-11-29'], { days: 4 }), pregnancies: [{ start: '2026-07-01', end: '2026-11-01' }] };
+  const analysis = analyse(data, '2026-12-05');
+  assert.equal(analysis.pregnancy, null);
+  assert.deepEqual(analysis.cycles.map((cycle) => cycle.kind), ['pregnancy', 'counted']);
+});
+
+test('"I forgot to log it" stops applying once the missing period is added', () => {
+  const cycleNotes = { '2026-09-01': 'missed' };
+  const kinds = (starts) => analyse({ logs: periodLogs(starts, { days: 4 }), cycleNotes }, '2026-12-01').cycles.map((cycle) => cycle.kind);
+  assert.deepEqual(kinds(['2026-09-01', '2026-10-27']), ['missedEntry']);
+  assert.deepEqual(kinds(['2026-09-01', '2026-09-29', '2026-10-27']), ['counted', 'counted']);
+});
+
+test('last days logged on their own say nothing about how long her periods are', () => {
+  const analysis = analyse({ logs: periodLogs(['2026-09-01', '2026-09-29', '2026-10-27'], { flow: 'end' }) }, '2026-11-10');
+  assert.equal(analysis.stats.periodLength, 5);
+});
+
+test('the day after a logged last day is no longer her period, on Today and in the calendar', () => {
+  const logs = { ...periodLogs(['2026-10-01', '2026-10-29', '2026-11-26'], { days: 6 }), '2026-12-24': { flow: 'medium' }, '2026-12-25': { flow: 'end' } };
+  const analysis = analyse({ logs }, '2026-12-26');
+  assert.equal(analysis.current.phase, 'follicular');
+  assert.equal(describeDay('2026-12-26', analysis).phase, 'follicular');
+});

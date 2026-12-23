@@ -1,13 +1,11 @@
+import { addDays } from './dates.js';
+
 const LINE_BREAK = '\r\n';
 const MOST_BYTES_ON_A_LINE = 74;
+const LAST_DAY_OF_FEBRUARY = 'RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1';
 const bytesIn = (text) => new TextEncoder().encode(text).length;
 
 const compactDate = (isoDate) => isoDate.replaceAll('-', '');
-const nextDay = (isoDate) => {
-  const date = new Date(`${isoDate}T12:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + 1);
-  return date.toISOString().slice(0, 10);
-};
 const escapeText = (text) => text.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1');
 
 function fold(line) {
@@ -25,10 +23,10 @@ function eventLines({ uid, date, title, description = '', yearly = false, alarms
     `UID:${uid}`,
     `DTSTAMP:${stamp}`,
     `DTSTART;VALUE=DATE:${compactDate(date)}`,
-    `DTEND;VALUE=DATE:${compactDate(nextDay(date))}`,
+    `DTEND;VALUE=DATE:${compactDate(addDays(date, 1))}`,
     `SUMMARY:${escapeText(title)}`,
     ...(description ? [`DESCRIPTION:${escapeText(description)}`] : []),
-    ...(yearly ? ['RRULE:FREQ=YEARLY'] : []),
+    ...(yearly ? [date.endsWith('-02-29') ? LAST_DAY_OF_FEBRUARY : 'RRULE:FREQ=YEARLY'] : []),
     'TRANSP:TRANSPARENT',
     ...alarms.flatMap((trigger) => ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escapeText(title)}`, `TRIGGER:${trigger}`, 'END:VALARM']),
     'END:VEVENT',

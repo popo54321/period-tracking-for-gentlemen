@@ -7,23 +7,18 @@ import { addDays, daysBetween } from '../core/dates.js';
 import { copy } from './edition.js';
 import { state, store, today } from './state.js';
 import { render } from './shell.js';
+import { prepareUndo } from './day-edits.js';
 import { switchRow, settingsGroup } from './settings-rows.js';
 
 const activeRecord = () => state.data.pregnancies.find((record) => !record.end) ?? null;
 
 function changePregnancies(change, { message, vibration = null }) {
-  const before = structuredClone(state.data.pregnancies);
+  const undo = prepareUndo();
   change(state.data.pregnancies);
   store.save(state.data);
   if (vibration) vibrate(vibration);
   render({ keepScroll: true });
-  showToast(message, {
-    undo: () => {
-      state.data.pregnancies = before;
-      store.save(state.data);
-      render({ keepScroll: true });
-    },
-  });
+  showToast(message, { undo });
 }
 
 function turnOn() {

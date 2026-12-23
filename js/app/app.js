@@ -2,22 +2,23 @@ import { createStore } from '../core/store.js';
 import { SHARED_LOG_KEY } from '../core/shared-log.js';
 import { keepBehindLayers } from '../ui/layers.js';
 import { fitToScreen } from '../ui/fit-to-screen.js';
-import { edition, useEdition } from './edition.js';
+import { showToast } from '../ui/toast.js';
+import { copy, edition, useEdition } from './edition.js';
 import { openStore, state } from './state.js';
 import { handleActions, registerActions } from './actions.js';
-import { registerScreen, render, rerenderWhenTheDayChanges, shellActions, showTabFromAddress } from './shell.js';
+import { registerScreen, render, shellActions, followAddress } from './shell.js';
 import { applyTheme, followSystemTheme } from './theme.js';
 import { installActions } from './install-hint.js';
 import { infoActions } from './info-sheets.js';
 import { pregnancyActions } from './pregnancy-mode.js';
-import { followTheOtherApp } from './other-app.js';
+import { keepCurrent } from './keep-current.js';
 import { backupActions } from './backup.js';
 import { todayActions, todayScreen } from './screens/today.js';
 import { guideActions, guideScreen } from './screens/guide.js';
 import { calendarActions, calendarScreen } from './screens/calendar.js';
 import { insightsActions, insightsScreen } from './screens/insights.js';
 import { settingsActions, settingsScreen } from './screens/settings.js';
-import { onboardingActions, onboardingScreen } from './screens/onboarding.js';
+import { followSetupSteps, onboardingActions, onboardingScreen } from './screens/onboarding.js';
 
 const SCREENS = {
   today: todayScreen,
@@ -42,6 +43,7 @@ function storeFor({ storageKey, name, logSheet, features, otherApp }) {
     settings: Object.assign({}, ...features.map((feature) => feature.settings)),
     deviceOnly: features.flatMap((feature) => feature.deviceOnly ?? []),
     otherApp,
+    onSaveFailed: () => showToast(copy.common.saveFailed, { isUrgent: true }),
   });
 }
 
@@ -68,10 +70,10 @@ export function startApp(chosenEdition) {
   fitToScreen(() => {
     if (state.data.onboarded) render({ keepScroll: true });
   });
-  rerenderWhenTheDayChanges();
-  followTheOtherApp();
+  keepCurrent();
   for (const feature of edition.features) feature.install?.();
-  showTabFromAddress();
+  followAddress();
+  followSetupSteps();
   passGatesThenRender();
   registerServiceWorker();
 }

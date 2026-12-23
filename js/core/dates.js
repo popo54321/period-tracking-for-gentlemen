@@ -3,8 +3,6 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 const twoDigits = (number) => String(number).padStart(2, '0');
 
-export const isIsoDate = (value) => typeof value === 'string' && ISO_DATE.test(value);
-
 export function toDayNumber(isoDate) {
   const [year, month, day] = isoDate.split('-').map(Number);
   return Math.round(Date.UTC(year, month - 1, day) / MS_PER_DAY);
@@ -13,6 +11,8 @@ export function toDayNumber(isoDate) {
 export function fromDayNumber(dayNumber) {
   return new Date(dayNumber * MS_PER_DAY).toISOString().slice(0, 10);
 }
+
+export const isIsoDate = (value) => typeof value === 'string' && ISO_DATE.test(value) && fromDayNumber(toDayNumber(value)) === value;
 
 export function localToday(now = new Date()) {
   return `${now.getFullYear()}-${twoDigits(now.getMonth() + 1)}-${twoDigits(now.getDate())}`;

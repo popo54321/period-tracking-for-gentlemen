@@ -1,6 +1,6 @@
 import { html } from '../../ui/html.js';
 import { ICONS } from '../../ui/icons.js';
-import { dayAndMonth, longDate, monthAndYear } from '../../ui/format.js';
+import { count, dayAndMonth, longDate, monthAndYear } from '../../ui/format.js';
 import { showToast } from '../../ui/toast.js';
 import { vibrate } from '../../ui/device.js';
 import { ignoreClicksFor, onHorizontalSwipe, onLongPress } from '../../ui/gestures.js';
@@ -21,7 +21,6 @@ const DAYS_IN_A_WEEK = 7;
 const MOODS_SHOWN_IN_A_DAY = 2;
 const SWIPE_DISTANCE = 50;
 const IGNORE_CLICKS_AFTER_SWIPE_MS = 350;
-const IGNORE_CLICKS_AFTER_LONG_PRESS_MS = 400;
 
 const shownMonth = () => (state.view.calendarMonth ??= monthOf(today()));
 const sectionParts = (hook, ...args) => edition.logSheet.flatMap((section) => section.calendar?.[hook]?.(...args) ?? []);
@@ -87,8 +86,10 @@ export function weekdayHeadings() {
 const blanks = (amount) => Array.from({ length: amount }, () => html`<div class="cal-cell blank"></div>`);
 
 function subtitle() {
-  const { pregnancy, current, predictions } = state.analysis;
+  const { pregnancy, current, predictions, logsAreStale } = state.analysis;
   if (pregnancy) return pregnancy.isActive ? copy.calendar.pregnancyDay(pregnancy.days) : copy.calendar.waitingAfterPregnancy;
+  if (logsAreStale) return copy.calendar.catchUp;
+  if (current?.daysLate) return copy.calendar.todayLate(current.day, count(current.daysLate, 'day'));
   if (current) return copy.calendar.today(current.day, predictions[0] && dayAndMonth(predictions[0].start));
   return copy.calendar.noPeriods;
 }
@@ -96,7 +97,7 @@ function subtitle() {
 function legend() {
   return html`<div class="legend" aria-label="${copy.calendar.legend}">
     <div class="legend-row"><b>${copy.calendar.phasesKey}</b>${PHASES.map((phase) => html`<span><i class="lg-bar" data-phase="${phase}"></i>${copy.calendar.legendPrefix[phase] ?? ''}${phaseName(phase)}</span>`)}</div>
-    <div class="legend-row"><b>${copy.calendar.daysKey}</b><span><i class="lg-solid"></i>${copy.calendar.logged}</span><span><i class="lg-dash"></i>${copy.calendar.predicted}</span><span><i class="lg-ov"></i>${copy.calendar.ovulationKey}</span>${state.analysis.pregnancies.length > 0 && html`<span><i class="lg-preg"></i>${copy.calendar.pregnancyKey}</span>`}${sectionParts('legend', state.data)}</div>
+    <div class="legend-row"><b>${copy.calendar.daysKey}</b><span><i class="lg-solid"></i>${copy.calendar.logged}</span><span><i class="lg-pale"></i>${copy.calendar.assumedKey}</span><span><i class="lg-dash"></i>${copy.calendar.predicted}</span><span><i class="lg-ov"></i>${copy.calendar.ovulationKey}</span>${state.analysis.pregnancies.length > 0 && html`<span><i class="lg-preg"></i>${copy.calendar.pregnancyKey}</span>`}${sectionParts('legend', state.data)}</div>
   </div>`;
 }
 
@@ -151,7 +152,6 @@ export const calendarScreen = {
       changeMonth(direction);
     });
     onLongPress(grid, '.cal-cell[data-date]:not(.future)', (cell) => {
-      ignoreClicksFor(IGNORE_CLICKS_AFTER_LONG_PRESS_MS);
       togglePeriodStart(cell.dataset.date);
     });
   },

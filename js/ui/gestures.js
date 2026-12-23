@@ -1,9 +1,10 @@
 const LONG_PRESS_MS = 500;
+const AFTER_LONG_PRESS_MS = 400;
 const MOVEMENT_THAT_CANCELS_A_PRESS = 4;
 const HORIZONTAL_DOMINANCE = 1.5;
 let clicksIgnoredUntil = 0;
 
-export const ignoreClicksFor = (ms) => { clicksIgnoredUntil = performance.now() + ms; };
+export const ignoreClicksFor = (ms) => { clicksIgnoredUntil = Math.max(clicksIgnoredUntil, performance.now() + ms); };
 export const clicksAreIgnored = () => performance.now() < clicksIgnoredUntil;
 
 export function onHorizontalSwipe(element, minimumDistance, onSwipe) {
@@ -28,7 +29,11 @@ export function onLongPress(container, selector, onPress) {
     const target = event.target.closest(selector);
     if (!target) return;
     pressed = target;
-    timer = setTimeout(() => { pressed = null; onPress(target); }, LONG_PRESS_MS);
+    timer = setTimeout(() => {
+      pressed = null;
+      document.addEventListener('pointerup', () => ignoreClicksFor(AFTER_LONG_PRESS_MS), { once: true, capture: true });
+      onPress(target);
+    }, LONG_PRESS_MS);
   });
   container.addEventListener('pointerup', cancel);
   container.addEventListener('pointercancel', cancel);
