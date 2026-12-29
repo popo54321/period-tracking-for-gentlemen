@@ -1,6 +1,7 @@
 package io.github.popo54321.cycleapp;
 
 import android.app.KeyguardManager;
+import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
@@ -157,7 +158,7 @@ public final class Bridge {
             about.clear();
             about.put(MediaStore.Downloads.IS_PENDING, 0);
             files.update(file, about, null, null);
-            if (andShare) share(file, type);
+            if (andShare) share(file, name, type);
             return true;
         } catch (Exception e) {
             if (file != null) files.delete(file, null, null);
@@ -165,9 +166,11 @@ public final class Bridge {
         }
     }
 
-    private void share(Uri file, String type) {
+    private void share(Uri file, String name, String type) {
         Intent send = new Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, file).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        activity.startActivity(Intent.createChooser(send, null));
+        // Names the file, and lets the list of apps look at it.
+        send.setClipData(ClipData.newRawUri(name, file));
+        activity.startActivity(Intent.createChooser(send, name).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
     }
 
     @JavascriptInterface
