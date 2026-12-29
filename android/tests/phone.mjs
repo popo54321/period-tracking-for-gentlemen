@@ -383,6 +383,9 @@ adb('wait-for-device');
 await until('the phone to start', () => shell('getprop sys.boot_completed') === '1', 420);
 shell('settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0');
 shell('svc power stayon true; input keyevent WAKEUP; wm dismiss-keyguard; settings put secure immersive_mode_confirmations confirmed');
+// On a fresh Android 14 phone, Google Play services soon restarts to update itself, and Android then closes every
+// app that borrowed a font from it, which a WebView does. So that phone runs without it, and Android 16 with it.
+if (Number(shell('getprop ro.build.version.sdk')) < 36) shell('pm disable-user --user 0 com.google.android.gms');
 adb('install', '-r', join(apps, APK[OWN]));
 console.log(`Android ${shell('getprop ro.build.version.release')}, ${shell("dumpsys webviewupdate | grep -m1 'Current WebView package'")}`);
 
