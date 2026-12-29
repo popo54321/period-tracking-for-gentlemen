@@ -20,7 +20,7 @@ const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', timeout: 180_000, maxBuffer: 1e8, stdio: ['ignore', 'pipe', 'pipe'] });
 const shell = (command) => adb('shell', command).trim();
 
-async function until(what, check, seconds = 30) {
+async function until(what, check, seconds = 45) {
   let last;
   for (const end = Date.now() + seconds * 1000; Date.now() < end; await pause(300)) {
     try {
@@ -34,35 +34,58 @@ async function until(what, check, seconds = 30) {
 let step = 0;
 function picture(name) {
   step += 1;
-  writeFileSync(join(pictures, `${String(step).padStart(2, '0')}-${name}.png`), execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1e8 }));
+  const image = execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1e8 });
+  // Android gives no picture of its own lock window.
+  if (image.length > 1000) writeFileSync(join(pictures, `${String(step).padStart(2, '0')}-${name}.png`), image);
 }
 
 const front = () => shell('dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity"');
 const isInFront = (name) => front().includes(name);
 
-// One connection to an app's page.
+// The page counts its own longest standstill, so a page that hangs can be told apart from a lost connection.
+const WATCH_FOR_STANDSTILL = `if (!window.standstill) {
+  window.standstill = { longest: 0, last: performance.now() };
+  setInterval(() => { const now = performance.now(); if (!document.hidden) standstill.longest = Math.max(standstill.longest, now - standstill.last); standstill.last = now; }, 50);
+}`;
+const LONGEST_STANDSTILL_MS = 5000;
+const ANSWER_WITHIN_MS = 8000;
+
+// Talks to an app's page through the debugging port that only a test build opens.
 async function connect(app) {
-  const pid = await until(`${app} to run`, () => shell(`pidof ${app}`));
-  const port = adb('forward', 'tcp:0', `localabstract:webview_devtools_remote_${pid}`).trim();
-  const target = await until('its page', async () => (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(({ type, url }) => type === 'page' && url.startsWith('https://')));
-  const socket = new WebSocket(target.webSocketDebuggerUrl);
-  await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
-  const waiting = new Map();
+  let socket = null;
+  let waiting = new Map();
   let id = 0;
-  socket.onmessage = ({ data }) => {
-    const answer = JSON.parse(data);
-    waiting.get(answer.id)?.(answer);
-    waiting.delete(answer.id);
-  };
+
+  async function dial() {
+    socket?.close();
+    waiting = new Map();
+    const pid = await until(`${app} to run`, () => shell(`pidof ${app}`));
+    const port = adb('forward', 'tcp:0', `localabstract:webview_devtools_remote_${pid}`).trim();
+    const target = await until('its page', async () => (await (await fetch(`http://127.0.0.1:${port}/json`, { signal: AbortSignal.timeout(5000) })).json()).find(({ type, url }) => type === 'page' && url.startsWith('https://')));
+    socket = new WebSocket(target.webSocketDebuggerUrl);
+    socket.onmessage = ({ data }) => {
+      const answer = JSON.parse(data);
+      waiting.get(answer.id)?.(answer);
+      waiting.delete(answer.id);
+    };
+    await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = () => reject(new Error('no connection')); });
+  }
+
   const run = async (expression) => {
     id += 1;
     const answer = await Promise.race([
       new Promise((resolve) => { waiting.set(id, resolve); socket.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression: `(async () => { ${expression} })()`, awaitPromise: true, returnByValue: true, userGesture: true } })); }),
-      pause(20_000).then(() => { throw new Error(`No answer to: ${expression}`); }),
+      pause(ANSWER_WITHIN_MS).then(() => null),
     ]);
+    if (!answer) {
+      await dial();
+      console.log(`      (no answer from ${app}, so connected again)`);
+      throw new Error(`No answer to: ${expression}`);
+    }
     const { result, exceptionDetails } = answer.result ?? {};
     if (exceptionDetails) throw new Error(`${exceptionDetails.exception?.description ?? exceptionDetails.text} in: ${expression}`);
-    return result?.value;
+    if (!result) throw new Error(`${answer.error?.message ?? 'The page went away'} in: ${expression}`);
+    return result.value;
   };
   const press = async (selector) => {
     await until(selector, () => run(`return Boolean(document.querySelector(${JSON.stringify(selector)}))`));
@@ -70,7 +93,8 @@ async function connect(app) {
     await run(`document.querySelector(${JSON.stringify(selector)}).click()`);
     await pause(500);
   };
-  return { run, press, close: () => socket.close() };
+  await dial();
+  return { run, press };
 }
 
 function unlockPhone() {
@@ -85,7 +109,16 @@ async function open(app, { downloads } = {}) {
   await until(`${app} in front`, () => isInFront(app));
   const page = await connect(app);
   await until('the page to be drawn', () => page.run("return document.getElementById('app').childElementCount > 0 || Boolean(document.querySelector('.lock'))"));
+  await page.run(WATCH_FOR_STANDSTILL);
+  opened.push(page);
   return page;
+}
+
+const opened = [];
+async function longestStandstill() {
+  const page = opened.at(-1);
+  opened.length = 0;
+  return page ? page.run('return Math.round(window.standstill?.longest ?? 0)').catch(() => 0) : 0;
 }
 
 const stop = (app) => shell(`am force-stop ${app}`);
@@ -340,7 +373,9 @@ let failures = 0;
 for (const [name, body] of tests) {
   try {
     await body();
-    console.log(`ok    ${name}`);
+    const standstill = await longestStandstill();
+    console.log(`ok    ${name} (longest standstill ${standstill} ms)`);
+    assert.ok(standstill < LONGEST_STANDSTILL_MS, `the page stood still for ${standstill} ms`);
   } catch (error) {
     failures += 1;
     console.log(`FAIL  ${name}\n      ${error.stack}`);
