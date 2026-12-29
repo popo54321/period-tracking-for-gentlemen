@@ -29,6 +29,7 @@ fi
 "$TOOLS/aapt2" compile --dir res -o build/res.zip
 "$TOOLS/aapt2" link -o build/plain.apk -I "$ANDROID" --manifest build/AndroidManifest.xml -A build/assets \
   --min-sdk-version 29 --target-sdk-version 34 --version-code "$BUILD" --version-name "$VERSION" "${TEST[@]}" build/res.zip
+# Java 17: the d8 in these build tools stops on class files that Java 21 makes.
 javac --release 8 -nowarn -Xlint:-options -classpath "$ANDROID" -d build/classes java/io/github/popo54321/cycleapp/*.java
 "$TOOLS/d8" --lib "$ANDROID" --min-api 29 --release --output build build/classes/io/github/popo54321/cycleapp/*.class
 (cd build && zip -q -j plain.apk classes.dex)
