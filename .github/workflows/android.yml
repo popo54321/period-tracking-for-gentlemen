@@ -40,6 +40,8 @@ jobs:
           npx playwright install --with-deps chromium
       - run: npm test
       - run: bash android/tests/java.sh
+      - name: Is the signing key set?
+        run: echo "Signing key set, ${{ secrets.ANDROID_SIGNING_KEY != '' }}"
 
   phone:
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
