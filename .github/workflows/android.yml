@@ -44,11 +44,13 @@ jobs:
   phone:
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         android: [34, 36]
+    env:
+      ANDROID_AVD_HOME: ${{ github.workspace }}/avd
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -71,6 +73,7 @@ jobs:
           TOOLS=$ANDROID_HOME/cmdline-tools/latest/bin
           IMAGE="system-images;android-${{ matrix.android }};google_apis;x86_64"
           yes | "$TOOLS/sdkmanager" "build-tools;34.0.0" "platforms;android-34" platform-tools emulator "$IMAGE" > /dev/null
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$TOOLS/avdmanager" create avd --name phone --package "$IMAGE" --device pixel_6
       - name: Build both apps with a throwaway key
         run: |
@@ -85,7 +88,7 @@ jobs:
         run: |
           "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          node android/tests/phone.mjs "$RUNNER_TEMP/apps" pictures
+          node android/tests/phone.mjs "$RUNNER_TEMP/apps" pictures || { tail -40 emulator.log; exit 1; }
       - if: always()
         uses: actions/upload-artifact@v5
         with:
