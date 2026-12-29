@@ -18,7 +18,7 @@ const edition = { id: setting('id'), version: setting('version'), storageKey: se
 // Everything about the Android app except App.java is the same in both apps, and the page's side of it too.
 // After changing one of these, copy it and this test to the other app, then put the new fingerprint in both.
 const SHARED = ['js/ui/android.js', 'js/app/android.js', 'android/build.sh', 'android/tools/stage.mjs', 'android/tools/keystore.sh', 'android/shell-version', 'android/tests/JavaTest.java', 'android/tests/java.sh', 'android/tests/phone.mjs'];
-const FINGERPRINT = 'e329c1f13453d463';
+const FINGERPRINT = '503eba4f6ff69701';
 
 test('the Android side is the same in WATCHOUT! and My Cycle', () => {
   const java = readdirSync(JAVA).filter((name) => name !== 'App.java').sort().map((name) => `android/java/io/github/popo54321/cycleapp/${name}`);

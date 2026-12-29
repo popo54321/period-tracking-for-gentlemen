@@ -150,8 +150,8 @@ const log = (page, daysAgo, entry) => page.run(`
 
 // Android keeps the reason each app process ended. "USER REQUESTED" is this test stopping it.
 const whyAppsEnded = () => [OWN, SISTER].flatMap((app) => shell(`dumpsys activity exit-info ${app} || true`).split('\n'))
-  .filter((line) => /reason=/.test(line) && !/USER REQUESTED/.test(line)).slice(0, 12)
-  .concat(shell('logcat -d -b all | grep -E "Fatal signal|ANR in|lowmemorykiller: Kill|lmkd *: Kill|am_proc_died|am_kill|am_crash|Abort message" | grep -E "popo54321|webview|Fatal|Abort" | tail -20 || true').split('\n'))
+  .filter((line) => /reason=/.test(line) && !/USER REQUESTED|ISOLATED NOT NEEDED/.test(line)).slice(0, 12)
+  .concat(shell('logcat -d -b all | grep -E "Fatal signal|ANR in|lowmemorykiller: Kill|lmkd *: Kill|am_proc_died|am_kill|am_crash|Abort message" | grep -E "popo54321|webview|Fatal|Abort" | grep -v sandboxed_process | tail -12 || true').split('\n'))
   .map((line) => `      ${line.trim()}`).join('\n');
 
 const tests = [];
@@ -270,6 +270,8 @@ test('no other app can read the log', async () => {
 test('two logs that grew apart are joined, and nothing is lost', async () => {
   shell(`pm disable-user --user 0 ${SISTER}`);
   shell(`pm clear ${OWN}`);
+  // Android removes the app's old window a moment later, and an app started before that is closed with it.
+  await pause(5000);
   let own = await open(OWN);
   await shows(own, []);
   await own.press('[data-act=finish-onboarding]');
