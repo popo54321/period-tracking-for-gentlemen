@@ -42,34 +42,37 @@ public final class JavaTest {
     }
 
     private static void logs() {
-        LogCopy hers = LogCopy.first("{\"a\":1}\nsecond line");
-        LogCopy read = LogCopy.fromFile(hers.toFile());
-        check("a log survives being written and read", hers.text, read.text);
-        check("the same copy doesn't replace itself", false, read.replaces(hers));
-        LogCopy newer = read.changedTo("b");
+        LogCopy hers = LogCopy.first("her-app", "{\"a\":1}\nsecond line");
+        LogCopy his = LogCopy.fromFile(hers.toFile());
+        check("a log survives being written and read", hers.text, his.text);
+        check("the same copy doesn't replace itself", false, his.replaces(hers));
+        LogCopy newer = his.changedBy("his-app", "b");
         check("a newer copy replaces an older one", true, newer.replaces(hers));
         check("an older copy doesn't replace a newer one", false, hers.replaces(newer));
-        check("copies of one log are never joined", false, LogCopy.mustBeJoined(hers, newer));
+        check("a newer copy is not joined", false, LogCopy.mustBeJoined(hers, newer));
         check("any copy replaces nothing at all", true, hers.replaces(null));
 
-        LogCopy erased = LogCopy.fromFile(newer.changedTo(null).toFile());
+        LogCopy atTheSameTime = hers.changedBy("her-app", "c");
+        check("a change on each side: his doesn't win", false, newer.replaces(atTheSameTime));
+        check("a change on each side: hers doesn't win", false, atTheSameTime.replaces(newer));
+        check("a change on each side: they are joined", true, LogCopy.mustBeJoined(atTheSameTime, newer));
+
+        LogCopy erased = LogCopy.fromFile(newer.changedBy("his-app", null).toFile());
         check("erasing reads back as erased", null, erased.text);
         check("erasing reaches the other app", true, erased.replaces(newer));
+        check("an old copy doesn't bring erased entries back", false, newer.replaces(erased));
 
-        LogCopy his = LogCopy.first("his");
-        check("two separate logs must be joined", true, LogCopy.mustBeJoined(newer, his));
-        check("an erased log gives way to one with entries", true, his.replaces(erased));
-        check("an erased log is not joined", false, LogCopy.mustBeJoined(erased, his));
-        LogCopy joined = LogCopy.fromFile(newer.joinedWith(his, "both").toFile());
-        check("the joined log replaces hers", true, joined.replaces(newer));
-        check("the joined log replaces his", true, joined.replaces(his));
-        check("his doesn't replace the joined log", false, his.replaces(joined));
-        check("once joined, there's nothing left to join", false, LogCopy.mustBeJoined(joined, his));
-        check("later changes still replace his", true, joined.changedTo("more").replaces(his));
-        LogCopy hisLater = his.changedTo("his, later");
-        check("if he logged more in between, they are joined again", true, LogCopy.mustBeJoined(joined, hisLater));
+        LogCopy fresh = LogCopy.first("new-install", "fresh");
+        check("a log from a new installation must be joined", true, LogCopy.mustBeJoined(newer, fresh));
+        check("an erased log gives way to one with new entries", true, fresh.replaces(erased));
+        check("an erased log is not joined", false, LogCopy.mustBeJoined(erased, fresh));
+        LogCopy joined = LogCopy.fromFile(newer.joinedWith(fresh, "his-app", "both").toFile());
+        check("the joined log replaces the one", true, joined.replaces(newer));
+        check("the joined log replaces the other", true, joined.replaces(fresh));
+        check("once joined, there's nothing left to join", false, LogCopy.mustBeJoined(joined, fresh));
+        check("more added in between is joined again", true, LogCopy.mustBeJoined(joined, fresh.changedBy("new-install", "more")));
 
-        for (String junk : new String[]{"", "{}", "log1 x", "log1 a b c d kept\nx", "log9 a 1 - 0 kept\nx"}) check("not a log: " + junk.replace("\n", "|"), null, LogCopy.fromFile(junk));
+        for (String junk : new String[]{"", "{}", "log1 kept", "log1 kept\nx", "log1 kept a\nx", "log1 kept a=b\nx", "log9 kept a=1\nx"}) check("not a log: " + junk.replace("\n", "|"), null, LogCopy.fromFile(junk));
         check("no file", null, LogCopy.fromFile(null));
     }
 

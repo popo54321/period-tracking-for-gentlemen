@@ -11,19 +11,35 @@ import { state } from './state.js';
 const LONG_ENOUGH_AWAY_MS = 5 * 60_000;
 const TIME_TO_READ_MS = 1200;
 const BETWEEN_INSTALL_OFFERS_MS = 3 * 86_400_000;
+const FIRST_START_PATIENCE_MS = 4000;
 
 const phone = () => globalThis.AndroidApp;
 
-// Android keeps each app's files apart, so each app holds a copy of the log. A newer copy is taken in as it is.
-// Two logs that were kept apart before are joined once, by the same rules as in the browser.
-export function takeInSharedLog({ speaksForHer = false } = {}) {
-  if (!isAndroidApp()) return;
+// Android keeps each app's files apart, so each app holds a copy of the log. A copy that holds everything in this one
+// replaces it. When both have something of their own, they're joined by the same rules as in the browser.
+function takeInOtherLog(speaksForHer) {
   const theirs = phone().takeInOtherLog();
   if (!theirs) return;
   try {
     const mine = deviceStorage().getItem(SHARED_LOG_KEY);
     phone().saveJoinedLog(JSON.stringify(combineLogs(parseLog(theirs), parseLog(mine), { speaksForHer })));
   } catch { /* A log that can't be read is left alone, and this app keeps its own. */ }
+}
+
+// Asking the other app can take a moment, so only the very first start waits for the answer. After that the page
+// starts with its own copy and hears about news.
+export function lookAtSharedLog({ speaksForHer = false } = {}) {
+  if (!isAndroidApp()) return;
+  phone().lookAtOtherApp();
+  if (deviceStorage().getItem(SHARED_LOG_KEY) === null) phone().waitForOtherApp(FIRST_START_PATIENCE_MS);
+  takeInOtherLog(speaksForHer);
+}
+
+export function onSharedLogNews({ speaksForHer = false }, listener) {
+  onAndroidNews('log', () => {
+    takeInOtherLog(speaksForHer);
+    listener();
+  });
 }
 
 function goBackInApp() {

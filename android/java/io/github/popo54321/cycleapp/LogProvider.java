@@ -51,6 +51,7 @@ public final class LogProvider extends ContentProvider {
             } else if ("log-changed".equals(what)) {
                 long caller = Binder.clearCallingIdentity();
                 try {
+                    // Two logs that must be joined wait until this app is opened, because the page does that.
                     saved.takeIn(new SisterApp(getContext()).log());
                 } finally {
                     Binder.restoreCallingIdentity(caller);

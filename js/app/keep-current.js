@@ -3,14 +3,13 @@ import { replaceData, store } from './state.js';
 import { render, showsAnEarlierDay } from './shell.js';
 import { applyTheme } from './theme.js';
 import { edition } from './edition.js';
-import { takeInSharedLog } from './android.js';
+import { lookAtSharedLog, onSharedLogNews } from './android.js';
 
 const AFTER_LAYERS_CLOSE_MS = 350;
 const DAY_CHECK_MS = 60_000;
 
 function catchUp() {
   if (document.hidden || hasOpenLayers()) return;
-  takeInSharedLog(edition);
   const hasNews = store.hasNews();
   if (!hasNews && !showsAnEarlierDay()) return;
   if (hasNews) {
@@ -25,6 +24,10 @@ export function keepCurrent() {
   addEventListener('storage', catchUp);
   addEventListener('pageshow', catchUp);
   addEventListener('popstate', () => setTimeout(catchUp, AFTER_LAYERS_CLOSE_MS));
-  document.addEventListener('visibilitychange', catchUp);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) lookAtSharedLog(edition);
+    catchUp();
+  });
+  onSharedLogNews(edition, catchUp);
   setInterval(catchUp, DAY_CHECK_MS);
 }

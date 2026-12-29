@@ -1,11 +1,13 @@
 package io.github.popo54321.cycleapp;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
@@ -19,10 +21,22 @@ final class SavedData {
     private static final Object LOCK = new Object();
 
     private final File folder;
+    private final SharedPreferences about;
 
     SavedData(Context context) {
         folder = new File(context.getFilesDir(), "saved");
         folder.mkdirs();
+        about = context.getSharedPreferences("saved", Context.MODE_PRIVATE);
+    }
+
+    /** Tells this installation's changes to the log apart from the sister app's. */
+    private String thisApp() {
+        String id = about.getString("id", null);
+        if (id == null) {
+            id = UUID.randomUUID().toString();
+            about.edit().putString("id", id).commit();
+        }
+        return id;
     }
 
     File file(String name) throws IOException {
@@ -46,7 +60,7 @@ final class SavedData {
                 return;
             }
             LogCopy copy = logCopy();
-            writeLog(copy == null ? LogCopy.first(text) : copy.changedTo(text));
+            writeLog(copy == null ? LogCopy.first(thisApp(), text) : copy.changedBy(thisApp(), text));
         }
     }
 
@@ -57,7 +71,7 @@ final class SavedData {
                 return;
             }
             LogCopy copy = logCopy();
-            if (copy != null && copy.text != null) writeLog(copy.changedTo(null));
+            if (copy != null && copy.text != null) writeLog(copy.changedBy(thisApp(), null));
         }
     }
 
@@ -81,7 +95,15 @@ final class SavedData {
         Files.write(file(LOG), copy.toFile());
     }
 
-    /** Takes over the sister app's copy when it is newer. Returns its text when the two must be joined first, or else null. */
+    /** Whether the sister app's copy holds something that this one doesn't. */
+    boolean lacks(LogCopy theirs) throws IOException {
+        synchronized (LOCK) {
+            LogCopy mine = logCopy();
+            return theirs != null && (theirs.replaces(mine) || LogCopy.mustBeJoined(mine, theirs));
+        }
+    }
+
+    /** Takes over the sister app's copy when nothing is lost by it. Returns its text when the two must be joined, or else null. */
     String takeIn(LogCopy theirs) throws IOException {
         if (theirs == null) return null;
         synchronized (LOCK) {
@@ -99,7 +121,7 @@ final class SavedData {
             if (!LogCopy.mustBeJoined(mine, theirs)) return;
             Files.write(file(LOG + ".before.mine"), mine.text);
             Files.write(file(LOG + ".before.theirs"), theirs.text);
-            writeLog(mine.joinedWith(theirs, together));
+            writeLog(mine.joinedWith(theirs, thisApp(), together));
         }
     }
 }

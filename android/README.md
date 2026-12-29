@@ -29,7 +29,7 @@ Without the secret the workflow makes no release and says so.
 
 ## One log for both apps
 
-Android keeps apps' files apart, so each app has a copy of the log. After every change it tells the other, which takes the newer copy. If both had logs of their own first, they're joined once by the same rules as in the browser, and each app keeps what it had before in `cyclelog.v1.before.mine` and `cyclelog.v1.before.theirs`. WATCHOUT! can read My Cycle's settings, for her answers about contraception and irregular cycles. My Cycle only learns whether WATCHOUT! is set up.
+Android keeps apps' files apart, so each app has a copy of the log. Each copy counts the changes it holds from each app. After every change the app tells the other, which takes a copy that holds everything in its own. If each has a change the other lacks, the page joins them by the same rules as in the browser, and the app keeps both as they were before in `cyclelog.v1.before.mine` and `cyclelog.v1.before.theirs`. WATCHOUT! can read My Cycle's settings, for her answers about contraception and irregular cycles. My Cycle only learns whether WATCHOUT! is set up.
 
 ## Privacy
 

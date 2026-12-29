@@ -1,13 +1,14 @@
 package io.github.popo54321.cycleapp;
 
-import java.util.UUID;
+import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * One app's copy of the log it shares with its sister app on the same phone.
  *
- * Android keeps each app's files apart, so both apps hold a copy. Copies with the same family come from the same
- * log, and the higher count is the newer one. Two logs that grew apart, because each app was used before the other
- * was installed, have different families. The page joins those once, and the result records which copy it took in.
+ * Android keeps each app's files apart, so both apps hold a copy. Each copy lists how many changes it holds from
+ * each installed app. A copy that holds every change of another one can replace it. When each holds a change that the
+ * other lacks, neither may win, and the page joins the two.
  *
  * Plain Java, so the rules are tested on a computer too.
  */
@@ -15,61 +16,76 @@ final class LogCopy {
 
     private static final String FORMAT = "log1";
 
-    final String family;
-    final long count;
-    final String joinedFamily;
-    final long joinedCount;
+    /** How many changes this copy holds, by the app that made them. */
+    private final Map<String, Long> changes;
     /** The log as the page wrote it, or null once it was erased. */
     final String text;
 
-    private LogCopy(String family, long count, String joinedFamily, long joinedCount, String text) {
-        this.family = family;
-        this.count = count;
-        this.joinedFamily = joinedFamily;
-        this.joinedCount = joinedCount;
+    private LogCopy(Map<String, Long> changes, String text) {
+        this.changes = changes;
         this.text = text;
     }
 
-    static LogCopy first(String text) {
-        return new LogCopy(UUID.randomUUID().toString(), 1, "-", 0, text);
+    static LogCopy first(String app, String text) {
+        return new LogCopy(new TreeMap<String, Long>(), null).changedBy(app, text);
     }
 
-    LogCopy changedTo(String newText) {
-        return new LogCopy(family, count + 1, joinedFamily, joinedCount, newText);
+    LogCopy changedBy(String app, String newText) {
+        Map<String, Long> now = new TreeMap<String, Long>(changes);
+        now.put(app, changesFrom(app) + 1);
+        return new LogCopy(now, newText);
     }
 
-    LogCopy joinedWith(LogCopy other, String together) {
-        return new LogCopy(family, Math.max(count, other.count) + 1, other.family, other.count, together);
+    LogCopy joinedWith(LogCopy other, String app, String together) {
+        Map<String, Long> both = new TreeMap<String, Long>(changes);
+        for (String each : other.changes.keySet()) both.put(each, Math.max(changesFrom(each), other.changesFrom(each)));
+        return new LogCopy(both, null).changedBy(app, together);
     }
 
-    /** Whether this copy already holds everything in mine, so mine can be replaced by it. */
+    private long changesFrom(String app) {
+        Long count = changes.get(app);
+        return count == null ? 0 : count;
+    }
+
+    private boolean holdsAllOf(LogCopy other) {
+        for (String app : other.changes.keySet()) if (changesFrom(app) < other.changesFrom(app)) return false;
+        return true;
+    }
+
+    /** Whether mine can be replaced by this copy without losing anything. */
     boolean replaces(LogCopy mine) {
         if (mine == null) return true;
-        if (family.equals(mine.family)) return count > mine.count;
-        if (joinedFamily.equals(mine.family) && joinedCount >= mine.count) return true;
-        return mine.text == null && text != null;
+        if (holdsAllOf(mine)) return !mine.holdsAllOf(this);
+        return mine.text == null && text != null && !mine.holdsAllOf(this);
     }
 
     static boolean mustBeJoined(LogCopy mine, LogCopy theirs) {
         return mine != null && theirs != null && mine.text != null && theirs.text != null
-                && !mine.family.equals(theirs.family) && !theirs.replaces(mine) && !mine.replaces(theirs);
+                && !mine.holdsAllOf(theirs) && !theirs.holdsAllOf(mine);
     }
 
     String toFile() {
-        String head = FORMAT + " " + family + " " + count + " " + joinedFamily + " " + joinedCount + " " + (text == null ? "erased" : "kept");
-        return text == null ? head + "\n" : head + "\n" + text;
+        StringBuilder file = new StringBuilder(FORMAT).append(text == null ? " erased" : " kept");
+        for (Map.Entry<String, Long> each : changes.entrySet()) file.append(' ').append(each.getKey()).append('=').append(each.getValue());
+        return file.append('\n').append(text == null ? "" : text).toString();
     }
 
     /** The copy in a file's text, or null when it isn't one. */
     static LogCopy fromFile(String file) {
-        if (file == null) return null;
-        int end = file.indexOf('\n');
-        String[] head = end < 0 ? new String[0] : file.substring(0, end).split(" ");
-        if (head.length != 6 || !head[0].equals(FORMAT)) return null;
+        int end = file == null ? -1 : file.indexOf('\n');
+        if (end < 0) return null;
+        String[] head = file.substring(0, end).split(" ");
+        if (head.length < 3 || !head[0].equals(FORMAT)) return null;
+        Map<String, Long> changes = new TreeMap<String, Long>();
         try {
-            return new LogCopy(head[1], Long.parseLong(head[2]), head[3], Long.parseLong(head[4]), head[5].equals("kept") ? file.substring(end + 1) : null);
+            for (int i = 2; i < head.length; i++) {
+                String[] each = head[i].split("=");
+                if (each.length != 2) return null;
+                changes.put(each[0], Long.parseLong(each[1]));
+            }
         } catch (NumberFormatException e) {
             return null;
         }
+        return new LogCopy(changes, head[1].equals("kept") ? file.substring(end + 1) : null);
     }
 }

@@ -73,7 +73,14 @@ async function connect(app) {
   return { run, press, close: () => socket.close() };
 }
 
+function unlockPhone() {
+  if (!/mDreamingLockscreen=true|isKeyguardShowing=true/.test(shell('dumpsys window | grep -E "mDreamingLockscreen|isKeyguardShowing" || true'))) return;
+  shell('input keyevent WAKEUP; wm dismiss-keyguard; sleep 1');
+  shell(`input text ${PHONE_PIN}; input keyevent ENTER; sleep 1`);
+}
+
 async function open(app, { downloads } = {}) {
+  unlockPhone();
   shell(`am start -W -n ${app}/io.github.popo54321.cycleapp.MainActivity${downloads ? ` --es downloads ${downloads}` : ''}`);
   await until(`${app} in front`, () => isInFront(app));
   const page = await connect(app);
@@ -186,14 +193,16 @@ test('the sister app shows the same log, and each sees what the other adds', asy
   // The sister app has the new copy even if this one is removed before it is opened again.
   await pause(2500);
   stop(SISTER);
+  shell(`pm disable-user --user 0 ${OWN}`);
   sister = await open(SISTER);
   assert.deepEqual(await onScreen(sister), [first, second, third].sort());
+  shell(`pm enable ${OWN}`);
 
   const settingsSeenBy = { [HERS]: null, [HIS]: null };
   own = await open(OWN);
-  settingsSeenBy[OWN] = await own.run('return AndroidApp.otherSettings()');
+  settingsSeenBy[OWN] = await until('its settings', () => own.run('return AndroidApp.otherSettings()'));
   sister = await open(SISTER);
-  settingsSeenBy[SISTER] = await sister.run('return AndroidApp.otherSettings()');
+  settingsSeenBy[SISTER] = await until('its settings', () => sister.run('return AndroidApp.otherSettings()'));
   assert.equal(settingsSeenBy[HERS], '{}', 'My Cycle must only learn that WATCHOUT! is here, never its PIN');
   assert.equal(JSON.parse(settingsSeenBy[HIS]).onboarded, true);
 });
@@ -213,13 +222,14 @@ test('two logs that grew apart are joined, and nothing is lost', async () => {
   stop(OWN);
   shell(`pm enable ${SISTER}`);
   own = await open(OWN);
-  assert.equal((await onScreen(own)).length, 4);
+  await until('both logs together', async () => (await onScreen(own)).length === 4);
   assert.ok((await onScreen(own)).includes(separate));
   const sister = await open(SISTER);
-  assert.equal((await onScreen(sister)).length, 4);
+  await until('the same in the sister app', async () => (await onScreen(sister)).length === 4);
 });
 
 test('a PIN and the phone\'s own lock guard WATCHOUT!', async () => {
+  stop(HIS);
   shell(`locksettings set-pin ${PHONE_PIN}`);
   let his = await open(HIS);
   assert.equal(await his.run('return AndroidApp.hasScreenLock()'), true);
@@ -247,7 +257,7 @@ test('a PIN and the phone\'s own lock guard WATCHOUT!', async () => {
   assert.equal(await his.run("return Boolean(document.querySelector('.lock'))"), true);
   await answerPhone('locked');
   await until('it to unlock', () => his.run("return !document.querySelector('.lock')"));
-  shell(`locksettings clear --old ${PHONE_PIN}`);
+  await his.run("const { state, store } = await import('./js/app/state.js'); Object.assign(state.data, { pin: null, bio: null }); store.save(state.data);");
 });
 
 test('My Cycle prints the summary for the doctor', async () => {
@@ -324,7 +334,7 @@ await until('the phone to start', () => shell('getprop sys.boot_completed') === 
 shell('settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0');
 shell('svc power stayon true; input keyevent WAKEUP; wm dismiss-keyguard; settings put secure immersive_mode_confirmations confirmed');
 adb('install', '-r', join(apps, APK[OWN]));
-console.log(`Android ${shell('getprop ro.build.version.release')}, ${shell("dumpsys webviewupdate | grep -m1 'Current WebView'")}`);
+console.log(`Android ${shell('getprop ro.build.version.release')}, ${shell("dumpsys webviewupdate | grep -m1 'Current WebView package'")}`);
 
 let failures = 0;
 for (const [name, body] of tests) {
@@ -336,6 +346,7 @@ for (const [name, body] of tests) {
     console.log(`FAIL  ${name}\n      ${error.stack}`);
     try { picture('failed'); } catch { /* The phone may be gone. */ }
   }
+  try { shell(`locksettings clear --old ${PHONE_PIN}`); } catch { /* There was none. */ }
 }
 const trouble = adb('logcat', '-d').split('\n').filter((line) => /AndroidRuntime.*(FATAL|io\.github)|chromium.*(Uncaught|SyntaxError)/.test(line) && !line.includes('broken on purpose'));
 if (trouble.length) {

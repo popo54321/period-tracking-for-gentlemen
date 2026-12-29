@@ -27,6 +27,8 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 /** What the page can ask of the phone, as window.AndroidApp. js/app/android.js is the only place that uses it. */
 public final class Bridge {
@@ -37,7 +39,9 @@ public final class Bridge {
     private final SavedData saved;
     private final SisterApp sister;
     private final Updater updater;
-    private LogCopy waitingToBeJoined = null;
+    /** What the last look at the sister app brought, until the page takes it in. */
+    private volatile LogCopy theirLog = null;
+    private volatile Future<?> look = null;
 
     Bridge(MainActivity activity) {
         this.activity = activity;
@@ -84,13 +88,43 @@ public final class Bridge {
     @JavascriptInterface
     public String otherSettings() { return sister.settings(); }
 
-    /** Takes in the sister app's newer copy. Returns its log when the page must join the two first, or else null. */
+    /** Looks for changes made in the sister app, without keeping the page waiting. The page hears {type: "log"} if there are any. */
+    @JavascriptInterface
+    public void lookAtOtherApp() {
+        if (!sister.isHere()) return;
+        look = BACKGROUND.submit(new Runnable() {
+            public void run() {
+                boolean isNews = sister.lookAtSettings();
+                LogCopy log = sister.log();
+                try {
+                    if (saved.lacks(log)) {
+                        theirLog = log;
+                        isNews = true;
+                    }
+                    if (isNews) activity.tell(new JSONObject().put("type", "log"));
+                } catch (IOException | JSONException e) {
+                    // The next look tries again.
+                }
+            }
+        });
+    }
+
+    /** For the very first start, when the sister app may already hold a log that setup should know about. */
+    @JavascriptInterface
+    public void waitForOtherApp(int mostMs) {
+        Future<?> current = look;
+        if (current == null) return;
+        try { current.get(mostMs, TimeUnit.MILLISECONDS); } catch (Exception e) { /* The page hears about it later. */ }
+    }
+
+    /** Takes in what the last look brought. Returns the sister app's log when the page must join the two, or else null. */
     @JavascriptInterface
     public String takeInOtherLog() {
-        LogCopy theirs = sister.log();
+        LogCopy theirs = theirLog;
+        if (theirs == null) return null;
         try {
             String text = saved.takeIn(theirs);
-            waitingToBeJoined = text == null ? null : theirs;
+            if (text == null) theirLog = null;
             return text;
         } catch (IOException e) {
             return null;
@@ -99,7 +133,9 @@ public final class Bridge {
 
     @JavascriptInterface
     public void saveJoinedLog(String together) {
-        try { saved.join(waitingToBeJoined, together); } catch (IOException e) { return; }
+        LogCopy theirs = theirLog;
+        theirLog = null;
+        try { saved.join(theirs, together); } catch (IOException e) { return; }
         sayLogChanged();
     }
 

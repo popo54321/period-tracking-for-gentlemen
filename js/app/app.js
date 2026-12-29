@@ -5,7 +5,7 @@ import { keepBehindLayers } from '../ui/layers.js';
 import { fitToScreen } from '../ui/fit-to-screen.js';
 import { showToast } from '../ui/toast.js';
 import { copy, edition, useEdition } from './edition.js';
-import { startAndroidApp, takeInSharedLog } from './android.js';
+import { lookAtSharedLog, startAndroidApp } from './android.js';
 import { openStore, state } from './state.js';
 import { handleActions, registerActions } from './actions.js';
 import { registerScreen, render, shellActions, followAddress } from './shell.js';
@@ -64,7 +64,7 @@ function passGatesThenRender() {
 
 export function startApp(chosenEdition) {
   useEdition(chosenEdition);
-  takeInSharedLog(edition);
+  lookAtSharedLog(edition);
   openStore(storeFor(edition));
   applyTheme();
   followSystemTheme();

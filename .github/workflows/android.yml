@@ -89,6 +89,13 @@ jobs:
           "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           node android/tests/phone.mjs "$RUNNER_TEMP/apps" pictures || { tail -40 emulator.log; exit 1; }
+      # TEMPORARY-PICTURES
+      - if: always()
+        run: |
+          sudo apt-get install -y -q imagemagick > /dev/null 2>&1
+          montage pictures/*.png -resize 380x -tile 6x -geometry +8+8 -quality 72 sheet.jpg
+          base64 -w 2000 sheet.jpg | sed 's/^/PIC /'
+      # END-TEMPORARY-PICTURES
       - if: always()
         uses: actions/upload-artifact@v5
         with:
