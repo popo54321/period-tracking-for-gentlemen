@@ -50,6 +50,8 @@ const WATCH_FOR_STANDSTILL = `if (!window.standstill) {
 const LONGEST_STANDSTILL_MS = 5000;
 const ANSWER_WITHIN_MS = 8000;
 
+let presses = 0;
+
 // Talks to an app's page through the debugging port that only a test build opens.
 async function connect(app) {
   let socket = null;
@@ -97,7 +99,10 @@ async function connect(app) {
   const press = async (selector) => {
     await until(selector, () => run(`return Boolean(document.querySelector(${JSON.stringify(selector)}))`));
     await pause(500);
-    await run(`document.querySelector(${JSON.stringify(selector)}).click()`);
+    // If the connection drops here, ask again. The page remembers the press, so it happens once.
+    presses += 1;
+    const click = `if (window.lastPress !== ${presses}) { window.lastPress = ${presses}; document.querySelector(${JSON.stringify(selector)}).click(); }`;
+    await run(click).catch((error) => { if (!error.message.startsWith('No answer')) throw error; return run(click); });
     await pause(500);
   };
   await dial();
