@@ -143,6 +143,12 @@ const log = (page, daysAgo, entry) => page.run(`
   store.writeDay(state.data, date, ${JSON.stringify(entry)});
   return date;`);
 
+// Android keeps the reason each app process ended. "USER REQUESTED" is this test stopping it.
+const whyAppsEnded = () => [OWN, SISTER].flatMap((app) => shell(`dumpsys activity exit-info ${app} || true`).split('\n'))
+  .filter((line) => /reason=/.test(line) && !/USER REQUESTED/.test(line)).slice(0, 12)
+  .concat(shell('logcat -d -b all | grep -E "Fatal signal|ANR in|lowmemorykiller: Kill|lmkd *: Kill|am_proc_died|am_kill|am_crash|Abort message" | grep -E "popo54321|webview|Fatal|Abort" | tail -20 || true').split('\n'))
+  .map((line) => `      ${line.trim()}`).join('\n');
+
 const tests = [];
 const test = (name, body) => tests.push([name, body]);
 let first;
@@ -390,7 +396,10 @@ for (const [name, body] of tests) {
   } catch (error) {
     failures += 1;
     console.log(`FAIL  ${name}\n      ${error.stack}`);
-    try { picture('failed'); } catch { /* The phone may be gone. */ }
+    try {
+      picture('failed');
+      console.log(whyAppsEnded());
+    } catch { /* The phone may be gone. */ }
   }
   try { shell(`locksettings clear --old ${PHONE_PIN}`); } catch { /* There was none. */ }
 }
