@@ -1,3 +1,4 @@
+import { colourAndroidBars, isAndroidApp } from '../ui/android.js';
 import { state } from './state.js';
 
 export const THEMES = ['system', 'light', 'dark'];
@@ -11,7 +12,11 @@ function resolvedTheme() {
 }
 
 export function applyTheme() {
-  document.documentElement.dataset.theme = resolvedTheme();
+  const root = document.documentElement;
+  root.dataset.theme = resolvedTheme();
+  if (!isAndroidApp()) return;
+  const colour = (name) => getComputedStyle(root).getPropertyValue(name).trim();
+  colourAndroidBars({ top: colour('--bg'), bottom: colour('--surface'), isLight: root.dataset.theme === 'light' });
 }
 
 export function followSystemTheme() {

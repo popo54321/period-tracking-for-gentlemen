@@ -174,7 +174,7 @@ function showLockScreen(onUnlock) {
     if (!state.data.bio || askingPasskey || !document.contains(lock)) return;
     askingPasskey = true;
     try {
-      if (await confirmWithPasskey(state.data.bio)) {
+      if (await confirmWithPasskey(state.data.bio, copy.pin.phoneLockTitle)) {
         vibrate('confirm');
         unlock();
         return;
@@ -284,7 +284,7 @@ async function togglePasskey() {
   }
   try {
     const passkey = await createPasskey(copy.appName);
-    if (!(await confirmWithPasskey(passkey))) throw new Error('The new passkey could not be confirmed');
+    if (!(await confirmWithPasskey(passkey, copy.pin.phoneLockTitle))) throw new Error('The new passkey could not be confirmed');
     vibrate('confirm');
     savePasskey(passkey, copy.pin.passkeyOn);
   } catch (error) {

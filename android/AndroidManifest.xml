@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The package name must never change: phones treat a new one as a different app, with none of the saved log. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="io.github.popo54321.watchout">
+
+    <!-- Only for downloading a newer version (Updater.java). The page itself can't go online (PageClient.java). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The small buzz on a tap. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!-- Fingerprint, face or the phone's own lock, as a quicker way past the PIN. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+
+    <!-- The sister app, for the one log they share on the same phone. -->
+    <queries>
+        <package android:name="io.github.popo54321.mycycle" />
+    </queries>
+
+    <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:theme="@style/AppTheme">
+
+        <activity
+            android:name="io.github.popo54321.cycleapp.MainActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density|fontScale|layoutDirection|locale"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Answers only the sister app, and only when both are signed with the same key (LogProvider.java). -->
+        <provider
+            android:name="io.github.popo54321.cycleapp.LogProvider"
+            android:authorities="io.github.popo54321.watchout.log"
+            android:exported="true" />
+    </application>
+</manifest>

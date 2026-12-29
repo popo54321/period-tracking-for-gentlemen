@@ -1,9 +1,15 @@
 import { showToast } from '../ui/toast.js';
+import { isAndroidApp } from '../ui/android.js';
 import { copy } from './edition.js';
+import { checkForAndroidUpdate } from './android.js';
 
 const newVersionOf = (registration) => registration.installing ?? registration.waiting;
 
 export async function checkForUpdate() {
+  if (isAndroidApp()) {
+    checkForAndroidUpdate();
+    return;
+  }
   const registration = await navigator.serviceWorker?.getRegistration();
   if (!registration) {
     location.reload();

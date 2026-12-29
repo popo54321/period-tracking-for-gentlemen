@@ -1,0 +1,227 @@
+package io.github.popo54321.cycleapp;
+
+import android.app.KeyguardManager;
+import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Color;
+import android.hardware.biometrics.BiometricManager.Authenticators;
+import android.hardware.biometrics.BiometricPrompt;
+import android.net.Uri;
+import android.os.Build;
+import android.os.CancellationSignal;
+import android.print.PrintAttributes;
+import android.print.PrintManager;
+import android.provider.MediaStore;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowInsetsController;
+import android.webkit.JavascriptInterface;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.IOException;
+import java.io.OutputStream;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** What the page can ask of the phone, as window.AndroidApp. js/app/android.js is the only place that uses it. */
+public final class Bridge {
+
+    private static final ExecutorService BACKGROUND = Executors.newSingleThreadExecutor();
+
+    private final MainActivity activity;
+    private final SavedData saved;
+    private final SisterApp sister;
+    private final Updater updater;
+    private LogCopy waitingToBeJoined = null;
+
+    Bridge(MainActivity activity) {
+        this.activity = activity;
+        saved = new SavedData(activity);
+        sister = new SisterApp(activity);
+        updater = new Updater(activity);
+    }
+
+    // ---- saved data ----
+
+    @JavascriptInterface
+    public String read(String name) {
+        try { return saved.read(name); } catch (IOException e) { return null; }
+    }
+
+    @JavascriptInterface
+    public boolean write(String name, String text) {
+        try { saved.write(name, text); } catch (IOException e) { return false; }
+        if (name.equals(SavedData.LOG)) sayLogChanged();
+        return true;
+    }
+
+    @JavascriptInterface
+    public boolean remove(String name) {
+        try { saved.remove(name); } catch (IOException e) { return false; }
+        if (name.equals(SavedData.LOG)) sayLogChanged();
+        return true;
+    }
+
+    @JavascriptInterface
+    public String names() {
+        try { return new JSONArray(saved.names()).toString(); } catch (IOException e) { return "[]"; }
+    }
+
+    // ---- one log with the sister app ----
+
+    private void sayLogChanged() {
+        BACKGROUND.execute(new Runnable() { public void run() { sister.sayLogChanged(); } });
+    }
+
+    @JavascriptInterface
+    public String otherKey() { return App.OTHER_KEY; }
+
+    @JavascriptInterface
+    public String otherSettings() { return sister.settings(); }
+
+    /** Takes in the sister app's newer copy. Returns its log when the page must join the two first, or else null. */
+    @JavascriptInterface
+    public String takeInOtherLog() {
+        LogCopy theirs = sister.log();
+        try {
+            String text = saved.takeIn(theirs);
+            waitingToBeJoined = text == null ? null : theirs;
+            return text;
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    @JavascriptInterface
+    public void saveJoinedLog(String together) {
+        try { saved.join(waitingToBeJoined, together); } catch (IOException e) { return; }
+        sayLogChanged();
+    }
+
+    // ---- files, printing and the screen ----
+
+    /** Saves a file to the phone's Downloads folder, which needs no permission from Android 10 on. It can then be sent on. */
+    @JavascriptInterface
+    public boolean saveFile(String name, String type, String text, boolean andShare) {
+        ContentResolver files = activity.getContentResolver();
+        ContentValues about = new ContentValues();
+        about.put(MediaStore.Downloads.DISPLAY_NAME, name);
+        about.put(MediaStore.Downloads.MIME_TYPE, type);
+        about.put(MediaStore.Downloads.IS_PENDING, 1);
+        Uri file = null;
+        try {
+            file = files.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, about);
+            OutputStream out = files.openOutputStream(file);
+            try { out.write(text.getBytes("UTF-8")); } finally { out.close(); }
+            about.clear();
+            about.put(MediaStore.Downloads.IS_PENDING, 0);
+            files.update(file, about, null, null);
+            if (andShare) share(file, type);
+            return true;
+        } catch (Exception e) {
+            if (file != null) files.delete(file, null, null);
+            return false;
+        }
+    }
+
+    private void share(Uri file, String type) {
+        Intent send = new Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, file).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        activity.startActivity(Intent.createChooser(send, null));
+    }
+
+    @JavascriptInterface
+    public void print(final String title) {
+        activity.runOnUiThread(new Runnable() {
+            public void run() {
+                PrintManager printer = (PrintManager) activity.getSystemService(Context.PRINT_SERVICE);
+                if (printer != null) printer.print(title, activity.web().createPrintDocumentAdapter(title), new PrintAttributes.Builder().build());
+            }
+        });
+    }
+
+    /** Colours the bars at the top and bottom of the screen like the page. */
+    @JavascriptInterface
+    public void colourBars(final String top, final String bottom, final boolean isLight) {
+        activity.runOnUiThread(new Runnable() { public void run() { paintBars(top, bottom, isLight); } });
+    }
+
+    @SuppressWarnings("deprecation")
+    private void paintBars(String top, String bottom, boolean isLight) {
+        Window window = activity.getWindow();
+        try {
+            window.setStatusBarColor(Color.parseColor(top));
+            window.setNavigationBarColor(Color.parseColor(bottom));
+            window.getDecorView().setBackgroundColor(Color.parseColor(top));
+        } catch (IllegalArgumentException e) {
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            int dark = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            WindowInsetsController bars = window.getInsetsController();
+            if (bars != null) bars.setSystemBarsAppearance(isLight ? dark : 0, dark);
+        } else {
+            window.getDecorView().setSystemUiVisibility(isLight ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
+        }
+    }
+
+    // ---- the phone's own screen lock ----
+
+    @JavascriptInterface
+    public boolean hasScreenLock() {
+        KeyguardManager lock = (KeyguardManager) activity.getSystemService(Context.KEYGUARD_SERVICE);
+        return lock != null && lock.isDeviceSecure();
+    }
+
+    /** Asks for a finger, a face or the phone's own lock. The page hears {type: "owner", ok}. */
+    @JavascriptInterface
+    public void confirmOwner(final String title) {
+        activity.runOnUiThread(new Runnable() { public void run() { askForOwner(title); } });
+    }
+
+    @SuppressWarnings("deprecation")
+    private void askForOwner(String title) {
+        BiometricPrompt.Builder ask = new BiometricPrompt.Builder(activity).setTitle(title);
+        if (Build.VERSION.SDK_INT >= 30) ask.setAllowedAuthenticators(Authenticators.BIOMETRIC_WEAK | Authenticators.DEVICE_CREDENTIAL);
+        else ask.setDeviceCredentialAllowed(true);
+        try {
+            ask.build().authenticate(new CancellationSignal(), activity.getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
+                @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) { tellOwner(true); }
+                @Override public void onAuthenticationError(int code, CharSequence message) { tellOwner(false); }
+            });
+        } catch (RuntimeException e) {
+            tellOwner(false);
+        }
+    }
+
+    private void tellOwner(boolean ok) {
+        try { activity.tell(new JSONObject().put("type", "owner").put("ok", ok)); } catch (JSONException e) { /* These names are always valid. */ }
+    }
+
+    // ---- updates ----
+
+    /** The page started properly, so these app files can stay. */
+    @JavascriptInterface
+    public void started() { PageStore.started(activity); }
+
+    /** Looks for a newer version. The page hears {type: "update", state}. */
+    @JavascriptInterface
+    public void checkForUpdate(boolean isAskedFor) { updater.check(isAskedFor); }
+
+    @JavascriptInterface
+    public boolean hasUpdateReady() { return PageStore.hasNewer(activity); }
+
+    @JavascriptInterface
+    public void restart() {
+        activity.runOnUiThread(new Runnable() { public void run() { activity.openPage(); } });
+    }
+
+    @JavascriptInterface
+    public void openDownloadPage() {
+        activity.runOnUiThread(new Runnable() { public void run() { PageClient.openOutside(activity, Uri.parse(App.DOWNLOAD_PAGE)); } });
+    }
+}

@@ -1,9 +1,11 @@
 import { createStore } from '../core/store.js';
 import { SHARED_LOG_KEY } from '../core/shared-log.js';
+import { deviceStorage, isAndroidApp } from '../ui/android.js';
 import { keepBehindLayers } from '../ui/layers.js';
 import { fitToScreen } from '../ui/fit-to-screen.js';
 import { showToast } from '../ui/toast.js';
 import { copy, edition, useEdition } from './edition.js';
+import { startAndroidApp, takeInSharedLog } from './android.js';
 import { openStore, state } from './state.js';
 import { handleActions, registerActions } from './actions.js';
 import { registerScreen, render, shellActions, followAddress } from './shell.js';
@@ -45,11 +47,12 @@ function storeFor({ storageKey, name, logSheet, features, otherApp }) {
     deviceOnly: features.flatMap((feature) => feature.deviceOnly ?? []),
     otherApp,
     onSaveFailed: () => showToast(copy.common.saveFailed, { isUrgent: true }),
+    storage: deviceStorage(),
   });
 }
 
 function registerServiceWorker() {
-  if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
+  if (!('serviceWorker' in navigator) || location.protocol === 'file:' || isAndroidApp()) return;
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
 
@@ -61,6 +64,7 @@ function passGatesThenRender() {
 
 export function startApp(chosenEdition) {
   useEdition(chosenEdition);
+  takeInSharedLog(edition);
   openStore(storeFor(edition));
   applyTheme();
   followSystemTheme();
@@ -77,4 +81,5 @@ export function startApp(chosenEdition) {
   followSetupSteps();
   passGatesThenRender();
   registerServiceWorker();
+  startAndroidApp();
 }

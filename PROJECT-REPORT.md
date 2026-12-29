@@ -14,9 +14,9 @@ WATCHOUT! is a private cycle tracker for someone whose partner has periods. It s
 
 ## Where it stands now
 
-As of 24 December 2026:
+As of 29 December 2026:
 
-- **Version:** 1.8.0, merged 24 December Thai time (PR #5).
+- **Version:** 1.9.0, with an Android app.
 - **Unmerged work:** none. All five pull requests were merged. Old branches remain, but their work is in `main`.
 - **Tests:** 146 passed, including browser tests (PR #5).
 - **Known limits:**
@@ -28,6 +28,16 @@ As of 24 December 2026:
 ## Latest changes
 
 Newest first. Every pull request or push adds an entry here, with what was asked, added, changed, removed and kept, the decisions and their reasons, and what was and wasn't checked.
+
+### 2026-12-29: An Android app (1.9.0)
+
+- **Asked for:** Po: "On both version of my period tracking app can you make android APK for me? Full authorisation to finish the job."
+- **Added:** the Android app in `android/`, released from GitHub as `watchout.apk`. It updates itself. A download link in the "Add to Home Screen" steps and in the README. "Open a backup" on the Android app's first screen, to bring a log over from the browser. Fingerprint and face unlock use the phone's own screen lock directly. Tests on an emulated phone for every pull request.
+- **Changed:** nothing in how the web app works. In the Android app, saving goes to the app's own files at once, and backups go to Downloads.
+- **Removed:** nothing. The Android app has no "Add to Home Screen" row, because it is already installed.
+- **Kept:** one log with My Cycle on the same phone. Android keeps apps apart, so each app holds a copy and passes changes on. That works only when both are signed with the same key.
+- **Decisions, made by the AI:** Tally's way of building and updating, because this app has no build step either. The build number comes from the version, because Tally once shipped without raising it. No cloud backup and no permission questions, because the log holds health details.
+- **Checked and not checked:** see the pull request.
 
 ### 2026-12-24: This report
 

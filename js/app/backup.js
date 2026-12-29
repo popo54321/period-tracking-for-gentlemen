@@ -1,6 +1,7 @@
 import { count, dayMonthYear } from '../ui/format.js';
 import { confirmAction } from '../ui/dialog.js';
 import { showToast } from '../ui/toast.js';
+import { isAndroidApp, saveOnAndroid } from '../ui/android.js';
 import { isPhone } from '../ui/device.js';
 import { analyse } from '../core/analysis.js';
 import { copy, edition } from './edition.js';
@@ -28,6 +29,11 @@ function downloadFile(file) {
 }
 
 export async function saveFile(file, title) {
+  if (isAndroidApp()) {
+    if (await saveOnAndroid(file)) return 'downloaded';
+    showToast(copy.backup.failed);
+    return null;
+  }
   try {
     if (await shareFile(file, title)) return 'shared';
   } catch (error) {

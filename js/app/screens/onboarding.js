@@ -1,5 +1,6 @@
 import { html } from '../../ui/html.js';
 import { ICONS } from '../../ui/icons.js';
+import { isAndroidApp } from '../../ui/android.js';
 import { demoRing } from '../../ui/ring.js';
 import { longDate, monthAndYear } from '../../ui/format.js';
 import { SHORTEST_REAL_CYCLE } from '../../core/cycles.js';
@@ -11,10 +12,16 @@ import { state, store, today } from '../state.js';
 import { render } from '../shell.js';
 import { editDay } from '../day-edits.js';
 import { wordmark } from '../phase-view.js';
+import { watchBackupPicker } from '../backup.js';
 import { weekdayHeadings } from './calendar.js';
 
 const AFTER_SETUP_MS = 400;
 const DEMO_RING_SIZE = 160;
+
+// The Android app can't see what the browser saved, so someone who used the web app brings it along as a file.
+const openBackup = () => isAndroidApp() && html`<p class="foot center mt-12">${copy.onboarding.usedInBrowser}</p>
+      <button class="btn-text center" type="button" data-act="import-backup">${copy.onboarding.openBackup}</button>
+      <input type="file" id="import-file" accept="application/json,.json" hidden>`;
 
 const welcomeStep = {
   render: () => html`<div class="grow">
@@ -25,7 +32,8 @@ const welcomeStep = {
       <p class="foot">${copy.onboarding.private}</p>
     </div>
     <div class="actions"><button class="btn btn-primary" type="button" data-act="onboarding-next">${copy.onboarding.start}</button>
-      <button class="btn-text center" type="button" data-act="finish-onboarding">${copy.onboarding.skip}</button></div>`,
+      <button class="btn-text center" type="button" data-act="finish-onboarding">${copy.onboarding.skip}</button>
+      ${openBackup()}</div>`,
 };
 
 const setFlow = (date, flow) => editDay(date, (entry) => { entry.flow = flow; }, { vibration: 'select' });
@@ -75,6 +83,10 @@ export function finishOnboarding() {
 }
 
 export const onboardingScreen = {
+  afterRender(app) {
+    const picker = app.querySelector('#import-file');
+    if (picker) watchBackupPicker(picker);
+  },
   render() {
     state.view.onboardingFoundALog ??= state.analysis.hasData;
     const all = steps();

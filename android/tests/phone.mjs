@@ -1,0 +1,346 @@
+// Tries this app and its sister app on an emulated phone, through the page's own debugging port.
+//   node android/tests/phone.mjs <folder with this.apk, sister.apk, good/ and broken/> <folder for pictures>
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createReadStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { join } from 'node:path';
+
+const [apps, pictures] = process.argv.slice(2);
+mkdirSync(pictures, { recursive: true });
+const HERS = 'io.github.popo54321.mycycle';
+const HIS = 'io.github.popo54321.watchout';
+const OWN = readFileSync(new URL('../AndroidManifest.xml', import.meta.url), 'utf8').match(/package="([\w.]+)"/)[1];
+const SISTER = OWN === HERS ? HIS : HERS;
+const APK = { [OWN]: 'this.apk', [SISTER]: 'sister.apk' };
+const VERSION = readFileSync(new URL('../../js/edition/edition.js', import.meta.url), 'utf8').match(/version: '([\d.]+)'/)[1];
+const PHONE_PIN = '1234';
+
+const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', timeout: 180_000, maxBuffer: 1e8, stdio: ['ignore', 'pipe', 'pipe'] });
+const shell = (command) => adb('shell', command).trim();
+
+async function until(what, check, seconds = 30) {
+  let last;
+  for (const end = Date.now() + seconds * 1000; Date.now() < end; await pause(300)) {
+    try {
+      last = await check();
+      if (last) return last;
+    } catch (error) { last = error; }
+  }
+  throw new Error(`Waited ${seconds} s for: ${what}. Last: ${last?.message ?? JSON.stringify(last)}`);
+}
+
+let step = 0;
+function picture(name) {
+  step += 1;
+  writeFileSync(join(pictures, `${String(step).padStart(2, '0')}-${name}.png`), execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1e8 }));
+}
+
+const front = () => shell('dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity"');
+const isInFront = (name) => front().includes(name);
+
+// One connection to an app's page.
+async function connect(app) {
+  const pid = await until(`${app} to run`, () => shell(`pidof ${app}`));
+  const port = adb('forward', 'tcp:0', `localabstract:webview_devtools_remote_${pid}`).trim();
+  const target = await until('its page', async () => (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(({ type, url }) => type === 'page' && url.startsWith('https://')));
+  const socket = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+  const waiting = new Map();
+  let id = 0;
+  socket.onmessage = ({ data }) => {
+    const answer = JSON.parse(data);
+    waiting.get(answer.id)?.(answer);
+    waiting.delete(answer.id);
+  };
+  const run = async (expression) => {
+    id += 1;
+    const answer = await Promise.race([
+      new Promise((resolve) => { waiting.set(id, resolve); socket.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression: `(async () => { ${expression} })()`, awaitPromise: true, returnByValue: true, userGesture: true } })); }),
+      pause(20_000).then(() => { throw new Error(`No answer to: ${expression}`); }),
+    ]);
+    const { result, exceptionDetails } = answer.result ?? {};
+    if (exceptionDetails) throw new Error(`${exceptionDetails.exception?.description ?? exceptionDetails.text} in: ${expression}`);
+    return result?.value;
+  };
+  const press = async (selector) => {
+    await until(selector, () => run(`return Boolean(document.querySelector(${JSON.stringify(selector)}))`));
+    await pause(500);
+    await run(`document.querySelector(${JSON.stringify(selector)}).click()`);
+    await pause(500);
+  };
+  return { run, press, close: () => socket.close() };
+}
+
+async function open(app, { downloads } = {}) {
+  shell(`am start -W -n ${app}/io.github.popo54321.cycleapp.MainActivity${downloads ? ` --es downloads ${downloads}` : ''}`);
+  await until(`${app} in front`, () => isInFront(app));
+  const page = await connect(app);
+  await until('the page to be drawn', () => page.run("return document.getElementById('app').childElementCount > 0 || Boolean(document.querySelector('.lock'))"));
+  return page;
+}
+
+const stop = (app) => shell(`am force-stop ${app}`);
+const logged = (page) => page.run("return JSON.parse(AndroidApp.read('cyclelog.v1') ?? '{}').logs ?? {}");
+const runningVersion = (page) => page.run("return (await import('./js/edition/edition.js')).edition.version");
+const onScreen = (page) => page.run("return Object.keys((await import('./js/app/state.js')).state.data.logs).sort()");
+const log = (page, daysAgo, entry) => page.run(`
+  const { state, store, today } = await import('./js/app/state.js');
+  const { addDays } = await import('./js/core/dates.js');
+  const date = addDays(today(), -${daysAgo});
+  store.writeDay(state.data, date, ${JSON.stringify(entry)});
+  return date;`);
+
+const tests = [];
+const test = (name, body) => tests.push([name, body]);
+let first;
+let second;
+
+test('the app opens, shows its first screen and has its own version', async () => {
+  const page = await open(OWN);
+  assert.equal(await runningVersion(page), VERSION);
+  assert.equal(await page.run("return Boolean(document.querySelector('.onb'))"), true);
+  assert.equal(await page.run("return Boolean(document.querySelector('[data-act=import-backup]'))"), true);
+  await pause(1500);
+  picture('first-screen');
+});
+
+test('the page cannot reach the internet', async () => {
+  const page = await open(OWN);
+  const outcome = await page.run("try { return (await fetch('https://github.com/')).status; } catch { return 'refused'; }");
+  assert.equal(outcome, 'refused');
+  assert.equal(await page.run('return isSecureContext && Boolean(crypto.subtle)'), true);
+});
+
+test('an entry is kept when the app is stopped right after saving', async () => {
+  let page = await open(OWN);
+  await page.press('[data-act=finish-onboarding]');
+  first = await log(page, 20, { flow: 'unknown', moods: ['tired'], symptoms: [], cravings: [] });
+  stop(OWN);
+  page = await open(OWN);
+  assert.deepEqual(Object.keys(await logged(page)), [first]);
+  assert.deepEqual(await onScreen(page), [first]);
+  await pause(1500);
+  picture('today');
+  for (const tab of ['guide', 'calendar', 'insights', 'settings']) {
+    await page.press(`[data-tab=${tab}]`);
+    await pause(700);
+    picture(tab);
+  }
+});
+
+test('the back button closes a sheet, goes back to Today, then leaves', async () => {
+  stop(OWN);
+  const page = await open(OWN);
+  await page.press('[data-tab=calendar]');
+  await page.press('.cal-cell.today');
+  await until('the day to open', () => page.run("return Boolean(document.querySelector('.sheet.show'))"));
+  picture('a-day');
+  shell('input keyevent BACK');
+  await until('the sheet to close', () => page.run("return !document.querySelector('.sheet.show')"));
+  assert.equal(await page.run('return location.hash'), '#calendar');
+  await pause(500);
+  shell('input keyevent BACK');
+  await until('Today', () => page.run("return document.querySelector('[data-screen]').dataset.screen === 'today'"));
+  await pause(500);
+  shell('input keyevent BACK');
+  await until('the app to step aside', () => !isInFront(OWN));
+});
+
+test('a backup lands in Downloads and can be opened again', async () => {
+  const page = await open(OWN);
+  await page.press('[data-tab=settings]');
+  await page.press('[data-act=export-backup]');
+  const name = await until('the file', () => shell('ls /sdcard/Download').split('\n').find((file) => file.includes('-backup-')));
+  const backup = JSON.parse(shell(`cat "/sdcard/Download/${name}"`));
+  assert.deepEqual(Object.keys(backup.logs), [first]);
+  assert.equal('pin' in backup, false);
+
+  await page.press('[data-act=import-backup]');
+  await until("Android's file list", () => isInFront('documentsui'));
+  await pause(1500);
+  picture('choosing-a-file');
+  const place = await until('the backup in the list', () => {
+    shell('uiautomator dump /sdcard/window.xml');
+    return shell('cat /sdcard/window.xml').match(new RegExp(`text="${name.replaceAll('.', '\\.')}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`));
+  });
+  const [left, top, right, bottom] = place.slice(1).map(Number);
+  shell(`input tap ${(left + right) / 2} ${(top + bottom) / 2}`);
+  await page.press('[data-dialog-confirm]');
+  assert.deepEqual(await onScreen(page), [first]);
+});
+
+test('the sister app shows the same log, and each sees what the other adds', async () => {
+  adb('install', '-r', join(apps, APK[SISTER]));
+  let sister = await open(SISTER);
+  assert.deepEqual(await onScreen(sister), [first]);
+  await sister.press('[data-act=finish-onboarding]');
+  second = await log(sister, 10, { flow: null, moods: ['happy'], symptoms: [], cravings: [], source: 'guess' });
+  await pause(1500);
+  picture('sister-today');
+
+  let own = await open(OWN);
+  await until('the new day here', async () => (await onScreen(own)).length === 2);
+  const third = await log(own, 5, { flow: null, moods: ['happy'], symptoms: [], cravings: [] });
+  // The sister app has the new copy even if this one is removed before it is opened again.
+  await pause(2500);
+  stop(SISTER);
+  sister = await open(SISTER);
+  assert.deepEqual(await onScreen(sister), [first, second, third].sort());
+
+  const settingsSeenBy = { [HERS]: null, [HIS]: null };
+  own = await open(OWN);
+  settingsSeenBy[OWN] = await own.run('return AndroidApp.otherSettings()');
+  sister = await open(SISTER);
+  settingsSeenBy[SISTER] = await sister.run('return AndroidApp.otherSettings()');
+  assert.equal(settingsSeenBy[HERS], '{}', 'My Cycle must only learn that WATCHOUT! is here, never its PIN');
+  assert.equal(JSON.parse(settingsSeenBy[HIS]).onboarded, true);
+});
+
+test('no other app can read the log', async () => {
+  const answer = shell(`content read --uri content://${OWN}.log/log 2>&1 || true`);
+  assert.match(answer, /SecurityException|not for this app/);
+});
+
+test('two logs that grew apart are joined, and nothing is lost', async () => {
+  shell(`pm disable-user --user 0 ${SISTER}`);
+  shell(`pm clear ${OWN}`);
+  let own = await open(OWN);
+  assert.deepEqual(await onScreen(own), []);
+  await own.press('[data-act=finish-onboarding]');
+  const separate = await log(own, 2, { flow: null, moods: ['sad'], symptoms: [], cravings: [] });
+  stop(OWN);
+  shell(`pm enable ${SISTER}`);
+  own = await open(OWN);
+  assert.equal((await onScreen(own)).length, 4);
+  assert.ok((await onScreen(own)).includes(separate));
+  const sister = await open(SISTER);
+  assert.equal((await onScreen(sister)).length, 4);
+});
+
+test('a PIN and the phone\'s own lock guard WATCHOUT!', async () => {
+  shell(`locksettings set-pin ${PHONE_PIN}`);
+  let his = await open(HIS);
+  assert.equal(await his.run('return AndroidApp.hasScreenLock()'), true);
+  await his.press('[data-tab=settings]');
+  await his.press('[data-act=toggle-pin]');
+  const type = async (page, pin) => {
+    for (const digit of pin) await page.press(`.keypad-wrap [data-key="${digit}"], .lock [data-key="${digit}"]`);
+    await pause(600);
+  };
+  await type(his, '135790');
+  await type(his, '135790');
+  await until('the fingerprint switch', () => his.run("return Boolean(document.querySelector('[data-act=toggle-passkey]'))"));
+  await pause(700);
+  await his.press('[data-act=toggle-passkey]');
+  const answerPhone = async (name) => {
+    await pause(2500);
+    picture(name);
+    shell(`input text ${PHONE_PIN}`);
+    shell('input keyevent ENTER');
+  };
+  await answerPhone('phone-lock');
+  await until('the switch to be on', () => his.run("return document.querySelector('[data-act=toggle-passkey]')?.getAttribute('aria-checked') === 'true'"));
+  stop(HIS);
+  his = await open(HIS);
+  assert.equal(await his.run("return Boolean(document.querySelector('.lock'))"), true);
+  await answerPhone('locked');
+  await until('it to unlock', () => his.run("return !document.querySelector('.lock')"));
+  shell(`locksettings clear --old ${PHONE_PIN}`);
+});
+
+test('My Cycle prints the summary for the doctor', async () => {
+  const hers = await open(HERS);
+  await hers.press('[data-tab=insights]');
+  await hers.press('[data-act=open-doctor-summary]');
+  await hers.press('[data-print]');
+  await until("Android's print window", () => isInFront('printspooler'));
+  await pause(4000);
+  picture('printing');
+  shell('input keyevent BACK');
+  await until('My Cycle again', () => isInFront(HERS));
+  await hers.press('[data-save-summary]');
+  await until('the summary in Downloads', () => shell('ls /sdcard/Download').includes('cycle-summary'));
+  await pause(1500);
+  picture('sharing');
+  shell('input keyevent BACK');
+});
+
+test('it follows the phone into dark mode', async () => {
+  stop(OWN);
+  shell('cmd uimode night yes');
+  const page = await open(OWN);
+  await until('dark colours', () => page.run("return document.documentElement.dataset.theme === 'dark'"));
+  await pause(1500);
+  picture('dark');
+  shell('cmd uimode night no');
+});
+
+test('it updates itself, keeps the log, and drops a version that does not start', async () => {
+  const server = createServer((request, response) => {
+    const file = join(apps, request.url);
+    if (!/^\/(good|broken)\/[\w.]+$/.test(request.url) || !existsSync(file)) {
+      response.writeHead(404).end();
+      return;
+    }
+    createReadStream(file).pipe(response);
+  }).listen(8000, '127.0.0.1');
+  const from = (folder) => ({ downloads: `http://10.0.2.2:8000/${folder}/` });
+  const before = await onScreen(await open(OWN));
+
+  stop(OWN);
+  let page = await open(OWN, from('good'));
+  await page.press('[data-tab=settings]');
+  await page.press('[data-act=check-for-update]');
+  await until('the new version', async () => (await runningVersion(page)) === '1.99.0', 60);
+  assert.deepEqual(await onScreen(page), before);
+  stop(OWN);
+  page = await open(OWN, from('good'));
+  assert.equal(await runningVersion(page), '1.99.0');
+  await page.press('[data-tab=settings]');
+  await page.press('[data-act=check-for-update]');
+  await until('"latest version"', () => page.run("return document.getElementById('toast').textContent.includes('latest')"));
+
+  stop(OWN);
+  page = await open(OWN, from('broken'));
+  await page.run('AndroidApp.checkForUpdate(true)');
+  await until('the broken version to arrive', () => page.run('return AndroidApp.hasUpdateReady()'), 60).catch(() => {});
+  for (let start = 0; start < 2; start += 1) {
+    stop(OWN);
+    shell(`am start -W -n ${OWN}/io.github.popo54321.cycleapp.MainActivity`);
+    await pause(5000);
+  }
+  picture('broken-version');
+  stop(OWN);
+  page = await open(OWN);
+  assert.equal(await runningVersion(page), VERSION);
+  assert.deepEqual(await onScreen(page), before);
+  server.close();
+});
+
+adb('wait-for-device');
+await until('the phone to start', () => shell('getprop sys.boot_completed') === '1', 420);
+shell('settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0');
+shell('svc power stayon true; input keyevent WAKEUP; wm dismiss-keyguard; settings put secure immersive_mode_confirmations confirmed');
+adb('install', '-r', join(apps, APK[OWN]));
+console.log(`Android ${shell('getprop ro.build.version.release')}, ${shell("dumpsys webviewupdate | grep -m1 'Current WebView'")}`);
+
+let failures = 0;
+for (const [name, body] of tests) {
+  try {
+    await body();
+    console.log(`ok    ${name}`);
+  } catch (error) {
+    failures += 1;
+    console.log(`FAIL  ${name}\n      ${error.stack}`);
+    try { picture('failed'); } catch { /* The phone may be gone. */ }
+  }
+}
+const trouble = adb('logcat', '-d').split('\n').filter((line) => /AndroidRuntime.*(FATAL|io\.github)|chromium.*(Uncaught|SyntaxError)/.test(line) && !line.includes('broken on purpose'));
+if (trouble.length) {
+  failures += 1;
+  console.log(`FAIL  errors in the phone's log:\n${trouble.slice(0, 30).join('\n')}`);
+}
+console.log(failures ? `${failures} failed` : 'all passed');
+process.exit(failures ? 1 : 0);

@@ -1,0 +1,41 @@
+# The Android app
+
+A small Android app that shows this web app full screen, from files inside the app. There's no Gradle and no libraries: a few plain Java files, built with Android's own tools by `build.sh`.
+
+| Part | What it does |
+|---|---|
+| `java/…/App.java` | The only Java file that differs between My Cycle and WATCHOUT! |
+| `MainActivity`, `PageClient` | The page, the back button, choosing a file. The page can't reach the internet |
+| `Bridge` | What the page can ask of the phone. `js/ui/android.js` and `js/app/android.js` use it |
+| `SavedData`, `LogCopy` | Saves at once to the app's own files, not to browser storage |
+| `SisterApp`, `LogProvider` | One log for both apps on the same phone |
+| `Updater`, `PageCheck`, `PageStore` | Updates |
+
+**These never change:** the package name in `AndroidManifest.xml`, the names data is saved under, and the signing key. A phone treats an app with another name or key as a different app, without the saved log.
+
+## Releasing
+
+Raise the version in `js/edition/edition.js` and `sw.js` and merge to `main`. The workflow **Android app** builds, signs and publishes the release. The build number comes from the version, so it always rises.
+
+Installed apps look for a new version when opened, at most every 6 hours, and download only `page.jar`: the web app's files, signed with the same key. The app checks every file's signature, uses the new files from the next start, and goes back to its built-in ones if a new version twice fails to start.
+
+A change to the Java files, the manifest or `res/` needs a new download by hand. If the page depends on such a change, raise `shell-version` and `SHELL` in `Updater.java` together: older apps then ask the person to download the new one, and don't take a page they can't run.
+
+## The signing key
+
+The repository secret `ANDROID_SIGNING_KEY` holds it, and **both apps use the same one**, because they only share a log when their signatures match. It is one line: the private key (PKCS#8, DER, base64), a dot, and its certificate (DER, base64). Keep a copy in a password manager. GitHub doesn't show a secret again, and without the key no update can install over the app.
+
+Without the secret the workflow makes no release and says so.
+
+## One log for both apps
+
+Android keeps apps' files apart, so each app has a copy of the log. After every change it tells the other, which takes the newer copy. If both had logs of their own first, they're joined once by the same rules as in the browser, and each app keeps what it had before in `cyclelog.v1.before.mine` and `cyclelog.v1.before.theirs`. WATCHOUT! can read My Cycle's settings, for her answers about contraception and irregular cycles. My Cycle only learns whether WATCHOUT! is set up.
+
+## Privacy
+
+Android's cloud backup is off. Moving straight from an old phone to a new one still brings the log. The app asks for no permission that shows a question. It uses the internet to look for updates on GitHub, and sends nothing.
+
+## Tests
+
+- `bash android/tests/java.sh`: the update check and the log rules, on a computer.
+- `android/tests/phone.mjs`: both apps on an emulated phone, in the workflow on every pull request. It takes pictures, kept with the run for 14 days.
