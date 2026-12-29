@@ -59,9 +59,16 @@ async function connect(app) {
   async function dial() {
     socket?.close();
     waiting = new Map();
-    const pid = await until(`${app} to run`, () => shell(`pidof ${app}`));
-    const port = adb('forward', 'tcp:0', `localabstract:webview_devtools_remote_${pid}`).trim();
-    const target = await until('its page', async () => (await (await fetch(`http://127.0.0.1:${port}/json`, { signal: AbortSignal.timeout(5000) })).json()).find(({ type, url }) => type === 'page' && url.startsWith('https://')));
+    const target = await until(`the page of ${app}`, async () => {
+      const port = adb('forward', 'tcp:0', `localabstract:webview_devtools_remote_${shell(`pidof ${app}`)}`).trim();
+      try {
+        const pages = await (await fetch(`http://127.0.0.1:${port}/json`, { signal: AbortSignal.timeout(5000) })).json();
+        return pages.find(({ type, url }) => type === 'page' && url.startsWith('https://'));
+      } catch (error) {
+        adb('forward', '--remove', `tcp:${port}`);
+        throw error;
+      }
+    });
     socket = new WebSocket(target.webSocketDebuggerUrl);
     socket.onmessage = ({ data }) => {
       const answer = JSON.parse(data);
@@ -165,11 +172,11 @@ test('an entry is kept when the app is stopped right after saving', async () => 
   page = await open(OWN);
   assert.deepEqual(Object.keys(await logged(page)), [first]);
   await shows(page, [first]);
-  await pause(1500);
+  await pause(5000);
   picture('today');
   for (const tab of ['guide', 'calendar', 'insights', 'settings']) {
     await page.press(`[data-tab=${tab}]`);
-    await pause(700);
+    await pause(5000);
     picture(tab);
   }
 });
@@ -221,7 +228,7 @@ test('the sister app shows the same log, and each sees what the other adds', asy
   await shows(sister, [first]);
   await sister.press('[data-act=finish-onboarding]');
   second = await log(sister, 10, { flow: null, moods: ['happy'], symptoms: [], cravings: [], source: 'guess' });
-  await pause(1500);
+  await pause(5000);
   picture('sister-today');
 
   let own = await open(OWN);

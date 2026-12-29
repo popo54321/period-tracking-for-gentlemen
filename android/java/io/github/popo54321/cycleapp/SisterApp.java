@@ -1,10 +1,12 @@
 package io.github.popo54321.cycleapp;
 
+import android.content.ContentProviderClient;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.ParcelFileDescriptor;
 
 /**
  * My Cycle seen from WATCHOUT!, or the other way round. Trusted only when it is signed with this app's own key.
@@ -30,8 +32,9 @@ final class SisterApp {
     /** Its copy of the log, or null when it has none, doesn't answer or isn't here. */
     LogCopy log() {
         if (!isHere()) return null;
-        try {
-            return LogCopy.fromFile(Files.readText(context.getContentResolver().openInputStream(DATA)));
+        try (ContentProviderClient door = door()) {
+            ParcelFileDescriptor file = door == null ? null : door.openFile(DATA, "r");
+            return file == null ? null : LogCopy.fromFile(Files.readText(new ParcelFileDescriptor.AutoCloseInputStream(file)));
         } catch (Exception e) {
             return null;
         }
@@ -53,10 +56,13 @@ final class SisterApp {
     /** Tells it that this app's log changed, so it has the new copy even if this app is removed before it is opened. */
     void sayLogChanged() { ask("log-changed"); }
 
+    /** "Unstable", because otherwise Android closes this app too when the other one is updated or removed in the middle of an answer. */
+    private ContentProviderClient door() { return context.getContentResolver().acquireUnstableContentProviderClient(DATA); }
+
     private Bundle ask(String what) {
         if (!isHere()) return null;
-        try {
-            return context.getContentResolver().call(DATA, what, null, null);
+        try (ContentProviderClient door = door()) {
+            return door == null ? null : door.call(what, null, null);
         } catch (Exception e) {
             return null;
         }
