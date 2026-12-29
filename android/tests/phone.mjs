@@ -124,7 +124,11 @@ async function longestStandstill() {
 const stop = (app) => shell(`am force-stop ${app}`);
 const logged = (page) => page.run("return JSON.parse(AndroidApp.read('cyclelog.v1') ?? '{}').logs ?? {}");
 const runningVersion = (page) => page.run("return (await import('./js/edition/edition.js')).edition.version");
-const onScreen = (page) => page.run("return Object.keys((await import('./js/app/state.js')).state.data.logs).sort()");
+const onScreen = (page) => page.run("return Object.keys((await import('./js/app/state.js')).state.data?.logs ?? {}).sort()");
+async function shows(page, dates) {
+  let seen;
+  await until(`the days ${dates}`, async () => { seen = await onScreen(page); return seen.join() === dates.join(); }).catch(() => assert.deepEqual(seen, dates));
+}
 const log = (page, daysAgo, entry) => page.run(`
   const { state, store, today } = await import('./js/app/state.js');
   const { addDays } = await import('./js/core/dates.js');
@@ -160,7 +164,7 @@ test('an entry is kept when the app is stopped right after saving', async () => 
   stop(OWN);
   page = await open(OWN);
   assert.deepEqual(Object.keys(await logged(page)), [first]);
-  assert.deepEqual(await onScreen(page), [first]);
+  await shows(page, [first]);
   await pause(1500);
   picture('today');
   for (const tab of ['guide', 'calendar', 'insights', 'settings']) {
@@ -208,13 +212,13 @@ test('a backup lands in Downloads and can be opened again', async () => {
   const [left, top, right, bottom] = place.slice(1).map(Number);
   shell(`input tap ${(left + right) / 2} ${(top + bottom) / 2}`);
   await page.press('[data-dialog-confirm]');
-  assert.deepEqual(await onScreen(page), [first]);
+  await shows(page, [first]);
 });
 
 test('the sister app shows the same log, and each sees what the other adds', async () => {
   adb('install', '-r', join(apps, APK[SISTER]));
   let sister = await open(SISTER);
-  assert.deepEqual(await onScreen(sister), [first]);
+  await shows(sister, [first]);
   await sister.press('[data-act=finish-onboarding]');
   second = await log(sister, 10, { flow: null, moods: ['happy'], symptoms: [], cravings: [], source: 'guess' });
   await pause(1500);
@@ -228,7 +232,7 @@ test('the sister app shows the same log, and each sees what the other adds', asy
   stop(SISTER);
   shell(`pm disable-user --user 0 ${OWN}`);
   sister = await open(SISTER);
-  assert.deepEqual(await onScreen(sister), [first, second, third].sort());
+  await shows(sister, [first, second, third].sort());
   shell(`pm enable ${OWN}`);
 
   const settingsSeenBy = { [HERS]: null, [HIS]: null };
@@ -249,7 +253,7 @@ test('two logs that grew apart are joined, and nothing is lost', async () => {
   shell(`pm disable-user --user 0 ${SISTER}`);
   shell(`pm clear ${OWN}`);
   let own = await open(OWN);
-  assert.deepEqual(await onScreen(own), []);
+  await shows(own, []);
   await own.press('[data-act=finish-onboarding]');
   const separate = await log(own, 2, { flow: null, moods: ['sad'], symptoms: [], cravings: [] });
   stop(OWN);
@@ -337,7 +341,7 @@ test('it updates itself, keeps the log, and drops a version that does not start'
   await page.press('[data-tab=settings]');
   await page.press('[data-act=check-for-update]');
   await until('the new version', async () => (await runningVersion(page)) === '1.99.0', 60);
-  assert.deepEqual(await onScreen(page), before);
+  await shows(page, before);
   stop(OWN);
   page = await open(OWN, from('good'));
   assert.equal(await runningVersion(page), '1.99.0');
@@ -358,7 +362,7 @@ test('it updates itself, keeps the log, and drops a version that does not start'
   stop(OWN);
   page = await open(OWN);
   assert.equal(await runningVersion(page), VERSION);
-  assert.deepEqual(await onScreen(page), before);
+  await shows(page, before);
   server.close();
 });
 
