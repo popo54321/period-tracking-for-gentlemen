@@ -29,6 +29,13 @@ As of 24 December 2026:
 
 Newest first. Every pull request or push adds an entry here, with what was asked, added, changed, removed and kept, the decisions and their reasons, and what was and wasn't checked.
 
+### 2026-12-30: Technical work never waits for Po
+
+- **Asked for (Po):** AIs should do the coding, merging, building and other production work "right ahead instead of pause and wait for me". He asked for this rule in every project.
+- **Changed:** the block "Po's rules for every AI" in `CLAUDE.md` is now the newest shared version. It adds this standing permission and a short summary of his design rules. The AI added a line that this app keeps its light and dark modes, because the shared rules lean against dark mode and this app already has one.
+- **Kept:** the app and this project's own rules. Money, other people and anything that can't be undone still need his yes.
+- **Checked:** all 146 tests passed. Only `CLAUDE.md` and this report changed.
+
 ### 2026-12-24: This report
 
 - **Asked for:** a report of all the movement of the project, kept from now on by every AI, and written backwards for everything done so far.
