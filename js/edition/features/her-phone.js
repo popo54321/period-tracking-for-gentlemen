@@ -169,7 +169,6 @@ export const herPhone = {
   todayCards: herLatest,
   pregnancyCards: herLatest,
   emptyTodayButtons: () => (isLinked() ? [] : html`<button class="btn-text center" type="button" data-act="link-her-phone">${copy.herPhone.link}</button>`),
-  laysHersOver: () => herPhoneLog.isLinked(),
   locksDay: (date) => herPhoneLog.hasDay(date),
   lockedDay,
   herChoices: (date) => herPhoneLog.choicesOn(date) ?? [],

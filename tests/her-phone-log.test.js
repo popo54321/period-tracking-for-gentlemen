@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MemoryStorage } from './fixtures.js';
+import { addDays } from '../js/core/dates.js';
 
 globalThis.localStorage = new MemoryStorage();
 const { herPhoneLog } = await import('../js/edition/her-phone-log.js');
@@ -38,15 +39,6 @@ test('he can log other days, and her days are never written into his log', () =>
   store.writeDay(data, '2026-12-19', day({ moods: ['sad'], source: 'guess' }));
   assert.deepEqual(Object.keys(written()), ['2026-12-19']);
   assert.deepEqual(Object.keys(store.load().logs).sort(), ['2026-12-19', '2026-12-20']);
-});
-
-test('a period he logged close to hers gives way, but the mood he logged that day stays', () => {
-  const store = phoneWith({ '2026-12-05': day({ flow: 'unknown', moods: ['sad'], source: 'guess' }), '2026-11-05': day({ flow: 'unknown', source: 'guess' }) }, { logs: { '2026-12-07': { flow: 'medium' } } });
-  const { logs } = store.load();
-  assert.equal(logs['2026-12-05'].flow, null);
-  assert.deepEqual(logs['2026-12-05'].moods, ['sad']);
-  assert.equal(logs['2026-11-05'].flow, 'unknown');
-  assert.equal(written()['2026-12-05'].flow, 'unknown');
 });
 
 test('her pregnancy mode replaces his', () => {
@@ -125,16 +117,16 @@ test('the last day he logs for a period she started is still there after reopeni
   assert.equal(flowAfterReopening(lastDay('2026-12-30'), onHerDay, '2026-12-30'), 'end');
 });
 
-test('his last day gives way when she logged later bleeding or her own last day', () => {
-  assert.equal(flowAfterReopening(lastDay('2026-12-28'), { '2026-12-26': { flow: 'medium' }, '2026-12-30': { flow: 'light' } }, '2026-12-28'), null);
-  assert.equal(flowAfterReopening(lastDay('2026-12-30'), { '2026-12-26': { flow: 'medium' }, '2026-12-28': { flow: 'end' } }, '2026-12-30'), null);
-  assert.equal(flowAfterReopening(lastDay('2026-12-26'), { '2026-12-26': { flow: 'medium' } }, '2026-12-26'), 'medium');
+test('no period day he logs on a day she did not log is ever left out', () => {
+  const hers = { '2026-11-28': { flow: 'medium' }, '2026-12-01': { flow: 'end' }, '2026-12-26': { flow: 'medium' }, '2026-12-28': { flow: 'light' } };
+  for (let date = '2026-11-15'; date <= '2027-01-10'; date = addDays(date, 1)) {
+    if (hers[date]) continue;
+    for (const flow of ['unknown', 'end', 'spotting']) assert.equal(flowAfterReopening({ [date]: day({ flow, source: 'guess' }) }, hers, date), flow, `${flow} on ${date}`);
+  }
 });
 
-test('a period day of his never moves the start of hers, and never joins two of hers', () => {
-  const his = { '2026-12-24': day({ flow: 'unknown', source: 'guess' }) };
-  assert.equal(flowAfterReopening(his, { '2026-12-26': { flow: 'medium' } }, '2026-12-24'), null);
-  assert.equal(flowAfterReopening(his, { '2026-12-16': { flow: 'medium' }, '2026-12-26': { flow: 'medium' } }, '2026-12-24'), null);
+test('a period she logged stays as she chose it', () => {
+  assert.equal(flowAfterReopening(lastDay('2026-12-26'), { '2026-12-26': { flow: 'medium' } }, '2026-12-26'), 'medium');
 });
 
 test('a period he logs on a day she logged without one counts like on any other day', () => {
