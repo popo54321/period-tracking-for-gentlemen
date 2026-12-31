@@ -5,6 +5,7 @@ import { vibrate } from '../../ui/device.js';
 import { persist, state } from '../../app/state.js';
 import { render } from '../../app/shell.js';
 import { valueRow } from '../../app/settings-rows.js';
+import { herPhoneLog } from '../her-phone-log.js';
 import { factsFromMyCycle } from '../my-cycle-log.js';
 import { copy } from '../copy.js';
 
@@ -17,6 +18,8 @@ const chosen = () => (CHOICES.includes(state.data.settings.birthControl) ? state
 
 // Her own answers win over his: from My Cycle on this phone, or from the backup she sent.
 function herAnswers() {
+  const fromHerPhone = herPhoneLog.isLinked() && herPhoneLog.facts();
+  if (fromHerPhone) return fromHerPhone;
   const live = factsFromMyCycle();
   if (live) return live;
   const imported = state.data.settings.herAnswers;
@@ -52,6 +55,7 @@ const choiceRow = (choice) => html`<button class="row" type="button" role="radio
 
 function settingsSection() {
   const title = copy.birthControl.title;
+  if (herPhoneLog.isLinked()) return { title, rows: [valueRow({ label: copy.herPhone.fromHerPhone, value: '✓' })], note: copy.herPhone.birthControlNote };
   if (factsFromMyCycle()) return { title, rows: [valueRow({ label: copy.birthControl.fromMyCycle, value: '✓' })], note: copy.birthControl.fromMyCycleNote };
   if (herAnswers()) return { title, rows: CHOICES.map(choiceRow), note: copy.birthControl.fromBackupNote };
   return { title, rows: CHOICES.map(choiceRow), note: copy.birthControl.settingsNote };

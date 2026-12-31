@@ -6,7 +6,7 @@ import { applyTheme } from './theme.js';
 const AFTER_LAYERS_CLOSE_MS = 350;
 const DAY_CHECK_MS = 60_000;
 
-function catchUp() {
+export function catchUp() {
   if (document.hidden || hasOpenLayers()) return;
   const hasNews = store.hasNews();
   if (!hasNews && !showsAnEarlierDay()) return;
