@@ -1,5 +1,5 @@
 // Where the two phones meet. The same file is in My Cycle and WATCHOUT!.
-export const RELAY = 'https://cycle-link.invalid';
+export const RELAY = 'https://cycle-link.r-artikhun.workers.dev';
 
 const PATIENCE_MS = 15_000;
 const LARGEST_LAST_MINUTE_PARCEL = 60_000;

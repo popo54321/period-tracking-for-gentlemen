@@ -38,6 +38,7 @@ Newest first. Every pull request or push adds an entry here, with what was asked
 - **Decisions (Po):** her whole log is sent each time, because both apps use the same data and only show it differently. Cloudflare holds the newest one until WATCHOUT! collects it, then deletes it.
 - **Decisions (the AI):** an uncollected log is deleted after 30 days, and sent again when she next opens My Cycle. WATCHOUT! drops her private notes, pain details and pill record on arrival, as it already did with her backup file, and her screen says so. Any period he logged within 10 days of one of hers gives way, so one period can't count twice. When he unlinks, he chooses to keep her days or go back to his own log.
 - **Checked:** both apps together in a real browser at phone size against a local copy of the Cloudflare part: linking, a used code, a locked day, his guess coming back, being offline, stopping, unlinking and linking again. All tests passed.
+- **Live relay:** `cycle-link` on Po's Cloudflare account. The same two-phone test passed against it.
 - **Not checked:** two real phones, and an iPhone.
 
 ### 2026-12-30: Technical work never waits for Po

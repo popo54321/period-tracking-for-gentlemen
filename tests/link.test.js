@@ -6,7 +6,7 @@ import { lock, newCode, openedByCode, randomText, readCode, unlock } from '../js
 
 // Both apps hold the same copy of these files, or one couldn't open what the other locked.
 // After changing one, copy it and this test to the other app, then put the new fingerprint in both.
-const FINGERPRINT = 'f0cb3cb007a0401d';
+const FINGERPRINT = '063e2e9bac3c3eed';
 
 test('both apps lock, unlock and find the relay in the same way', () => {
   const hash = createHash('sha256');
