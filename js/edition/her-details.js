@@ -79,7 +79,6 @@ const SHOWN_AS_A_MOOD = 'anxious';
 export function groupsWithoutButtons(day) {
   const others = (day.symptoms ?? []).filter((id) => id !== SHOWN_AS_A_MOOD && !content.symptoms.some((symptom) => symptom.id === id));
   const groups = groupsOf(day).filter(({ title }) => !CHOSEN_BELOW.includes(title));
-  if (!day.flow) groups.unshift({ title: copy.log.period, items: [{ emoji: '', label: copy.log.flowOptions.none }] });
   if (others.length) groups.push({ title: words.otherSymptoms, items: allKnown(HER_SYMPTOMS, others) });
   return groups;
 }

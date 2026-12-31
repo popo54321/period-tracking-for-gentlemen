@@ -17,7 +17,7 @@ import { myCycleLog } from './my-cycle-log.js';
 export const edition = {
   id: 'watchout',
   name: 'WATCHOUT!',
-  version: '1.10.0',
+  version: '1.10.1',
   wordmark: { text: 'WATCHOUT', mark: '!' },
   storageKey: 'watchout.v1',
   copy,

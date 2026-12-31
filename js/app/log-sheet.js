@@ -9,7 +9,7 @@ import { describeDay } from '../core/analysis.js';
 import { copy, edition, featureParts } from './edition.js';
 import { state, store, today, refresh } from './state.js';
 import { render } from './shell.js';
-import { herChoicesOn, hisPartOf, isLockedDay, prepareUndo, saveDay } from './day-edits.js';
+import { herChoicesOn, hisPartOf, isLockedDay, prepareUndo, saveDay, shePutAPeriodOn } from './day-edits.js';
 import { guardUnsaved } from './unsaved.js';
 import { phaseLabel } from './phase-view.js';
 
@@ -46,20 +46,21 @@ export function openLogSheet(firstDate, { flow: presetFlow = null } = {}) {
   const load = () => {
     const hers = herChoicesOn(date);
     saved = (hers ? store.ownDay(date) : state.data.logs[date]) ?? null;
-    if (hers && saved && !LISTS.some((name) => saved[name].some((id) => !hers[name].includes(id)))) saved = null;
+    if (hers && saved && (hers.flow || !saved.flow) && !LISTS.some((name) => saved[name].some((id) => !hers[name].includes(id)))) saved = null;
     draft = { ...blankDraft(), ...structuredClone(saved ?? {}) };
     if (hers) for (const name of LISTS) draft[name] = [...new Set([...hers[name], ...draft[name]])];
-    if (hers) draft.flow = null;
-    if (!hers && preset && !draft.flow) draft.flow = preset;
+    if (hers?.flow) draft.flow = null;
+    if (!hers?.flow && preset && !draft.flow) draft.flow = preset;
     opened = structuredClone(draft);
   };
-  const hisPart = (entry) => (herChoicesOn(date) ? { ...hisPartOf(date, entry), flow: null } : entry);
+  const hisPart = (entry) => (shePutAPeriodOn(date) ? { ...hisPartOf(date, entry), flow: null } : hisPartOf(date, entry));
   const hasChanges = () => !sameEntry(hisPart(draft), hisPart(saved ?? {}));
   const wasEdited = () => !sameEntry(hisPart(draft), hisPart(opened));
   const saveDraft = () => {
-    saveDay(date, draft);
+    const counts = saveDay(date, draft);
     for (const section of sections) section.afterSave?.(draft);
     refresh();
+    return counts;
   };
   load();
 
@@ -74,7 +75,7 @@ export function openLogSheet(firstDate, { flow: presetFlow = null } = {}) {
       const context = { hers: herChoicesOn(date), date, analysis: state.analysis, data: state.data };
       const heading = dayHeading(date);
       const phaseLine = heading && html`<p class="sub day-phase">${heading}</p>`;
-      const forDay = isLockedDay(date) ? sections.filter((section) => !section.isHersAlone) : sections;
+      const forDay = shePutAPeriodOn(date) ? sections.filter((section) => !section.isHersAlone) : sections;
       return html`${phaseLine}${featureParts('lockedDay', date)}${forDay.map((section) => section.render(draft, context))}`;
     },
     footer: () => html`${saved && html`<button class="btn-text danger" type="button" data-clear>${isLockedDay(date) ? copy.herPhone.clearMine : copy.log.clear}</button>`}
@@ -119,8 +120,7 @@ export function openLogSheet(firstDate, { flow: presetFlow = null } = {}) {
         if (next > today()) return;
         if (wasEdited()) {
           preset = null;
-          saveDraft();
-          showToast(copy.log.savedDay(shortDate(date)));
+          showToast(saveDraft() ? copy.log.savedDay(shortDate(date)) : copy.herPhone.periodToast);
         }
         date = next;
         load();
@@ -129,10 +129,10 @@ export function openLogSheet(firstDate, { flow: presetFlow = null } = {}) {
       };
     }
     element.querySelector('[data-save]').onclick = () => {
-      saveDraft();
+      const counts = saveDraft();
       vibrate('confirm');
       sheet.discardAndClose();
-      setTimeout(() => showToast(pickAtRandom(copy.log.savedMessages)), TOAST_AFTER_CLOSING_MS);
+      setTimeout(() => showToast(counts ? pickAtRandom(copy.log.savedMessages) : copy.herPhone.periodToast), TOAST_AFTER_CLOSING_MS);
     };
     const clear = element.querySelector('[data-clear]');
     if (clear) {

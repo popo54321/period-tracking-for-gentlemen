@@ -12,7 +12,7 @@ import { content, copy, featureParts, anyFeature } from '../edition.js';
 import { state, today } from '../state.js';
 import { remember, recall } from '../device-memory.js';
 import { installHint } from '../install-hint.js';
-import { editDay, isLockedDay } from '../day-edits.js';
+import { editDay, isLockedDay, shePutAPeriodOn } from '../day-edits.js';
 import { render, switchTab } from '../shell.js';
 import { openLogSheet } from '../log-sheet.js';
 import { bleedQuestionCard } from '../bleed-question.js';
@@ -158,7 +158,7 @@ function comingUp() {
     rows.push(...notes.filter(Boolean).map((note) => html`<p class="foot m-0">${note}</p>`));
   }
   const comingRows = html`<p class="eyebrow">${copy.today.comingUp}</p><div class="coming">${rows}</div>`;
-  if (isLockedDay(today()) || !mayHaveEnded(state.analysis, todaysLog()?.flow) || snoozedToday('endSnooze')) return comingRows;
+  if (shePutAPeriodOn(today()) || !mayHaveEnded(state.analysis, todaysLog()?.flow) || snoozedToday('endSnooze')) return comingRows;
   return html`<div class="due-prompt"><p class="headline">${emoji('🩸')} ${copy.today.stillGoing(periodDayToday(state.analysis))}</p>
       <div class="btns"><button class="btn btn-period btn-sm" type="button" data-act="period-ended-today">${copy.today.endedToday}</button><button class="btn btn-secondary btn-sm" type="button" data-act="period-still-on">${copy.today.stillOn}</button></div></div>
     <hr class="hairline">${comingRows}`;

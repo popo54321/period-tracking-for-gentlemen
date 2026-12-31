@@ -116,8 +116,27 @@ test('what he adds to her day is stored as his alone, with his own source', () =
   assert.deepEqual(written(), {});
 });
 
-test('a period he logged on a day she logged without one does not count', () => {
-  const store = phoneWith({ '2026-12-20': day({ flow: 'unknown', source: 'guess' }) }, { logs: { '2026-12-20': { moods: ['happy'] } } });
-  assert.equal(store.load().logs['2026-12-20'].flow, null);
-  assert.equal(store.ownDay('2026-12-20').flow, 'unknown');
+const flowAfterReopening = (hisLogs, hers, date) => phoneWith(hisLogs, { logs: hers }).load().logs[date]?.flow ?? null;
+const lastDay = (date) => ({ [date]: day({ flow: 'end', source: 'her' }) });
+
+test('the last day he logs for a period she started is still there after reopening', () => {
+  assert.equal(flowAfterReopening(lastDay('2026-12-30'), { '2026-12-26': { flow: 'medium' } }, '2026-12-30'), 'end');
+  const onHerDay = { '2026-12-26': { flow: 'medium' }, '2026-12-30': { moods: ['tired'] } };
+  assert.equal(flowAfterReopening(lastDay('2026-12-30'), onHerDay, '2026-12-30'), 'end');
+});
+
+test('his last day gives way when she logged later bleeding or her own last day', () => {
+  assert.equal(flowAfterReopening(lastDay('2026-12-28'), { '2026-12-26': { flow: 'medium' }, '2026-12-30': { flow: 'light' } }, '2026-12-28'), null);
+  assert.equal(flowAfterReopening(lastDay('2026-12-30'), { '2026-12-26': { flow: 'medium' }, '2026-12-28': { flow: 'end' } }, '2026-12-30'), null);
+  assert.equal(flowAfterReopening(lastDay('2026-12-26'), { '2026-12-26': { flow: 'medium' } }, '2026-12-26'), 'medium');
+});
+
+test('a period day of his never moves the start of hers, and never joins two of hers', () => {
+  const his = { '2026-12-24': day({ flow: 'unknown', source: 'guess' }) };
+  assert.equal(flowAfterReopening(his, { '2026-12-26': { flow: 'medium' } }, '2026-12-24'), null);
+  assert.equal(flowAfterReopening(his, { '2026-12-16': { flow: 'medium' }, '2026-12-26': { flow: 'medium' } }, '2026-12-24'), null);
+});
+
+test('a period he logs on a day she logged without one counts like on any other day', () => {
+  assert.equal(flowAfterReopening({ '2026-12-20': day({ flow: 'unknown', source: 'guess' }) }, { '2026-12-20': { moods: ['happy'] } }, '2026-12-20'), 'unknown');
 });
