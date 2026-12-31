@@ -16,13 +16,22 @@ It then opens full screen with its own icon and works offline.
 
 ## Privacy
 
-- Everything is stored only in your phone's browser. No account, no server, no cloud.
+- Your log is stored in your phone's browser. No account. Nothing you log is ever sent anywhere.
+- **Link to her phone (Settings):** with a one-time code from her My Cycle, the days she logs arrive by themselves. It only receives. Her log travels locked through a small Cloudflare server that can't read it, and is deleted there once it arrives, or after 30 days. Her private notes, pain details and pill record are dropped on arrival.
 - You can send the link to friends: each phone keeps its own data.
 - Optional 6-digit PIN lock, plus fingerprint or face unlock on phones that support it (it uses the phone's own screen lock). It's a privacy curtain, not encryption.
 - Use **Settings → Export backup** now and then. If you clear your browser data or change phones, the backup is the only way to get your history back.
 - **One log with My Cycle:** if both apps are installed from the same browser on one phone (Android), they show and edit the same log. Days logged in My Cycle count as "She told me". Each app keeps its own settings. On iPhone, home-screen apps keep their data apart, so use a backup file there. My Cycle has no PIN.
 - **Same dates as My Cycle:** both use the same calculation. If My Cycle is set up on this phone, its answers about hormonal birth control, irregular cycles and perimenopause are used here too. Without it, the app goes by your answer about her birth control.
 - **Her My Cycle backup** can be imported in the same place. It replaces the log, marks every day "She told me", and leaves your settings alone. Her notes, pain details and any symptoms this app doesn't have are left out.
+
+## Three kinds of day
+
+- **My guess:** you logged it.
+- **She told me:** you logged it after she told you.
+- **🔒 She told me:** it came from her own phone. It covers anything you logged for that day, and only she can change it. If she clears the day, yours comes back.
+
+A period you logged within 10 days of one she logged isn't counted, so one period never counts twice.
 
 ## What it does
 

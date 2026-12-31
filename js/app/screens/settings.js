@@ -32,6 +32,7 @@ function themePicker() {
 }
 
 export function eraseEverything() {
+  featureParts('beforeErase');
   store.wipe();
   replaceData(store.load());
   applyTheme();

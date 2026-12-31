@@ -6,10 +6,10 @@ import { vibrate } from '../ui/device.js';
 import { shortDate } from '../ui/format.js';
 import { addDays } from '../core/dates.js';
 import { describeDay } from '../core/analysis.js';
-import { copy, edition } from './edition.js';
+import { copy, edition, featureParts } from './edition.js';
 import { state, store, today, refresh } from './state.js';
 import { render } from './shell.js';
-import { prepareUndo, saveDay } from './day-edits.js';
+import { isLockedDay, prepareUndo, saveDay } from './day-edits.js';
 import { guardUnsaved } from './unsaved.js';
 import { phaseLabel } from './phase-view.js';
 
@@ -50,9 +50,15 @@ export function openLogSheet(firstDate, { flow: presetFlow = null } = {}) {
   const hasChanges = () => !sameEntry(draft, saved ?? {});
   const wasEdited = () => !sameEntry(draft, opened);
   const saveDraft = () => {
+    // Her own entry for this day may have arrived while the sheet was open.
+    if (isLockedDay(date)) {
+      showToast(copy.herPhone.lockedToast);
+      return false;
+    }
     saveDay(date, draft);
     for (const section of sections) section.afterSave?.(draft);
     refresh();
+    return true;
   };
   load();
 
@@ -66,9 +72,11 @@ export function openLogSheet(firstDate, { flow: presetFlow = null } = {}) {
     body: () => {
       const context = { date, analysis: state.analysis, data: state.data };
       const heading = dayHeading(date);
-      return html`${heading && html`<p class="sub day-phase">${heading}</p>`}${sections.map((section) => section.render(draft, context))}`;
+      const phaseLine = heading && html`<p class="sub day-phase">${heading}</p>`;
+      if (isLockedDay(date)) return html`${phaseLine}${featureParts('lockedDay', date)}`;
+      return html`${phaseLine}${sections.map((section) => section.render(draft, context))}`;
     },
-    footer: () => html`${saved && html`<button class="btn-text danger" type="button" data-clear>${copy.log.clear}</button>`}
+    footer: () => isLockedDay(date) ? html`<button class="btn btn-secondary" type="button" data-close>${copy.herPhone.close}</button>` : html`${saved && html`<button class="btn-text danger" type="button" data-clear>${copy.log.clear}</button>`}
       <button class="btn btn-primary" type="button" data-save${hasChanges() ? '' : html` disabled`}>${copy.log.save}</button>`,
     onRender: wireControls,
     ...guardUnsaved(wasEdited, () => sheet),
@@ -106,8 +114,7 @@ export function openLogSheet(firstDate, { flow: presetFlow = null } = {}) {
         if (next > today()) return;
         if (wasEdited()) {
           preset = null;
-          saveDraft();
-          showToast(copy.log.savedDay(shortDate(date)));
+          if (saveDraft()) showToast(copy.log.savedDay(shortDate(date)));
         }
         date = next;
         load();
@@ -115,11 +122,12 @@ export function openLogSheet(firstDate, { flow: presetFlow = null } = {}) {
         sheet.render();
       };
     }
+    if (isLockedDay(date)) return;
     element.querySelector('[data-save]').onclick = () => {
-      saveDraft();
+      const isSaved = saveDraft();
       vibrate('confirm');
       sheet.discardAndClose();
-      setTimeout(() => showToast(pickAtRandom(copy.log.savedMessages)), TOAST_AFTER_CLOSING_MS);
+      if (isSaved) setTimeout(() => showToast(pickAtRandom(copy.log.savedMessages)), TOAST_AFTER_CLOSING_MS);
     };
     const clear = element.querySelector('[data-clear]');
     if (clear) {

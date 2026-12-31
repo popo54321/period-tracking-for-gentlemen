@@ -12,7 +12,7 @@ import { content, copy, featureParts, anyFeature } from '../edition.js';
 import { state, today } from '../state.js';
 import { remember, recall } from '../device-memory.js';
 import { installHint } from '../install-hint.js';
-import { editDay } from '../day-edits.js';
+import { editDay, isLockedDay } from '../day-edits.js';
 import { render, switchTab } from '../shell.js';
 import { openLogSheet } from '../log-sheet.js';
 import { bleedQuestionCard } from '../bleed-question.js';
@@ -32,7 +32,7 @@ const todaysLog = () => state.data.logs[today()];
 const snoozedToday = (name) => recall(name) === today();
 
 function isDueNow() {
-  return isPeriodDue(state.analysis, todaysLog()?.flow) && !snoozedToday('dueSnooze');
+  return !isLockedDay(today()) && isPeriodDue(state.analysis, todaysLog()?.flow) && !snoozedToday('dueSnooze');
 }
 
 function ringCentre({ caption, number, under, pill = '', pillPhase = null }) {
@@ -50,6 +50,7 @@ function loggedSummary(moods) {
 function logButton() {
   const log = todaysLog();
   const date = today();
+  if (isLockedDay(date)) return html`<button class="btn btn-secondary" type="button" data-act="open-log" data-date="${date}">${emoji('🔒')} ${copy.herPhone.seeToday}</button>`;
   if (log && (log.moods.length || log.flow || log.symptoms.length)) {
     return html`<button class="btn btn-secondary" type="button" data-act="open-log" data-date="${date}">${loggedSummary(log.moods.map(moodById).filter(Boolean))}</button>`;
   }
@@ -63,7 +64,7 @@ function emptyToday() {
       <h2 class="headline">${copy.today.emptyTitle}</h2>
       <p class="sub">${copy.today.emptyHint}</p>
     </div>
-    <div class="today-cta"><button class="btn btn-primary" type="button" data-act="add-period-start">${emoji('🩸')} ${copy.today.addFirstPeriod}</button></div>`;
+    <div class="today-cta"><button class="btn btn-primary" type="button" data-act="add-period-start">${emoji('🩸')} ${copy.today.addFirstPeriod}</button>${featureParts('emptyTodayButtons')}</div>`;
 }
 
 function activePregnancyToday(pregnancy) {
@@ -88,7 +89,7 @@ function waitingAfterPregnancy(pregnancy) {
     ${bleedQuestionCard()}
     <div class="due-prompt"><p class="headline">${emoji('🩸')} ${copy.pregnancy.periodBackQuestion}</p>
       <p class="foot before-buttons">${copy.pregnancy.endedOn(dayAndMonth(pregnancy.end), count(pregnancy.days, 'day'))}</p>
-      <div class="btns"><button class="btn btn-period btn-sm" type="button" data-act="period-started-today">${copy.today.yesToday}</button><button class="btn btn-secondary btn-sm" type="button" data-act="add-period-start">${copy.pregnancy.startedEarlier}</button></div></div>
+      <div class="btns">${!isLockedDay(today()) && html`<button class="btn btn-period btn-sm" type="button" data-act="period-started-today">${copy.today.yesToday}</button>`}<button class="btn btn-secondary btn-sm" type="button" data-act="add-period-start">${copy.pregnancy.startedEarlier}</button></div></div>
     <div class="today-cta">${logButton()}</div>`;
 }
 
@@ -98,7 +99,7 @@ function waitingAfterHormones() {
     ${bleedQuestionCard()}
     <div class="due-prompt"><p class="headline">${emoji('🩸')} ${copy.pregnancy.periodBackQuestion}</p>
       <p class="foot before-buttons">${copy.late.afterHormones}</p>
-      <div class="btns"><button class="btn btn-period btn-sm" type="button" data-act="period-started-today">${copy.today.yesToday}</button><button class="btn btn-secondary btn-sm" type="button" data-act="add-period-start">${copy.pregnancy.startedEarlier}</button></div></div>
+      <div class="btns">${!isLockedDay(today()) && html`<button class="btn btn-period btn-sm" type="button" data-act="period-started-today">${copy.today.yesToday}</button>`}<button class="btn btn-secondary btn-sm" type="button" data-act="add-period-start">${copy.pregnancy.startedEarlier}</button></div></div>
     <div class="today-cta">${logButton()}</div>`;
 }
 
@@ -154,7 +155,7 @@ function comingUp() {
     rows.push(...notes.filter(Boolean).map((note) => html`<p class="foot m-0">${note}</p>`));
   }
   const comingRows = html`<p class="eyebrow">${copy.today.comingUp}</p><div class="coming">${rows}</div>`;
-  if (!mayHaveEnded(state.analysis, todaysLog()?.flow) || snoozedToday('endSnooze')) return comingRows;
+  if (isLockedDay(today()) || !mayHaveEnded(state.analysis, todaysLog()?.flow) || snoozedToday('endSnooze')) return comingRows;
   return html`<div class="due-prompt"><p class="headline">${emoji('🩸')} ${copy.today.stillGoing(periodDayToday(state.analysis))}</p>
       <div class="btns"><button class="btn btn-period btn-sm" type="button" data-act="period-ended-today">${copy.today.endedToday}</button><button class="btn btn-secondary btn-sm" type="button" data-act="period-still-on">${copy.today.stillOn}</button></div></div>
     <hr class="hairline">${comingRows}`;
@@ -296,7 +297,7 @@ export const todayActions = {
     render();
   },
   'in-a-mood': ({ dataset: { phase } }) => {
-    editDay(today(), (entry) => {
+    if (!isLockedDay(today())) editDay(today(), (entry) => {
       entry.moods = [...new Set([...(entry.moods ?? []), 'irritable'])];
     }, { message: copy.today.inAMoodLogged, keepScroll: true });
     const list = (items) => html`<ul>${items.map((item) => html`<li>${item}</li>`)}</ul>`;
