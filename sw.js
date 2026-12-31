@@ -1,4 +1,4 @@
-const VERSION = 'watchout-1.9.0';
+const VERSION = 'watchout-1.10.0';
 const FILES = [
   './',
   './index.html',
@@ -54,9 +54,11 @@ const FILES = [
   './js/edition/copy.js',
   './js/edition/edition.js',
   './js/edition/features/log-source.js',
+  './js/edition/features/her-details.js',
   './js/edition/features/her-phone.js',
   './js/edition/features/passkey.js',
   './js/edition/features/pin-lock.js',
+  './js/edition/her-details.js',
   './js/edition/her-phone-log.js',
   './js/edition/my-cycle-log.js',
   './js/link/parcel.js',

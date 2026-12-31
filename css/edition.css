@@ -82,3 +82,11 @@
 .link-code input { width: 100%; min-width: 0; min-height: 52px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-1); font: 600 1rem ui-monospace, monospace; padding: 0 14px; }
 .link-code input:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
 .locked-note { margin-bottom: 16px; padding: 12px 14px; border-radius: 16px; background: var(--phase-follicular-tint); font-size: .9375rem; }
+.her-note { margin: 8px 0 0; padding: 10px 14px; border-left: 3px solid var(--border); font-style: italic; white-space: pre-wrap; overflow-wrap: anywhere; }
+.her-day { padding: 12px 0; border-bottom: 1px solid var(--border); }
+.her-day h3 { margin: 0 0 4px; font-size: 1rem; }
+.her-log-link { margin-top: 16px; }
+[data-hers] { cursor: default; }
+.chip[data-hers][aria-pressed=true]::after { content: '🔒'; }
+.mood[data-hers] { position: relative; }
+.mood[data-hers]::after { content: '🔒'; position: absolute; top: 4px; right: 6px; font-size: .75rem; }

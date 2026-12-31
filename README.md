@@ -17,7 +17,7 @@ It then opens full screen with its own icon and works offline.
 ## Privacy
 
 - Your log is stored in your phone's browser. No account. Nothing you log is ever sent anywhere.
-- **Link to her phone (Settings):** with a one-time code from her My Cycle, the days she logs arrive by themselves. It only receives. Her log travels locked through a small Cloudflare server that can't read it, and is deleted there once it arrives, or after 30 days. Her private notes, pain details and pill record are dropped on arrival.
+- **Link to her phone (Settings):** with a one-time code from her My Cycle, the days she logs arrive by themselves. It only receives. Her log travels locked through a small Cloudflare server that can't read it, and is deleted there once it arrives, or after 30 days. Everything she logs shows here: notes, pain, signs of heavy bleeding, energy, pill record, what helped and her answers about herself. **Insights → Everything she logged** lists it all. Her notes and details are deleted when he unlinks.
 - You can send the link to friends: each phone keeps its own data.
 - Optional 6-digit PIN lock, plus fingerprint or face unlock on phones that support it (it uses the phone's own screen lock). It's a privacy curtain, not encryption.
 - Use **Settings → Export backup** now and then. If you clear your browser data or change phones, the backup is the only way to get your history back.
@@ -29,7 +29,7 @@ It then opens full screen with its own icon and works offline.
 
 - **My guess:** you logged it.
 - **She told me:** you logged it after she told you.
-- **🔒 She told me:** it came from her own phone. It covers anything you logged for that day, and only she can change it. If she clears the day, yours comes back.
+- **🔒 She told me:** it came from her own phone. What she chose stays as it is, and the period on that day is hers. You can still add moods, symptoms and cravings, as your guess or as something she told you.
 
 A period you logged within 10 days of one she logged isn't counted, so one period never counts twice.
 

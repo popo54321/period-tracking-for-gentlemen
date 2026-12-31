@@ -16,7 +16,7 @@ WATCHOUT! is a private cycle tracker for someone whose partner has periods. It s
 
 As of 31 December 2026:
 
-- **Version:** 1.9.0, 31 December 2026: the two phones can be linked.
+- **Version:** 1.10.0, 31 December 2026: he can see everything she logs.
 - **Unmerged work:** none. All five pull requests were merged. Old branches remain, but their work is in `main`.
 - **Tests:** 146 passed, including browser tests (PR #5).
 - **Known limits:**
@@ -28,6 +28,18 @@ As of 31 December 2026:
 ## Latest changes
 
 Newest first. Every pull request or push adds an entry here, with what was asked, added, changed, removed and kept, the decisions and their reasons, and what was and wasn't checked.
+
+### 2026-12-31: See everything she logs, and add to her days (1.10.0)
+
+- **Asked for (Po):** "Update watchout. Just let us able to see every data from period tracker". Then: WATCHOUT! "can still log it as normal", but "it just can't change the option she choose it just can add on still able to pick she told me or my guess".
+- **Added:** every detail on a day she logged and on the "She told me" card; "Everything she logged" in Insights and Settings; that card in pregnancy mode. He can add moods, symptoms and cravings to her days, marked "My guess" or "She told me". Her own choices carry a lock.
+- **Changed:** what he had logged on a day of hers now shows beside hers. Before, hers covered it. The same log arriving twice no longer says "New from her phone".
+- **Removed:** nothing. When he unlinks, her notes and details are deleted.
+- **Decision (Po):** no question and no card on Today for phones already linked, because there are no real users yet. The sharing screen says it instead.
+- **Correction:** the last entry and her screen said her answer about how a pregnancy ended was dropped on arrival. It was kept on his phone, unseen, because the dates are worked out from it.
+- **Decision (the AI):** the period on a day she logged stays hers alone, "No" included, so both phones keep the same dates. In the mood pattern, a guess he adds to her day counts as much as her own choices, because a day has one source.
+- **Checked:** each app's own tests passed.
+- **Not checked yet, and not live:** both apps together (the last run stopped on a mistake in the test script), a link made with the older versions, two real phones, and an iPhone.
 
 ### 2026-12-31: Link the two phones (1.9.0)
 

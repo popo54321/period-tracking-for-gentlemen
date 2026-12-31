@@ -5,32 +5,23 @@ import { showToast } from '../../ui/toast.js';
 import { vibrate } from '../../ui/device.js';
 import { shortDate } from '../../ui/format.js';
 import { daysBetween } from '../../core/dates.js';
-import { isBleeding, LAST_DAY, SPOTTING } from '../../core/periods.js';
 import { linkRow, settingsGroup, valueRow } from '../../app/settings-rows.js';
 import { replaceData, state, store, today } from '../../app/state.js';
 import { render } from '../../app/shell.js';
 import { applyTheme } from '../../app/theme.js';
 import { catchUp } from '../../app/keep-current.js';
-import { emoji, moodById } from '../../app/phase-view.js';
+import { emoji } from '../../app/phase-view.js';
 import { CodeNotFound, collect, currentLink, endLink, finishEnding, linkWithCode } from '../../link/receiver.js';
 import { readCode } from '../../link/parcel.js';
 import { herPhoneLog } from '../her-phone-log.js';
-import * as content from '../content.js';
+import { detailsFrom } from '../her-details.js';
+import { daySummary, everythingRow, lockedDay } from './her-details.js';
 import { copy } from '../copy.js';
 
 const LOOK_FOR_NEWS_MS = 15_000;
 const HER_LATEST_STAYS_NEWS_FOR_DAYS = 7;
 
 const isLinked = () => Boolean(currentLink()) || herPhoneLog.isLinked();
-const byId = (list, ids = []) => ids.map((id) => list.find((item) => item.id === id)).filter(Boolean);
-
-function flowLabel(flow) {
-  if (!flow) return null;
-  if (flow === SPOTTING) return copy.log.flowOptions.spotting;
-  if (flow === LAST_DAY) return copy.log.flowOptions.lastDay;
-  return isBleeding(flow) ? copy.log.flowOptions.period : null;
-}
-
 function timeOf(isoTime) {
   const time = new Date(isoTime);
   const day = `${time.getFullYear()}-${String(time.getMonth() + 1).padStart(2, '0')}-${String(time.getDate()).padStart(2, '0')}`;
@@ -38,11 +29,14 @@ function timeOf(isoTime) {
   return `${day === today() ? copy.herPhone.updatedToday : shortDate(day)}, ${clock}`;
 }
 
+// Her phone sends the log again each time My Cycle opens, so the same log is no news.
+let isNews = false;
+
 function keepHerLog(contents) {
   const log = store.readOtherAppsLog(JSON.stringify(contents));
   if (!log) throw new Error('Not a My Cycle log');
   try {
-    herPhoneLog.keep({ ...log, sentAt: contents.sentAt });
+    isNews = herPhoneLog.keep({ ...log, details: detailsFrom(contents), sentAt: contents.sentAt });
   } catch (error) {
     showToast(copy.herPhone.storageFull, { isUrgent: true });
     throw error;
@@ -54,7 +48,7 @@ async function lookForNews({ quietly = false } = {}) {
   try {
     if (!await collect(keepHerLog)) return;
     catchUp();
-    if (!quietly && !currentLink()?.endedByHer && !state.view.covered) showToast(copy.herPhone.newFromHer);
+    if (isNews && !quietly && !currentLink()?.endedByHer && !state.view.covered) showToast(copy.herPhone.newFromHer);
   } catch { /* Offline, or the relay is busy. It looks again soon. */ }
 }
 
@@ -145,33 +139,19 @@ function settingsSection() {
     rows: [
       valueRow({ label: hasEnded ? copy.herPhone.ended : copy.herPhone.linked, value: hasEnded ? '' : '✓' }),
       valueRow({ label: sentAt ? copy.herPhone.lastUpdate : copy.herPhone.waiting, value: sentAt ? timeOf(sentAt) : '' }),
+      ...everythingRow(),
       linkRow({ act: 'unlink-her-phone', label: copy.herPhone.unlink }),
     ],
     note: hasEnded ? copy.herPhone.endedNote : copy.herPhone.linkedNote,
   };
 }
 
-const labelsOf = (entry) => [flowLabel(entry.flow), ...entry.moods.map(moodById).filter(Boolean).map(({ label }) => label), ...byId(content.symptoms, entry.symptoms).map(({ label }) => label)].filter(Boolean);
-
 function herLatest() {
   const date = herPhoneLog.latestDay();
   if (!date || !state.data.logs[date] || daysBetween(date, today()) > HER_LATEST_STAYS_NEWS_FOR_DAYS) return [];
   return html`<button class="card tappable" type="button" data-act="open-log" data-date="${date}">
-    <p class="eyebrow">${emoji('🔒')} ${copy.herPhone.latest(date === today() ? copy.herPhone.today : shortDate(date))}</p>
-    <p class="m-0">${labelsOf(state.data.logs[date]).join(', ')}\u00a0<span class="chev">›</span></p></button>`;
-}
-
-const tags = (title, items) => items.length > 0 && html`<div class="section"><p class="eyebrow">${title}</p>
-  <div class="chips">${items.map(({ emoji: symbol, label }) => html`<span class="chip locked">${symbol && emoji(symbol)}${label}</span>`)}</div></div>`;
-
-function lockedDay(date) {
-  const entry = herPhoneLog.day(date);
-  const flow = flowLabel(entry.flow);
-  return html`<div class="locked-note"><b>${emoji('🔒')} ${copy.herPhone.lockedTitle}</b><br>${copy.herPhone.lockedNote}</div>
-    ${tags(copy.log.period, [{ emoji: flow && '🩸', label: flow ?? copy.log.flowOptions.none }])}
-    ${tags(copy.log.mood, entry.moods.map(moodById).filter(Boolean))}
-    ${tags(copy.log.symptoms, byId(content.symptoms, entry.symptoms))}
-    ${tags(copy.log.cravings, byId(content.cravings, entry.cravings))}`;
+    <p class="eyebrow">${emoji('🔒')} ${copy.herPhone.latest(date === today() ? copy.herPhone.today : shortDate(date))} <span class="chev">›</span></p>
+    ${daySummary(date)}</button>`;
 }
 
 function pregnancySettings(records) {
@@ -187,9 +167,11 @@ function pregnancySettings(records) {
 export const herPhone = {
   settingsSections: settingsSection,
   todayCards: herLatest,
+  pregnancyCards: herLatest,
   emptyTodayButtons: () => (isLinked() ? [] : html`<button class="btn-text center" type="button" data-act="link-her-phone">${copy.herPhone.link}</button>`),
   locksDay: (date) => herPhoneLog.hasDay(date),
   lockedDay,
+  herChoices: (date) => herPhoneLog.choicesOn(date) ?? [],
   pregnancySettings,
   beforeErase: () => { endLink(); },
   install() {

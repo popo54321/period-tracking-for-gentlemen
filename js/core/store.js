@@ -245,6 +245,16 @@ export function createStore({ key, logKey = `${key}.log`, appName, logFields = [
     save(data);
   }
 
+  // What he logged on a day of hers, without what she logged.
+  const ownDay = (date) => asSeenHere(readLog()).logs[date] ?? null;
+
+  // Adds to a day from her phone. Only his own part is written, and hers is laid over it again.
+  function writeOwnDay(date, entry) {
+    const isSaved = attempt(() => writeLog(applyEdits(readLog(), { logs: { [date]: ownDay(date) ?? undefined } }, { logs: { [date]: cleanEntry(entry) ?? undefined } }, { onDayChanged: otherApp?.onDayChanged })));
+    if (!isSaved) onSaveFailed();
+    return load();
+  }
+
   function exportBackup(data) {
     const shareable = Object.fromEntries(Object.entries(data).filter(([name]) => !deviceOnly.includes(name)));
     return JSON.stringify({ ...shareable, exportedAt: new Date().toISOString(), app: appName }, null, 2);
@@ -277,5 +287,5 @@ export function createStore({ key, logKey = `${key}.log`, appName, logFields = [
     for (const name of names) if (name.startsWith(keyFamily) || name.startsWith(logKey)) storage.removeItem(name);
   }
 
-  return { load, save, hasNews, rememberLog, normalise, cleanEntry, writeDay, exportBackup, readBackup, restoreBackup, readOtherAppsLog, replaceLog, keepWhatShows, wipe };
+  return { load, save, hasNews, rememberLog, normalise, cleanEntry, writeDay, ownDay, writeOwnDay, exportBackup, readBackup, restoreBackup, readOtherAppsLog, replaceLog, keepWhatShows, wipe };
 }
