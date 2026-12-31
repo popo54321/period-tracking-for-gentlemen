@@ -46,15 +46,10 @@ function writeEntry(date, entry) {
 }
 
 // Moving the last day earlier would otherwise leave the old mark behind it.
-// Says false when a period he logged can't count, because hers is the one that does.
 export function saveDay(date, entry) {
   const later = [1, 2, 3].map((days) => addDays(date, days)).filter((day) => state.data.logs[day]?.flow === LAST_DAY && !shePutAPeriodOn(day));
   if (entry.flow === LAST_DAY) for (const day of later) writeEntry(day, { ...state.data.logs[day], flow: null });
   writeEntry(date, entry);
-  if (!anyFeature('laysHersOver')) return true;
-  const flow = shePutAPeriodOn(date) ? null : entry.flow;
-  replaceData(store.load());
-  return !flow || state.data.logs[date]?.flow === flow;
 }
 
 export function editDay(date, change, { message, vibration = 'confirm', keepScroll = false, isSurelyPeriod = false } = {}) {
@@ -68,10 +63,9 @@ export function editDay(date, change, { message, vibration = 'confirm', keepScro
     return;
   }
   const undo = prepareUndo();
-  const counts = saveDay(date, entry);
-  if (counts && isSurelyPeriod) countBleedOnAsPeriod(date);
+  saveDay(date, entry);
+  if (isSurelyPeriod) countBleedOnAsPeriod(date);
   vibrate(vibration);
   render({ keepScroll });
-  if (!counts) showToast(copy.herPhone.periodToast, { undo });
-  else if (message) showToast(message, { undo });
+  if (message) showToast(message, { undo });
 }

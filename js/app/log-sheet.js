@@ -57,10 +57,9 @@ export function openLogSheet(firstDate, { flow: presetFlow = null } = {}) {
   const hasChanges = () => !sameEntry(hisPart(draft), hisPart(saved ?? {}));
   const wasEdited = () => !sameEntry(hisPart(draft), hisPart(opened));
   const saveDraft = () => {
-    const counts = saveDay(date, draft);
+    saveDay(date, draft);
     for (const section of sections) section.afterSave?.(draft);
     refresh();
-    return counts;
   };
   load();
 
@@ -120,7 +119,8 @@ export function openLogSheet(firstDate, { flow: presetFlow = null } = {}) {
         if (next > today()) return;
         if (wasEdited()) {
           preset = null;
-          showToast(saveDraft() ? copy.log.savedDay(shortDate(date)) : copy.herPhone.periodToast);
+          saveDraft();
+          showToast(copy.log.savedDay(shortDate(date)));
         }
         date = next;
         load();
@@ -129,10 +129,10 @@ export function openLogSheet(firstDate, { flow: presetFlow = null } = {}) {
       };
     }
     element.querySelector('[data-save]').onclick = () => {
-      const counts = saveDraft();
+      saveDraft();
       vibrate('confirm');
       sheet.discardAndClose();
-      setTimeout(() => showToast(counts ? pickAtRandom(copy.log.savedMessages) : copy.herPhone.periodToast), TOAST_AFTER_CLOSING_MS);
+      setTimeout(() => showToast(pickAtRandom(copy.log.savedMessages)), TOAST_AFTER_CLOSING_MS);
     };
     const clear = element.querySelector('[data-clear]');
     if (clear) {

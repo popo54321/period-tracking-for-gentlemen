@@ -16,7 +16,7 @@ WATCHOUT! is a private cycle tracker for someone whose partner has periods. It s
 
 As of 31 December 2026:
 
-- **Version:** 1.10.1, 31 December 2026: the last period day he logs stays.
+- **Version:** 1.10.2, 31 December 2026: no period day he logs is dropped.
 - **Unmerged work:** none. All five pull requests were merged. Old branches remain, but their work is in `main`.
 - **Tests:** 146 passed, including browser tests (PR #5).
 - **Known limits:**
@@ -28,6 +28,15 @@ As of 31 December 2026:
 ## Latest changes
 
 Newest first. Every pull request or push adds an entry here, with what was asked, added, changed, removed and kept, the decisions and their reasons, and what was and wasn't checked.
+
+### 2026-12-31: No period day of his is ever dropped (1.10.2)
+
+- **Asked for (Po):** "It should not drop any period day she didn't log at all".
+- **Removed:** the rule that hid his period days within 10 days of hers, with the message 1.10.1 added for it. Period days hidden by it come back by themselves.
+- **Kept:** a period she logged stays as she chose it.
+- **Known effect:** his period days now always count on his phone. One he logs just before hers makes that period start earlier there, so his dates can differ from hers.
+- **Checked:** every day from two weeks before to two weeks after two of her periods, all other tests, and both apps together in a browser through the live relay.
+- **Not checked:** two real phones, and an iPhone.
 
 ### 2026-12-31: The last day he logs stays (1.10.1)
 
