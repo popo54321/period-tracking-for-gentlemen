@@ -38,8 +38,8 @@ Newest first. Every pull request or push adds an entry here, with what was asked
 - **Decision (Po):** no question and no card on Today for phones already linked, because there are no real users yet. The sharing screen says it instead.
 - **Correction:** the last entry and her screen said her answer about how a pregnancy ended was dropped on arrival. It was kept on his phone, unseen, because the dates are worked out from it.
 - **Decision (the AI):** the period on a day she logged stays hers alone, "No" included, so both phones keep the same dates. In the mood pattern, a guess he adds to her day counts as much as her own choices, because a day has one source.
-- **Checked:** each app's own tests passed.
-- **Not checked yet, and not live:** both apps together (the last run stopped on a mistake in the test script), a link made with the older versions, two real phones, and an iPhone.
+- **Checked:** all tests in both apps, and both apps together in a real browser at phone size through the live relay: every detail showing, adding to her day, her choices staying, a day with only a note, stopping and unlinking. A link made with the older versions (1.10.0 and 1.9.0) kept working after both updated, with no new code.
+- **Not checked:** two real phones, an iPhone, and dark mode on the new screens.
 
 ### 2026-12-31: Link the two phones (1.9.0)
 
