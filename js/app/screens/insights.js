@@ -174,8 +174,8 @@ function body() {
       <p class="sub">${copy.insights.emptyHint}</p></div>
       <button class="btn btn-primary" type="button" data-act="add-period-start">${copy.insights.addPeriodStart}</button>`;
   }
-  if (pregnancy) return html`${pregnancyCard(pregnancy)}${bleedQuestionCard()}${warningCards()}${learnedSoFar()}<p class="disclaimer">${copy.common.shortDisclaimer}</p>`;
-  return html`${bleedQuestionCard()}${nextPeriodCard()}${laterPeriods()}${warningCards()}${showsFertility() && fertilityCard()}${featureParts('insightsCards')}${learnedSoFar()}
+  if (pregnancy) return html`${pregnancyCard(pregnancy)}${bleedQuestionCard()}${warningCards()}${featureParts('insightsLog')}${learnedSoFar()}<p class="disclaimer">${copy.common.shortDisclaimer}</p>`;
+  return html`${bleedQuestionCard()}${nextPeriodCard()}${laterPeriods()}${warningCards()}${showsFertility() && fertilityCard()}${featureParts('insightsCards')}${featureParts('insightsLog')}${learnedSoFar()}
     <p class="disclaimer">${copy.common.disclaimer}</p>`;
 }
 

@@ -18,7 +18,14 @@ function herLog() {
 }
 
 const isLinked = () => Boolean(herLog());
-const hasDay = (date) => Boolean(herLog()?.logs && Object.hasOwn(herLog().logs, date));
+const detailDays = () => herLog()?.details?.days ?? {};
+const hasDay = (date) => Object.hasOwn(herLog()?.logs ?? {}, date) || Object.hasOwn(detailDays(), date);
+const daysNewestFirst = () => [...new Set([...Object.keys(herLog()?.logs ?? {}), ...Object.keys(detailDays())])].sort().reverse();
+const hasDetails = (date) => ['pain', 'limited', 'signs', 'energy', 'pill', 'helped', 'note', 'symptoms'].some((name) => name in (detailDays()[date] ?? {}));
+
+// A day with only a note or a pill is still hers.
+const emptyDay = () => ({ flow: null, moods: [], symptoms: [], cravings: [], source: 'her' });
+const daysWithOnlyDetails = (hers) => Object.fromEntries(Object.keys(hers.details?.days ?? {}).map((date) => [date, emptyDay()]));
 
 // The same period logged twice, a few days apart, would count as two. Hers is the one that counts.
 function withoutPeriodsSheLogged(logs, hers) {
@@ -32,9 +39,17 @@ function withoutPeriodsSheLogged(logs, hers) {
   return kept;
 }
 
+const LISTS = ['moods', 'symptoms', 'cravings'];
+const joined = (hers, his = []) => [...new Set([...hers, ...his])];
+
+// Her choices stay, with what he added after them. The period is always hers on a day she logged.
+const withHisAdditions = (hers, his) => ({ ...hers, ...Object.fromEntries(LISTS.map((name) => [name, joined(hers[name], his?.[name])])) });
+
 export function layHersOver(own, hers) {
+  const herDays = { ...daysWithOnlyDetails(hers), ...hers.logs };
+  for (const date of Object.keys(herDays)) herDays[date] = withHisAdditions(herDays[date], own.logs[date]);
   return structuredClone({
-    logs: { ...withoutPeriodsSheLogged(own.logs, hers.logs), ...hers.logs },
+    logs: { ...withoutPeriodsSheLogged(own.logs, hers.logs), ...herDays },
     cycleNotes: { ...own.cycleNotes, ...hers.cycleNotes },
     bleedNotes: { ...own.bleedNotes, ...hers.bleedNotes },
     pregnancies: hers.pregnancies,
@@ -45,11 +60,24 @@ export const herPhoneLog = {
   storageKey: HER_LOG_KEY,
   isLinked,
   hasDay,
-  day: (date) => herLog().logs[date],
+  day: (date) => detailDays()[date] ?? herLog().logs[date],
+  // Her choices in the words this app logs with, for the days he adds to.
+  choicesOn: (date) => (hasDay(date) ? herLog().logs[date] ?? emptyDay() : null),
+  days: daysNewestFirst,
+  hasDetails,
+  everythingElse: () => {
+    const { details, pregnancies, cycleNotes, bleedNotes } = herLog() ?? {};
+    return details ? { answers: details.answers, pregnancies, cycleNotes, bleedNotes } : null;
+  },
   layOver: (own) => layHersOver(own, herLog()),
   facts: () => herLog()?.importedSettings?.herAnswers ?? null,
-  latestDay: () => Object.keys(herLog()?.logs ?? {}).sort().at(-1) ?? null,
+  latestDay: () => daysNewestFirst()[0] ?? null,
   sentAt: () => (currentLink()?.got ? herLog()?.sentAt : null) ?? null,
-  keep: (log) => localStorage.setItem(HER_LOG_KEY, JSON.stringify(log)),
+  // Says whether anything in it is new.
+  keep: (log) => {
+    const isNew = JSON.stringify({ ...log, sentAt: null }) !== JSON.stringify({ ...herLog(), sentAt: null });
+    localStorage.setItem(HER_LOG_KEY, JSON.stringify(log));
+    return isNew;
+  },
   forget: () => localStorage.removeItem(HER_LOG_KEY),
 };
