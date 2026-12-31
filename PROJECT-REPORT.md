@@ -16,7 +16,7 @@ WATCHOUT! is a private cycle tracker for someone whose partner has periods. It s
 
 As of 31 December 2026:
 
-- **Version:** 1.10.0, 31 December 2026: he can see everything she logs.
+- **Version:** 1.10.1, 31 December 2026: the last period day he logs stays.
 - **Unmerged work:** none. All five pull requests were merged. Old branches remain, but their work is in `main`.
 - **Tests:** 146 passed, including browser tests (PR #5).
 - **Known limits:**
@@ -28,6 +28,16 @@ As of 31 December 2026:
 ## Latest changes
 
 Newest first. Every pull request or push adds an entry here, with what was asked, added, changed, removed and kept, the decisions and their reasons, and what was and wasn't checked.
+
+### 2026-12-31: The last day he logs stays (1.10.1)
+
+- **Reported by (Po):** "Her last period day I log disappear again twice now when we update version".
+- **Cause:** since 1.9.0, every period day he logged within 10 days of one of hers was hidden once the app reopened, the last day of the same period included. Version 1.10.0 also hid it on a day she had logged without a period. An update reopens the app. The marks were hidden, not deleted, so they come back by themselves.
+- **Changed:** his day counts when it fills in or finishes a period she started, unless she marked the last day herself or logged later bleeding. He can log a period on a day of hers where she didn't choose one, which replaces the 1.10.0 decision. A period day that can't count now says so when it is saved.
+- **Kept:** his days never move the start of her period and never change what she chose.
+- **Known effect:** a last day only he logged changes the period length on his phone and not on hers. The start dates of her periods stay the same on both.
+- **Checked:** the fault was reproduced first, all tests passed, and both apps ran together in a browser through the live relay.
+- **Not checked:** two real phones, and an iPhone.
 
 ### 2026-12-31: See everything she logs, and add to her days (1.10.0)
 

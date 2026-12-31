@@ -407,6 +407,7 @@ export const copy = {
     lockedTitle: 'She told me',
     lockedNote: "From her phone. What she chose stays as it is. You can add anything else you noticed.",
     lockedToast: 'She logged this day herself, so only she can change the period.',
+    periodToast: "Saved, but this period day doesn't count: it clashes with the period she logged.",
     choiceToast: 'She chose this herself, so it stays.',
     clearMine: 'Clear mine',
     gapToast: 'She logged that period herself. My Cycle asks her about it, and her answer comes here.',

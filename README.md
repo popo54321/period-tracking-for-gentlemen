@@ -29,7 +29,7 @@ It then opens full screen with its own icon and works offline.
 
 - **My guess:** you logged it.
 - **She told me:** you logged it after she told you.
-- **🔒 She told me:** it came from her own phone. What she chose stays as it is, and the period on that day is hers. You can still add moods, symptoms and cravings, as your guess or as something she told you.
+- **🔒 She told me:** it came from her own phone. What she chose stays as it is. You can still add moods, symptoms and cravings, and a period if she didn't log one that day, as your guess or as something she told you.
 
 A period you logged within 10 days of one she logged isn't counted, so one period never counts twice.
 
