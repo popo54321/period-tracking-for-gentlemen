@@ -1,4 +1,5 @@
 import { html } from '../../ui/html.js';
+import { isAndroidApp } from '../../ui/android.js';
 import { confirmAction } from '../../ui/dialog.js';
 import { showToast } from '../../ui/toast.js';
 import { copy, edition, featureParts } from '../edition.js';
@@ -64,7 +65,7 @@ export const settingsScreen = {
         rows: [
           linkRow({ act: 'explain-predictions', label: copy.settings.howPredictionsWork }),
           linkRow({ act: 'explain-research-labels', label: copy.settings.researchLabels }),
-          linkRow({ act: 'show-install-steps', label: copy.settings.addToHomeScreen }),
+          !isAndroidApp() && linkRow({ act: 'show-install-steps', label: copy.settings.addToHomeScreen }),
           linkRow({ act: 'check-for-update', label: copy.settings.checkForUpdates }),
           valueRow({ label: copy.settings.version, value: edition.version, act: featureHandles('tap-version') ? 'tap-version' : null }),
         ],

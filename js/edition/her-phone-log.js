@@ -1,11 +1,12 @@
 import { currentLink, HER_LOG_KEY } from '../link/receiver.js';
+import { deviceStorage } from '../ui/android.js';
 
 let readText = null;
 let readLog = null;
 
 // Asked for every day on the calendar, so the text is only read again when it has changed.
 function herLog() {
-  const text = localStorage.getItem(HER_LOG_KEY);
+  const text = deviceStorage().getItem(HER_LOG_KEY);
   if (text !== readText) {
     readText = text;
     try { readLog = JSON.parse(text); } catch { readLog = null; }
@@ -61,8 +62,8 @@ export const herPhoneLog = {
   // Says whether anything in it is new.
   keep: (log) => {
     const isNew = JSON.stringify({ ...log, sentAt: null }) !== JSON.stringify({ ...herLog(), sentAt: null });
-    localStorage.setItem(HER_LOG_KEY, JSON.stringify(log));
+    deviceStorage().setItem(HER_LOG_KEY, JSON.stringify(log));
     return isNew;
   },
-  forget: () => localStorage.removeItem(HER_LOG_KEY),
+  forget: () => deviceStorage().removeItem(HER_LOG_KEY),
 };

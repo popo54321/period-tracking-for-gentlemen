@@ -1,4 +1,5 @@
 import { symptoms as ownSymptoms } from './content.js';
+import { deviceStorage } from '../ui/android.js';
 
 const GUESS = 'guess';
 const SHE_SAID = 'her';
@@ -40,7 +41,7 @@ function adapt(backup) {
 const factsIn = (settings) => Object.fromEntries(FACTS.filter((name) => settings && name in settings).map((name) => [name, settings[name]]));
 
 // What she told My Cycle on this phone, or null when it isn't set up here.
-export function factsFromMyCycle(storage = globalThis.localStorage) {
+export function factsFromMyCycle(storage = deviceStorage()) {
   try {
     const saved = JSON.parse(storage.getItem(STORAGE_KEY));
     return saved?.onboarded ? factsIn(saved.settings) : null;

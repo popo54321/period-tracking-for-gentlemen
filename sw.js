@@ -1,4 +1,4 @@
-const VERSION = 'watchout-1.10.2';
+const VERSION = 'watchout-1.11.0';
 const FILES = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const FILES = [
   './css/app.css',
   './css/edition.css',
   './js/app/actions.js',
+  './js/app/android.js',
   './js/app/app.js',
   './js/app/backup.js',
   './js/app/bleed-question.js',
@@ -71,6 +72,7 @@ const FILES = [
   './js/edition/features/snack-radar.js',
   './js/edition/features/training.js',
   './js/main.js',
+  './js/ui/android.js',
   './js/ui/device.js',
   './js/ui/dialog.js',
   './js/ui/fit-to-screen.js',

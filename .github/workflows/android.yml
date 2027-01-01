@@ -1,0 +1,156 @@
+# The Android app. On a pull request it's built with a throwaway key and tried on an emulated phone, together with
+# My Cycle, because the two share one log. On main it's released, signed with the real key, whenever the version in
+# js/edition/edition.js has no release yet. Installed apps then update themselves (android/README.md).
+name: Android app
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  APP: watchout
+  TITLE: WATCHOUT!
+  SISTER_APP: my-cycle
+  SISTER_REPOSITORY: popo54321/period-tracking
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Get a browser for the browser tests
+        run: |
+          npm install --no-save --no-package-lock playwright@1.57.0
+          npx playwright install --with-deps chromium
+      - run: npm test
+      - run: bash android/tests/java.sh
+      - name: Is the signing key set?
+        run: echo "Signing key set, ${{ secrets.ANDROID_SIGNING_KEY != '' }}"
+
+  phone:
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        android: [34, 36]
+    env:
+      ANDROID_AVD_HOME: ${{ github.workspace }}/avd
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Get My Cycle too, from the branch with the same name if there is one
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          git clone --depth 1 --branch "$BRANCH" "https://github.com/$SISTER_REPOSITORY" sister 2> /dev/null \
+            || git clone --depth 1 "https://github.com/$SISTER_REPOSITORY" sister
+      - name: Android tools and an emulated phone
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          TOOLS=$ANDROID_HOME/cmdline-tools/latest/bin
+          IMAGE="system-images;android-${{ matrix.android }};google_apis;x86_64"
+          yes | "$TOOLS/sdkmanager" "build-tools;34.0.0" "platforms;android-34" platform-tools emulator "$IMAGE" > /dev/null
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$TOOLS/avdmanager" create avd --name phone --package "$IMAGE" --device pixel_6
+      - name: Build both apps with a throwaway key
+        run: |
+          export KEYSTORE="$RUNNER_TEMP/test.p12" KEYSTORE_PASS=throwaway
+          keytool -genkeypair -keystore "$KEYSTORE" -storetype PKCS12 -storepass "$KEYSTORE_PASS" -alias app -dname CN=test -keyalg RSA -keysize 2048
+          mkdir -p "$RUNNER_TEMP/apps"/{good,broken}
+          TEST_BUILD=1 TEST_BROKEN=1 TEST_VERSION=1.99.1 bash android/build.sh "$APP" && cp android/build/{page.jar,update.json} "$RUNNER_TEMP/apps/broken/"
+          TEST_BUILD=1 TEST_VERSION=1.99.0 bash android/build.sh "$APP" && cp android/build/{page.jar,update.json} "$RUNNER_TEMP/apps/good/"
+          TEST_BUILD=1 bash android/build.sh "$APP" && cp "android/build/$APP.apk" "$RUNNER_TEMP/apps/this.apk"
+          TEST_BUILD=1 bash sister/android/build.sh "$SISTER_APP" && cp "sister/android/build/$SISTER_APP.apk" "$RUNNER_TEMP/apps/sister.apk"
+      - name: Try them on the phone
+        run: |
+          "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          node android/tests/phone.mjs "$RUNNER_TEMP/apps" pictures || { tail -40 emulator.log; exit 1; }
+      - if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: pictures-android-${{ matrix.android }}
+          path: |
+            pictures
+            emulator.log
+          retention-days: 14
+
+  release:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: version
+        name: Does this version still need a release?
+        env:
+          HAS_KEY: ${{ secrets.ANDROID_SIGNING_KEY != '' }}
+        run: |
+          VERSION=$(grep -oP "version: '\K[0-9.]+" js/edition/edition.js)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "v$VERSION is out already."
+          elif [ "$HAS_KEY" != true ]; then
+            echo "::warning::The secret ANDROID_SIGNING_KEY is missing, so there's no Android release. See android/README.md."
+          else
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.version.outputs.needed
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - if: steps.version.outputs.needed
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - if: steps.version.outputs.needed
+        name: Build and sign
+        env:
+          ANDROID_SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;34.0.0" "platforms;android-34" > /dev/null
+          export KEYSTORE="$RUNNER_TEMP/app.p12" KEYSTORE_PASS=$(openssl rand -hex 24)
+          trap 'rm -f "$KEYSTORE"' EXIT
+          bash android/tools/keystore.sh "$KEYSTORE"
+          unset ANDROID_SIGNING_KEY
+          bash android/build.sh "$APP"
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs "android/build/$APP.apk" | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: steps.version.outputs.needed
+        name: Release
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          cd android/build
+          gh release create "v$VERSION" "$APP.apk" page.jar update.json --target "$GITHUB_SHA" --latest \
+            --title "$TITLE $VERSION" --notes-file ../release-notes.md

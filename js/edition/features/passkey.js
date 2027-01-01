@@ -1,3 +1,7 @@
+import { hasPhoneLock, isAndroidApp, passesPhoneLock } from '../../ui/android.js';
+
+// The Android app has no passkeys. It asks the phone's own screen lock directly, and has nothing to keep for it.
+const PHONE_LOCK = { id: 'phone-lock' };
 const SIGN_IN_TIMEOUT_MS = 60_000;
 const ECDSA_P256 = -7;
 const RSA_SHA256 = -257;
@@ -18,6 +22,7 @@ function fromBase64Url(text) {
 }
 
 export async function passkeyAvailable() {
+  if (isAndroidApp()) return hasPhoneLock();
   try {
     return Boolean(window.PublicKeyCredential && isSecureContext && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable());
   } catch {
@@ -26,6 +31,7 @@ export async function passkeyAvailable() {
 }
 
 export async function createPasskey(appName) {
+  if (isAndroidApp()) return PHONE_LOCK;
   const credential = await navigator.credentials.create({
     publicKey: {
       challenge: randomBytes(32),
@@ -69,7 +75,12 @@ async function signatureIsValid(saved, signed, signature) {
   return crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, derSignatureToRaw(signature), signed);
 }
 
-export async function confirmWithPasskey(saved) {
+export async function confirmWithPasskey(saved, title) {
+  if (isAndroidApp()) {
+    if (await passesPhoneLock(title)) return true;
+    // The same as closing a browser's own window for this, so nothing is said about it.
+    throw new DOMException('Not unlocked', 'NotAllowedError');
+  }
   const challenge = randomBytes(32);
   const { response } = await navigator.credentials.get({
     publicKey: {

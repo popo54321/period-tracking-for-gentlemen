@@ -10,18 +10,23 @@ WATCHOUT! helps you keep track of your partner's cycle: what day it is, which ph
 
 **iPhone (Safari):** open the link → tap Share (square with arrow) → **Add to Home Screen** → **Add**.
 
-**Android (Chrome):** open the link → tap **⋮** → **Install app** (or **Add to Home screen**).
+**Android app:** [download watchout.apk](https://github.com/popo54321/period-tracking-for-gentlemen/releases/latest/download/watchout.apk) and open it. Your phone asks whether your browser may install apps. Say yes just for this. New versions then arrive by themselves.
+
+**Android without the download (Chrome):** open the link → tap **⋮** → **Install app** (or **Add to Home screen**).
 
 It then opens full screen with its own icon and works offline.
 
+The Android app can't see what the browser saved. To move your log, tap **Export backup** in the browser's Settings, then **Open a backup** on the app's first screen. A backup leaves the PIN out, so set it again.
+
 ## Privacy
 
-- Your log is stored in your phone's browser. No account. Nothing you log is ever sent anywhere.
+- Your log is stored on your phone, in the browser or in the Android app. No account. Nothing you log is ever sent anywhere.
 - **Link to her phone (Settings):** with a one-time code from her My Cycle, the days she logs arrive by themselves. It only receives. Her log travels locked through a small Cloudflare server that can't read it, and is deleted there once it arrives, or after 30 days. Everything she logs shows here: notes, pain, signs of heavy bleeding, energy, pill record, what helped and her answers about herself. **Insights → Everything she logged** lists it all. Her notes and details are deleted when he unlinks.
+- The Android app goes online only to look for a newer version on GitHub, and to fetch her log if you link to her phone. It can reach nothing else.
 - You can send the link to friends: each phone keeps its own data.
 - Optional 6-digit PIN lock, plus fingerprint or face unlock on phones that support it (it uses the phone's own screen lock). It's a privacy curtain, not encryption.
 - Use **Settings → Export backup** now and then. If you clear your browser data or change phones, the backup is the only way to get your history back.
-- **One log with My Cycle:** if both apps are installed from the same browser on one phone (Android), they show and edit the same log. Days logged in My Cycle count as "She told me". Each app keeps its own settings. On iPhone, home-screen apps keep their data apart, so use a backup file there. My Cycle has no PIN.
+- **One log with My Cycle:** if both apps are on one Android phone, both from the same browser or both as Android apps, they show and edit the same log. Days logged in My Cycle count as "She told me". Each app keeps its own settings. On iPhone, home-screen apps keep their data apart, so use a backup file there. My Cycle has no PIN.
 - **Same dates as My Cycle:** both use the same calculation. If My Cycle is set up on this phone, its answers about hormonal birth control, irregular cycles and perimenopause are used here too. Without it, the app goes by your answer about her birth control.
 - **Her My Cycle backup** can be imported in the same place. It replaces the log, marks every day "She told me", and leaves your settings alone. Her notes, pain details and any symptoms this app doesn't have are left out.
 

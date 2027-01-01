@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="page">#F7F5F2</color>
+    <color name="icon_background">#1C1825</color>
+    <bool name="is_light">true</bool>
+</resources>

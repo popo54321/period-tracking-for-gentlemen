@@ -1,14 +1,15 @@
 import { openedByCode, readCode, unlock } from './parcel.js';
 import { askRelay } from './relay.js';
+import { deviceStorage } from '../ui/android.js';
 
 const LINK_KEY = 'watchout.link';
 const ENDING_KEY = 'watchout.linkEnding';
 export const HER_LOG_KEY = 'watchout.herLog';
 
 const read = (key) => {
-  try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+  try { return JSON.parse(deviceStorage().getItem(key)); } catch { return null; }
 };
-const write = (key, value) => (value ? localStorage.setItem(key, JSON.stringify(value)) : localStorage.removeItem(key));
+const write = (key, value) => (value ? deviceStorage().setItem(key, JSON.stringify(value)) : deviceStorage().removeItem(key));
 
 export const currentLink = () => read(LINK_KEY);
 
