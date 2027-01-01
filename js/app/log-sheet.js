@@ -6,16 +6,18 @@ import { vibrate } from '../ui/device.js';
 import { shortDate } from '../ui/format.js';
 import { addDays } from '../core/dates.js';
 import { describeDay } from '../core/analysis.js';
-import { copy, edition } from './edition.js';
+import { copy, edition, featureParts } from './edition.js';
 import { state, store, today, refresh } from './state.js';
 import { render } from './shell.js';
-import { prepareUndo, saveDay } from './day-edits.js';
+import { herChoicesOn, hisPartOf, isLockedDay, prepareUndo, saveDay, shePutAPeriodOn } from './day-edits.js';
 import { guardUnsaved } from './unsaved.js';
 import { phaseLabel } from './phase-view.js';
 
 const TOAST_AFTER_CLOSING_MS = 280;
 
 const pickAtRandom = (list) => list[Math.floor(Math.random() * list.length)];
+const LISTS = ['moods', 'symptoms', 'cravings'];
+const LIST_OF_CONTROL = { mood: 'moods', symptom: 'symptoms', craving: 'cravings' };
 const sameEntry = (a, b) => JSON.stringify(store.cleanEntry(a)) === JSON.stringify(store.cleanEntry(b));
 
 function blankDraft() {
@@ -42,13 +44,18 @@ export function openLogSheet(firstDate, { flow: presetFlow = null } = {}) {
   let preset = presetFlow;
 
   const load = () => {
-    saved = state.data.logs[date] ?? null;
+    const hers = herChoicesOn(date);
+    saved = (hers ? store.ownDay(date) : state.data.logs[date]) ?? null;
+    if (hers && saved && (hers.flow || !saved.flow) && !LISTS.some((name) => saved[name].some((id) => !hers[name].includes(id)))) saved = null;
     draft = { ...blankDraft(), ...structuredClone(saved ?? {}) };
-    if (preset && !draft.flow) draft.flow = preset;
+    if (hers) for (const name of LISTS) draft[name] = [...new Set([...hers[name], ...draft[name]])];
+    if (hers?.flow) draft.flow = null;
+    if (!hers?.flow && preset && !draft.flow) draft.flow = preset;
     opened = structuredClone(draft);
   };
-  const hasChanges = () => !sameEntry(draft, saved ?? {});
-  const wasEdited = () => !sameEntry(draft, opened);
+  const hisPart = (entry) => (shePutAPeriodOn(date) ? { ...hisPartOf(date, entry), flow: null } : hisPartOf(date, entry));
+  const hasChanges = () => !sameEntry(hisPart(draft), hisPart(saved ?? {}));
+  const wasEdited = () => !sameEntry(hisPart(draft), hisPart(opened));
   const saveDraft = () => {
     saveDay(date, draft);
     for (const section of sections) section.afterSave?.(draft);
@@ -64,11 +71,13 @@ export function openLogSheet(firstDate, { flow: presetFlow = null } = {}) {
         <button class="icon-btn" type="button" data-step="1" aria-label="${copy.log.nextDay}"${date >= today() ? html` disabled` : ''}>${ICONS.next}</button>`;
     },
     body: () => {
-      const context = { date, analysis: state.analysis, data: state.data };
+      const context = { hers: herChoicesOn(date), date, analysis: state.analysis, data: state.data };
       const heading = dayHeading(date);
-      return html`${heading && html`<p class="sub day-phase">${heading}</p>`}${sections.map((section) => section.render(draft, context))}`;
+      const phaseLine = heading && html`<p class="sub day-phase">${heading}</p>`;
+      const forDay = shePutAPeriodOn(date) ? sections.filter((section) => !section.isHersAlone) : sections;
+      return html`${phaseLine}${featureParts('lockedDay', date)}${forDay.map((section) => section.render(draft, context))}`;
     },
-    footer: () => html`${saved && html`<button class="btn-text danger" type="button" data-clear>${copy.log.clear}</button>`}
+    footer: () => html`${saved && html`<button class="btn-text danger" type="button" data-clear>${isLockedDay(date) ? copy.herPhone.clearMine : copy.log.clear}</button>`}
       <button class="btn btn-primary" type="button" data-save${hasChanges() ? '' : html` disabled`}>${copy.log.save}</button>`,
     onRender: wireControls,
     ...guardUnsaved(wasEdited, () => sheet),
@@ -90,6 +99,10 @@ export function openLogSheet(firstDate, { flow: presetFlow = null } = {}) {
     element.querySelector('.sheet-body').onclick = (event) => {
       const control = event.target.closest('[data-log]');
       if (!control) return;
+      if (herChoicesOn(date)?.[LIST_OF_CONTROL[control.dataset.log]]?.includes(control.dataset.value)) {
+        showToast(copy.herPhone.choiceToast);
+        return;
+      }
       choices[control.dataset.log](draft, control.dataset.value);
       vibrate('select');
       rerenderKeepingPlace(element);
@@ -125,7 +138,8 @@ export function openLogSheet(firstDate, { flow: presetFlow = null } = {}) {
     if (clear) {
       clear.onclick = () => {
         const undo = prepareUndo();
-        store.writeDay(state.data, date, {});
+        if (isLockedDay(date)) saveDay(date, {});
+        else store.writeDay(state.data, date, {});
         sheet.discardAndClose();
         setTimeout(() => showToast(copy.log.cleared, { undo }), TOAST_AFTER_CLOSING_MS);
       };

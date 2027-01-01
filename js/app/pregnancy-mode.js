@@ -4,7 +4,7 @@ import { confirmAction } from '../ui/dialog.js';
 import { showToast } from '../ui/toast.js';
 import { vibrate } from '../ui/device.js';
 import { addDays, daysBetween } from '../core/dates.js';
-import { copy } from './edition.js';
+import { copy, featureParts } from './edition.js';
 import { state, store, today } from './state.js';
 import { render } from './shell.js';
 import { prepareUndo } from './day-edits.js';
@@ -59,6 +59,8 @@ function recordRow(record, index) {
 
 export function pregnancySettings() {
   const records = state.data.pregnancies;
+  const [fromHerPhone] = featureParts('pregnancySettings', records);
+  if (fromHerPhone) return fromHerPhone;
   return settingsGroup({
     title: copy.pregnancy.mode,
     rows: [

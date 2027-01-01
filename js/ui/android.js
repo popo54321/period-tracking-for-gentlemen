@@ -25,6 +25,8 @@ export async function saveOnAndroid(file) {
   return phone().saveFile(file.name, file.type, text, file.type === 'text/html');
 }
 
+export const shareTextOnAndroid = (text) => phone().shareText(text);
+
 export const printOnAndroid = (title) => phone().print(title);
 
 export const colourAndroidBars = ({ top, bottom, isLight }) => phone().colourBars(top, bottom, isLight);

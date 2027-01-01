@@ -18,7 +18,7 @@ const edition = { id: setting('id'), version: setting('version'), storageKey: se
 // Everything about the Android app except App.java is the same in both apps, and the page's side of it too.
 // After changing one of these, copy it and this test to the other app, then put the new fingerprint in both.
 const SHARED = ['js/ui/android.js', 'js/app/android.js', 'android/build.sh', 'android/tools/stage.mjs', 'android/tools/keystore.sh', 'android/shell-version', 'android/tests/JavaTest.java', 'android/tests/java.sh', 'android/tests/phone.mjs'];
-const FINGERPRINT = '503eba4f6ff69701';
+const FINGERPRINT = 'ae382410998d9c66';
 
 test('the Android side is the same in WATCHOUT! and My Cycle', () => {
   const java = readdirSync(JAVA).filter((name) => name !== 'App.java').sort().map((name) => `android/java/io/github/popo54321/cycleapp/${name}`);
@@ -38,6 +38,16 @@ test('the Android app keeps its data where the page looks for it', () => {
   assert.match(manifest, new RegExp(`<package android:name="${other}"`));
   // WATCHOUT! keeps its PIN beside its settings, so My Cycle must never get to read those.
   assert.match(app, new RegExp(`SHARES_ANSWERS = ${edition.id === 'mycycle'};`));
+});
+
+test('the Android app lets the page reach the relay and nothing else', () => {
+  const page = read('android/java/io/github/popo54321/cycleapp/PageClient.java');
+  const relay = new URL(read('js/link/relay.js').match(/RELAY = '([^']+)'/)[1]);
+  assert.equal(page.match(/RELAY_HOST = "([^"]+)"/)[1], relay.host);
+  assert.match(page, /connect-src 'self' https:\/\/" \+ RELAY_HOST \+ ";/);
+  // The Android app keeps its data in its own files, so nothing in the page may go to the browser's storage directly.
+  const scripts = readdirSync(join(ROOT, 'js'), { recursive: true }).filter((name) => name.endsWith('.js') && !/^(ui.android|core.store)\.js$/.test(name));
+  assert.deepEqual(scripts.filter((name) => /localStorage/.test(read(join('js', name)))), []);
 });
 
 test('everything in the offline list goes into the Android app, with a build number from the version', () => {

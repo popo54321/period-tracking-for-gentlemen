@@ -3,7 +3,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="io.github.popo54321.watchout">
 
-    <!-- Only for downloading a newer version (Updater.java). The page itself can't go online (PageClient.java). -->
+    <!-- For downloading a newer version (Updater.java) and linking two phones. The page can reach nothing else (PageClient.java). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- The small buzz on a tap. -->
     <uses-permission android:name="android.permission.VIBRATE" />

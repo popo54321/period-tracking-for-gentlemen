@@ -14,10 +14,12 @@ import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Gives the page its own files and nothing from the internet, so nothing it holds can leave the phone. */
+/** Gives the page its own files. On the internet it can only reach the relay that links two phones, and only uses it when asked to. */
 final class PageClient extends WebViewClient {
 
-    private static final String POLICY = "default-src 'self' 'unsafe-inline' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'";
+    /** The same address as in js/link/relay.js. */
+    private static final String RELAY_HOST = "cycle-link.r-artikhun.workers.dev";
+    private static final String POLICY = "default-src 'self' 'unsafe-inline' data: blob:; connect-src 'self' https://" + RELAY_HOST + "; object-src 'none'; base-uri 'none'; form-action 'none'";
 
     private final MainActivity activity;
 
@@ -26,6 +28,8 @@ final class PageClient extends WebViewClient {
     @Override
     public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
         Uri address = request.getUrl();
+        // Null lets the page ask the relay itself.
+        if (RELAY_HOST.equals(address.getHost()) && "https".equals(address.getScheme()) && !request.isForMainFrame()) return null;
         if (!MainActivity.HOST.equals(address.getHost())) return notFound();
         String path = address.getPath();
         String name = path == null || path.length() < 2 ? "index.html" : path.substring(1);

@@ -20,14 +20,23 @@ The Android app can't see what the browser saved. To move your log, tap **Export
 
 ## Privacy
 
-- Everything is stored only on your phone, in the browser or in the Android app. No account, no server, no cloud.
-- The Android app goes online only to look for a newer version on GitHub. It sends nothing.
+- Your log is stored on your phone, in the browser or in the Android app. No account. Nothing you log is ever sent anywhere.
+- **Link to her phone (Settings):** with a one-time code from her My Cycle, the days she logs arrive by themselves. It only receives. Her log travels locked through a small Cloudflare server that can't read it, and is deleted there once it arrives, or after 30 days. Everything she logs shows here: notes, pain, signs of heavy bleeding, energy, pill record, what helped and her answers about herself. **Insights → Everything she logged** lists it all. Her notes and details are deleted when he unlinks.
+- The Android app goes online only to look for a newer version on GitHub, and to fetch her log if you link to her phone. It can reach nothing else.
 - You can send the link to friends: each phone keeps its own data.
 - Optional 6-digit PIN lock, plus fingerprint or face unlock on phones that support it (it uses the phone's own screen lock). It's a privacy curtain, not encryption.
 - Use **Settings → Export backup** now and then. If you clear your browser data or change phones, the backup is the only way to get your history back.
 - **One log with My Cycle:** if both apps are on one Android phone, both from the same browser or both as Android apps, they show and edit the same log. Days logged in My Cycle count as "She told me". Each app keeps its own settings. On iPhone, home-screen apps keep their data apart, so use a backup file there. My Cycle has no PIN.
 - **Same dates as My Cycle:** both use the same calculation. If My Cycle is set up on this phone, its answers about hormonal birth control, irregular cycles and perimenopause are used here too. Without it, the app goes by your answer about her birth control.
 - **Her My Cycle backup** can be imported in the same place. It replaces the log, marks every day "She told me", and leaves your settings alone. Her notes, pain details and any symptoms this app doesn't have are left out.
+
+## Three kinds of day
+
+- **My guess:** you logged it.
+- **She told me:** you logged it after she told you.
+- **🔒 She told me:** it came from her own phone. What she chose stays as it is. You can still add moods, symptoms and cravings, and a period if she didn't log one that day, as your guess or as something she told you.
+
+A period you logged within 10 days of one she logged isn't counted, so one period never counts twice.
 
 ## What it does
 

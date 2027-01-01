@@ -69,7 +69,7 @@ function cleanPregnancies(records) {
     }));
 }
 
-export function createStore({ key, logKey = `${key}.log`, appName, logFields = [], settings = {}, deviceOnly = [], otherApp = null, onSaveFailed = () => {}, storage = globalThis.localStorage }) {
+export function createStore({ key, logKey = `${key}.log`, appName, logFields = [], settings = {}, deviceOnly = [], otherApp = null, herPhone = null, onSaveFailed = () => {}, storage = globalThis.localStorage }) {
   const defaultSettings = { theme: 'system', ...settings };
   const keyFamily = key.slice(0, key.indexOf('.') + 1);
   let lastSeen = blankLog();
@@ -149,7 +149,7 @@ export function createStore({ key, logKey = `${key}.log`, appName, logFields = [
     }
   }
 
-  const textsOnDisk = () => [storage.getItem(key), storage.getItem(logKey), otherApp?.storageKey ? storage.getItem(otherApp.storageKey) : null];
+  const textsOnDisk = () => [storage.getItem(key), storage.getItem(logKey), otherApp?.storageKey ? storage.getItem(otherApp.storageKey) : null, herPhone ? storage.getItem(herPhone.storageKey) : null];
   const hasNews = () => !same(textsOnDisk(), lastTexts);
   const readOwn = () => readSaved(key, (text) => normalise(JSON.parse(text)));
   const readLog = () => readSaved(logKey, parseLog) ?? blankLog();
@@ -179,12 +179,31 @@ export function createStore({ key, logKey = `${key}.log`, appName, logFields = [
     return log;
   }
 
+  const asSeenHere = (log) => logOf(normalise(otherApp?.seenHere?.(log) ?? log));
+  const withHerPhone = (seen) => (herPhone?.isLinked() ? { ...seen, ...herPhone.layOver(seen) } : seen);
+
+  // What came from her phone is only laid over the log. Taking it off first keeps it out of what gets written.
+  function replaceOwnLog(data) {
+    if (!herPhone?.isLinked()) {
+      save(data);
+      return data;
+    }
+    keepWhatShows(data);
+    return load();
+  }
+
+  // For when the link to her phone ends and her days become part of the log here.
+  function keepWhatShows(data) {
+    lastSeen = asSeenHere(readLog());
+    return save(data);
+  }
+
   function load() {
     const saved = readOwn();
     lastOwn = null;
     unmovedLog = null;
     const log = saved && holdsALog(saved) ? moveIntoSharedLog(saved) : readLog();
-    const seen = logOf(normalise(otherApp?.seenHere?.(log) ?? log));
+    const seen = withHerPhone(asSeenHere(log));
     const own = ownPartOf(saved ?? blankData());
     lastSeen = structuredClone(seen);
     lastOwn = saved && structuredClone(own);
@@ -226,6 +245,16 @@ export function createStore({ key, logKey = `${key}.log`, appName, logFields = [
     save(data);
   }
 
+  // What he logged on a day of hers, without what she logged.
+  const ownDay = (date) => asSeenHere(readLog()).logs[date] ?? null;
+
+  // Adds to a day from her phone. Only his own part is written, and hers is laid over it again.
+  function writeOwnDay(date, entry) {
+    const isSaved = attempt(() => writeLog(applyEdits(readLog(), { logs: { [date]: ownDay(date) ?? undefined } }, { logs: { [date]: cleanEntry(entry) ?? undefined } }, { onDayChanged: otherApp?.onDayChanged })));
+    if (!isSaved) onSaveFailed();
+    return load();
+  }
+
   function exportBackup(data) {
     const shareable = Object.fromEntries(Object.entries(data).filter(([name]) => !deviceOnly.includes(name)));
     return JSON.stringify({ ...shareable, exportedAt: new Date().toISOString(), app: appName }, null, 2);
@@ -239,8 +268,7 @@ export function createStore({ key, logKey = `${key}.log`, appName, logFields = [
 
   function restoreBackup(current, backup) {
     const restored = { ...backup, onboarded: true, ...Object.fromEntries(deviceOnly.map((name) => [name, current[name]])) };
-    save(restored);
-    return restored;
+    return replaceOwnLog(restored);
   }
 
   function readOtherAppsLog(text) {
@@ -251,8 +279,7 @@ export function createStore({ key, logKey = `${key}.log`, appName, logFields = [
 
   function replaceLog(current, { importedSettings, ...log }) {
     const updated = { ...current, ...log, settings: { ...current.settings, ...importedSettings }, onboarded: true };
-    save(updated);
-    return updated;
+    return replaceOwnLog(updated);
   }
 
   function wipe() {
@@ -260,5 +287,5 @@ export function createStore({ key, logKey = `${key}.log`, appName, logFields = [
     for (const name of names) if (name.startsWith(keyFamily) || name.startsWith(logKey)) storage.removeItem(name);
   }
 
-  return { load, save, hasNews, rememberLog, normalise, cleanEntry, writeDay, exportBackup, readBackup, restoreBackup, readOtherAppsLog, replaceLog, wipe };
+  return { load, save, hasNews, rememberLog, normalise, cleanEntry, writeDay, ownDay, writeOwnDay, exportBackup, readBackup, restoreBackup, readOtherAppsLog, replaceLog, keepWhatShows, wipe };
 }

@@ -37,7 +37,7 @@ const SHARED_ACTIONS = [
   installActions, infoActions, pregnancyActions, bleedActions, backupActions,
 ];
 
-function storeFor({ storageKey, name, logSheet, features, otherApp }) {
+function storeFor({ storageKey, name, logSheet, features, otherApp, herPhone }) {
   return createStore({
     key: storageKey,
     logKey: SHARED_LOG_KEY,
@@ -46,6 +46,7 @@ function storeFor({ storageKey, name, logSheet, features, otherApp }) {
     settings: Object.assign({}, ...features.map((feature) => feature.settings)),
     deviceOnly: features.flatMap((feature) => feature.deviceOnly ?? []),
     otherApp,
+    herPhone,
     onSaveFailed: () => showToast(copy.common.saveFailed, { isUrgent: true }),
     storage: deviceStorage(),
   });

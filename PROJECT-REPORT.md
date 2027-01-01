@@ -4,7 +4,7 @@ What was asked, decided, added, changed, removed and kept in this project, from 
 
 ## What this project is
 
-WATCHOUT! is a private cycle tracker for someone whose partner has periods. It shows the cycle day and phase, what may be coming, and simple dos and don'ts. It works offline as a web app on a phone. Logs stay in the phone's browser. It isn't medical advice or contraception.
+WATCHOUT! is a private cycle tracker for someone whose partner has periods. It shows the cycle day and phase, what may be coming, and simple dos and don'ts. It works offline as a web app on a phone. Logs stay in the phone's browser unless she shares them with her partner's WATCHOUT!. It isn't medical advice or contraception.
 
 - **Live at:** https://popo54321.github.io/period-tracking-for-gentlemen/
 - **Built with** plain HTML, CSS and JavaScript, with no build step. `README.md` explains the features, and `docs/science-notes.md` gives sources.
@@ -14,30 +14,82 @@ WATCHOUT! is a private cycle tracker for someone whose partner has periods. It s
 
 ## Where it stands now
 
-As of 29 December 2026:
+As of 1 January 2027:
 
-- **Version:** 1.9.0, with an Android app.
+- **Version:** 1.11.0, with an Android app that can also link to her's phone.
 - **Unmerged work:** none. All five pull requests were merged. Old branches remain, but their work is in `main`.
-- **Tests:** 146 passed, including browser tests (PR #5).
+- **Tests:** 170 passed, including browser tests (PR #7).
 - **Known limits:**
   - No doctor has reviewed the app (`docs/science-notes.md`).
   - `docs/design-spec.md` describes the first version. The tabs, phase names, evidence labels and log options have changed since.
   - The PIN is a privacy curtain, not encryption (README).
-  - On iPhone the sister apps can't share a log, so a backup file is needed (README).
+  - On iPhone the sister apps can't share a log, so they are linked with a code, or a backup file is used (README).
 
 ## Latest changes
 
 Newest first. Every pull request or push adds an entry here, with what was asked, added, changed, removed and kept, the decisions and their reasons, and what was and wasn't checked.
 
-### 2026-12-29: An Android app (1.9.0)
+### 2027-01-01: An Android app (1.11.0)
 
-- **Asked for:** Po: "On both version of my period tracking app can you make android APK for me? Full authorisation to finish the job."
+- **Asked for (Po):** "On both version of my period tracking app can you make android APK for me? Full authorisation to finish the job." Then, after linking two phones was added to the web apps: "I updated the software can you check again".
 - **Added:** the Android app in `android/`, released from GitHub as `watchout.apk`. It updates itself. A download link in the "Add to Home Screen" steps and in the README. "Open a backup" on the Android app's first screen, to bring a log over from the browser. Fingerprint and face unlock use the phone's own screen lock directly. Tests on an emulated phone for every pull request.
+- **Added for linking two phones:** the Android app lets its page reach the Cloudflare part, and nothing else on the internet. What the link remembers is kept in the app's own files, like the log.
 - **Changed:** nothing in how the web app works. In the Android app, saving goes to the app's own files at once, and backups go to Downloads.
 - **Removed:** nothing. The Android app has no "Add to Home Screen" row, because it is already installed.
 - **Kept:** one log with My Cycle on the same phone. Android keeps apps apart, so each app holds a copy and passes changes on. That works only when both are signed with the same key.
-- **Decisions, made by the AI:** Tally's way of building and updating, because this app has no build step either. The build number comes from the version, because Tally once shipped without raising it. No cloud backup and no permission questions, because the log holds health details.
-- **Checked and not checked:** see the pull request.
+- **Decisions, made by the AI:** Tally's way of building and updating, because this app has no build step either. The build number comes from the version, because Tally once shipped without raising it. No cloud backup and no permission questions, because the log holds health details. Inside the Android app the page uses the web app's own address, because the Cloudflare part only answers that address; the files still come from the app.
+- **Known limit:** a link between two phones doesn't move from the browser to the Android app. Link again with a new code after moving.
+- **Checked and not checked:** see pull request #7.
+
+### 2026-12-31: No period day of his is ever dropped (1.10.2)
+
+- **Asked for (Po):** "It should not drop any period day she didn't log at all".
+- **Removed:** the rule that hid his period days within 10 days of hers, with the message 1.10.1 added for it. Period days hidden by it come back by themselves.
+- **Kept:** a period she logged stays as she chose it.
+- **Known effect:** his period days now always count on his phone. One he logs just before hers makes that period start earlier there, so his dates can differ from hers.
+- **Checked:** every day from two weeks before to two weeks after two of her periods, all other tests, and both apps together in a browser through the live relay.
+- **Not checked:** two real phones, and an iPhone.
+
+### 2026-12-31: The last day he logs stays (1.10.1)
+
+- **Reported by (Po):** "Her last period day I log disappear again twice now when we update version".
+- **Cause:** since 1.9.0, every period day he logged within 10 days of one of hers was hidden once the app reopened, the last day of the same period included. Version 1.10.0 also hid it on a day she had logged without a period. An update reopens the app. The marks were hidden, not deleted, so they come back by themselves.
+- **Changed:** his day counts when it fills in or finishes a period she started, unless she marked the last day herself or logged later bleeding. He can log a period on a day of hers where she didn't choose one, which replaces the 1.10.0 decision. A period day that can't count now says so when it is saved.
+- **Kept:** his days never move the start of her period and never change what she chose.
+- **Known effect:** a last day only he logged changes the period length on his phone and not on hers. The start dates of her periods stay the same on both.
+- **Checked:** the fault was reproduced first, all tests passed, and both apps ran together in a browser through the live relay.
+- **Not checked:** two real phones, and an iPhone.
+
+### 2026-12-31: See everything she logs, and add to her days (1.10.0)
+
+- **Asked for (Po):** "Update watchout. Just let us able to see every data from period tracker". Then: WATCHOUT! "can still log it as normal", but "it just can't change the option she choose it just can add on still able to pick she told me or my guess".
+- **Added:** every detail on a day she logged and on the "She told me" card; "Everything she logged" in Insights and Settings; that card in pregnancy mode. He can add moods, symptoms and cravings to her days, marked "My guess" or "She told me". Her own choices carry a lock.
+- **Changed:** what he had logged on a day of hers now shows beside hers. Before, hers covered it. The same log arriving twice no longer says "New from her phone".
+- **Removed:** nothing. When he unlinks, her notes and details are deleted.
+- **Decision (Po):** no question and no card on Today for phones already linked, because there are no real users yet. The sharing screen says it instead.
+- **Correction:** the last entry and her screen said her answer about how a pregnancy ended was dropped on arrival. It was kept on his phone, unseen, because the dates are worked out from it.
+- **Decision (the AI):** the period on a day she logged stays hers alone, "No" included, so both phones keep the same dates. In the mood pattern, a guess he adds to her day counts as much as her own choices, because a day has one source.
+- **Checked:** all tests in both apps, and both apps together in a real browser at phone size through the live relay: every detail showing, adding to her day, her choices staying, a day with only a note, stopping and unlinking. A link made with the older versions (1.10.0 and 1.9.0) kept working after both updated, with no new code.
+- **Not checked:** two real phones, an iPhone, and dark mode on the new screens.
+
+### 2026-12-31: Link the two phones (1.9.0)
+
+- **Asked for (Po):** My Cycle sends and WATCHOUT! only receives. Cloudflare passes the log on and doesn't keep it. A day she logs arrives as "She told me" without asking her, and he can still log his own guesses. Later the same day: he can't override a day she logged, so WATCHOUT! has "my guess, she told me, she told me(locked)".
+- **Added:** "Share with my partner" in My Cycle and "Link to her phone" in WATCHOUT!, joined by a one-time code; locked days; the Cloudflare part, in `relay/` in the My Cycle repository.
+- **Changed:** wording that said nothing ever leaves the phone. It is now true with sharing on or off.
+- **Removed:** nothing. The shared log on one phone and backup files still work as before.
+- **Decisions (Po):** her whole log is sent each time, because both apps use the same data and only show it differently. Cloudflare holds the newest one until WATCHOUT! collects it, then deletes it.
+- **Decisions (the AI):** an uncollected log is deleted after 30 days, and sent again when she next opens My Cycle. WATCHOUT! drops her private notes, pain details and pill record on arrival, as it already did with her backup file, and her screen says so. Any period he logged within 10 days of one of hers gives way, so one period can't count twice. When he unlinks, he chooses to keep her days or go back to his own log.
+- **Checked:** both apps together in a real browser at phone size against a local copy of the Cloudflare part: linking, a used code, a locked day, his guess coming back, being offline, stopping, unlinking and linking again. All tests passed.
+- **Live relay:** `cycle-link` on Po's Cloudflare account. The same two-phone test passed against it.
+- **Not checked:** two real phones, and an iPhone.
+
+### 2026-12-30: Technical work never waits for Po
+
+- **Asked for (Po):** AIs should do the coding, merging, building and other production work "right ahead instead of pause and wait for me". He asked for this rule in every project.
+- **Changed:** the block "Po's rules for every AI" in `CLAUDE.md` is now the newest shared version. It adds this standing permission and a short summary of his design rules. The AI added a line that this app keeps its light and dark modes, because the shared rules lean against dark mode and this app already has one.
+- **Kept:** the app and this project's own rules. Money, other people and anything that can't be undone still need his yes.
+- **Checked:** all 146 tests passed. Only `CLAUDE.md` and this report changed.
 
 ### 2026-12-24: This report
 
@@ -65,7 +117,7 @@ Newest first. Every pull request or push adds an entry here, with what was asked
 | 21 Dec | Speak to the partner; tease him, never her | Not recorded | It's written for the person tracking | Design spec §0 | Yes |
 | 21 Dec | Neutral, premium look | Not recorded | Fine to open in front of friends | Design spec §0 | Yes |
 | 21 Dec | Colour means phase, never colour alone | Not recorded | Readable for colour-blind people | Design spec §0, §3 | Yes |
-| 21 Dec | Data stays on the phone | Not recorded | Privacy | README | Yes |
+| 21 Dec | Data stays on the phone | Not recorded | Privacy | README | Yes, unless she turns on sharing (31 Dec) |
 | 21 Dec | A forgotten period is accepted without a reminder | Not recorded | Reason not recorded; a later rewrite asks for "no blame" | 203a1be, d51397b | Yes |
 | 22 Dec | Separate app from My Cycle | Not recorded | Reason not recorded | f8825f7 | Partly |
 | 22 Dec | Spotting isn't offered in the log | Not recorded | Reason not recorded | PR #2 | Yes; old entries are kept |

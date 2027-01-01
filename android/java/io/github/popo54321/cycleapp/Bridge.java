@@ -173,6 +173,12 @@ public final class Bridge {
         activity.startActivity(Intent.createChooser(send, name).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
     }
 
+    /** Opens Android's share menu with a message. */
+    @JavascriptInterface
+    public void shareText(String text) {
+        activity.startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null));
+    }
+
     @JavascriptInterface
     public void print(final String title) {
         activity.runOnUiThread(new Runnable() {

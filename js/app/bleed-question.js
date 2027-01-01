@@ -7,13 +7,13 @@ import { BLEED_ANSWER } from '../core/set-aside.js';
 import { copy } from './edition.js';
 import { state, store, today } from './state.js';
 import { render } from './shell.js';
-import { prepareUndo } from './day-edits.js';
+import { isLockedDay, prepareUndo } from './day-edits.js';
 import { emoji } from './phase-view.js';
 
 const DAYS_A_BLEED_STAYS_NEWS = 14;
 
 const latestSetAside = () => state.analysis.setAside.findLast(({ start, end, reason }) =>
-  reason !== 'pregnancy' && !state.data.bleedNotes[start] && daysBetween(end, today()) <= DAYS_A_BLEED_STAYS_NEWS);
+  reason !== 'pregnancy' && !isLockedDay(start) && !state.data.bleedNotes[start] && daysBetween(end, today()) <= DAYS_A_BLEED_STAYS_NEWS);
 
 export function bleedQuestionCard() {
   const bleed = latestSetAside();

@@ -4,4 +4,6 @@
 
 New versions arrive by themselves after that. The other two files are for the app's own updates.
 
-Your log stays on your phone. The app only goes online to look for a newer version here on GitHub.
+What you log stays on your phone. If you link to her phone in Settings, her log arrives here. Apart from that, the app only goes online to look for a newer version here on GitHub.
+
+**Already linked to her phone from the browser?** The link doesn't move with the backup. Unlink in the browser, then link again in the app with a new code from her.

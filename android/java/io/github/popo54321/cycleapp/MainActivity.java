@@ -17,7 +17,8 @@ import org.json.JSONObject;
 /** One full-screen page: the same files as the web app, kept inside the Android app. */
 public final class MainActivity extends Activity {
 
-    static final String HOST = "appassets.androidplatform.net";
+    /** The web app's own address, which the link between two phones asks for. The files still come from this app. */
+    static final String HOST = "popo54321.github.io";
     private static final String START = "https://" + HOST + "/index.html";
     private static final int PICK_FILE = 1;
 

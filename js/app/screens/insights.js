@@ -10,7 +10,7 @@ import { needsAnswer } from '../../core/assessment.js';
 import { anyFeature, copy, featureParts } from '../edition.js';
 import { state, store, today } from '../state.js';
 import { render } from '../shell.js';
-import { prepareUndo } from '../day-edits.js';
+import { isLockedDay, prepareUndo } from '../day-edits.js';
 import { bleedQuestionCard } from '../bleed-question.js';
 import { noDateReason, testAdvice } from '../late-period.js';
 import { cravingById, emoji, hiddenEmoji, moodById, phaseLabel } from '../phase-view.js';
@@ -174,8 +174,8 @@ function body() {
       <p class="sub">${copy.insights.emptyHint}</p></div>
       <button class="btn btn-primary" type="button" data-act="add-period-start">${copy.insights.addPeriodStart}</button>`;
   }
-  if (pregnancy) return html`${pregnancyCard(pregnancy)}${bleedQuestionCard()}${warningCards()}${learnedSoFar()}<p class="disclaimer">${copy.common.shortDisclaimer}</p>`;
-  return html`${bleedQuestionCard()}${nextPeriodCard()}${laterPeriods()}${warningCards()}${showsFertility() && fertilityCard()}${featureParts('insightsCards')}${learnedSoFar()}
+  if (pregnancy) return html`${pregnancyCard(pregnancy)}${bleedQuestionCard()}${warningCards()}${featureParts('insightsLog')}${learnedSoFar()}<p class="disclaimer">${copy.common.shortDisclaimer}</p>`;
+  return html`${bleedQuestionCard()}${nextPeriodCard()}${laterPeriods()}${warningCards()}${showsFertility() && fertilityCard()}${featureParts('insightsCards')}${featureParts('insightsLog')}${learnedSoFar()}
     <p class="disclaimer">${copy.common.disclaimer}</p>`;
 }
 
@@ -185,6 +185,10 @@ export const insightsScreen = {
 
 export const insightsActions = {
   'answer-gap': ({ dataset: { start, note } }) => {
+    if (isLockedDay(start)) {
+      showToast(copy.herPhone.gapToast);
+      return;
+    }
     const undo = prepareUndo();
     state.data.cycleNotes[start] = note;
     store.save(state.data);

@@ -285,6 +285,47 @@ test('two logs that grew apart are joined, and nothing is lost', async () => {
   await until('the same in the sister app', async () => (await onScreen(sister)).length === 4);
 });
 
+test('My Cycle sends its log to WATCHOUT! through the relay, and both stay linked', async () => {
+  const note = 'a note for the link';
+  let hers = await open(HERS);
+  const date = await log(hers, 1, { flow: null, moods: ['happy'], symptoms: [], cravings: [], note });
+  await hers.press('[data-tab=settings]');
+  await hers.press('[data-act=share-with-partner]');
+  await hers.press('[data-make-code]');
+  const link = () => hers.run("return JSON.parse(AndroidApp.read('mycycle.link'))");
+  const { code } = await until('a code', link);
+  picture('the-code');
+  await hers.press('[data-send-code]');
+  await until("Android's share menu", () => !isInFront(HERS));
+  await pause(1500);
+  picture('sending-the-code');
+  shell('input keyevent BACK');
+
+  let his = await open(HIS);
+  await his.press('[data-tab=settings]');
+  await his.press('[data-act=link-her-phone]');
+  await his.run(`const field = document.querySelector('[data-code]'); field.value = ${JSON.stringify(code)}; field.dispatchEvent(new Event('input'));`);
+  await his.press('[data-connect]');
+  const received = (page) => page.run("return JSON.parse(AndroidApp.read('watchout.herLog') ?? 'null')?.details?.days ?? {}");
+  await until('her log on his phone', async () => (await received(his))[date]?.note === note);
+  await pause(1500);
+  picture('linked');
+
+  stop(HERS);
+  stop(HIS);
+  hers = await open(HERS);
+  const later = await log(hers, 0, { flow: null, moods: ['tired'], symptoms: [], cravings: [], note: 'later' });
+  await until('the next log to be sent', async () => (await link()).collected > 0);
+  await pause(6000);
+  his = await open(HIS);
+  await until('the next log on his phone', async () => (await received(his))[later]?.note === 'later');
+
+  // Nothing of the test stays on the relay.
+  await his.run("await (await import('./js/link/receiver.js')).endLink(); (await import('./js/edition/her-phone-log.js')).herPhoneLog.forget();");
+  hers = await open(HERS);
+  await hers.run("await (await import('./js/link/sender.js')).stopSharing();");
+});
+
 test('a PIN and the phone\'s own lock guard WATCHOUT!', async () => {
   stop(HIS);
   shell(`locksettings set-pin ${PHONE_PIN}`);

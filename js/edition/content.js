@@ -494,6 +494,29 @@ export const symptoms = [
   { id: 'low_drive', emoji: '❄️', label: 'Lower sex drive' },
 ];
 
+// Symptoms only My Cycle offers. They show in what she logged, and he can't log them himself.
+export const herSymptoms = [
+  { id: 'anxious', emoji: '😰', label: 'Anxious' },
+  { id: 'constipation', emoji: '🪨', label: 'Constipation' },
+  { id: 'discharge', emoji: '💧', label: 'Unusual discharge' },
+  { id: 'hot_flushes', emoji: '🥵', label: 'Hot flushes' },
+  { id: 'night_sweats', emoji: '💦', label: 'Night sweats' },
+  { id: 'brain_fog', emoji: '🌫️', label: 'Brain fog' },
+  { id: 'joint_pain', emoji: '🦵', label: 'Joint pain' },
+  { id: 'dryness', emoji: '🏜️', label: 'Vaginal dryness' },
+  { id: 'palpitations', emoji: '💓', label: 'Racing heart' },
+];
+
+export const remedies = [
+  { id: 'heat', emoji: '♨️', label: 'Heat' },
+  { id: 'painkillers', emoji: '💊', label: 'Painkillers' },
+  { id: 'rest', emoji: '🛋️', label: 'Rest' },
+  { id: 'movement', emoji: '🚶', label: 'Moving about' },
+  { id: 'bath', emoji: '🛁', label: 'Bath or shower' },
+  { id: 'massage', emoji: '💆', label: 'Massage' },
+  { id: 'food', emoji: '🍲', label: 'Food or drink' },
+];
+
 export const cravings = [
   { id: 'chocolate', emoji: '🍫', label: 'Chocolate' },
   { id: 'sweet', emoji: '🍬', label: 'Sweets' },

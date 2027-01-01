@@ -9,7 +9,7 @@ import { PHASES } from '../../core/phases.js';
 import { isBleeding, LAST_DAY, SPOTTING } from '../../core/periods.js';
 import { describeDay } from '../../core/analysis.js';
 import { assumedPeriodDays, calendarRange, predictedPeriodDays } from '../../core/period-status.js';
-import { content, copy, edition } from '../edition.js';
+import { anyFeature, content, copy, edition } from '../edition.js';
 import { state, today } from '../state.js';
 import { editDay } from '../day-edits.js';
 import { render, switchTab } from '../shell.js';
@@ -63,7 +63,7 @@ function dayCell(date, index, days, leadingBlanks, sets) {
   const column = (leadingBlanks + index) % DAYS_IN_A_WEEK;
   const previousPhase = index > 0 && column > 0 ? days[index - 1].phase : null;
   const nextPhase = index < days.length - 1 && column < DAYS_IN_A_WEEK - 1 ? days[index + 1].phase : null;
-  const hasDetail = Boolean(entry) && (entry.symptoms.length > 0 || anySection('hasDetail', entry, state.data));
+  const hasDetail = Boolean(entry) && (entry.symptoms.length > 0 || anySection('hasDetail', entry, state.data) || anyFeature('hasDayDetail', date));
   const label = [
     longDate(date),
     description,

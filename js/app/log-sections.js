@@ -30,6 +30,7 @@ function flowHelper(draft, { date, analysis, data }) {
 }
 
 export const flowSection = {
+  isHersAlone: true,
   render(draft, context) {
     const chosen = flowChoice(draft);
     const options = [[NO_FLOW, copy.log.flowOptions.none], [PERIOD, copy.log.flowOptions.period], [LAST_DAY, copy.log.flowOptions.lastDay]];
@@ -49,13 +50,16 @@ export const flowSection = {
   },
 };
 
-const moodButton = (mood, isChosen) =>
-  html`<button type="button" class="mood" aria-pressed="${isChosen}" data-log="mood" data-value="${mood.id}" aria-label="${mood.label}">${hiddenEmoji(mood.emoji)}<span class="lbl">${mood.label}</span></button>`;
+// Marks a choice from her phone, which stays chosen.
+const hersMark = (isHers) => isHers && html` data-hers aria-disabled="true"`;
+
+const moodButton = (mood, isChosen, isHers) =>
+  html`<button type="button" class="mood"${hersMark(isHers)} aria-pressed="${isChosen}" data-log="mood" data-value="${mood.id}" aria-label="${mood.label}">${hiddenEmoji(mood.emoji)}<span class="lbl">${mood.label}</span></button>`;
 
 export const moodSection = {
-  render: (draft) => html`<div class="section"><p class="eyebrow">${copy.log.mood}</p>
+  render: (draft, { hers } = {}) => html`<div class="section"><p class="eyebrow">${copy.log.mood}</p>
     <div class="moods${draft.moods.length ? ' has-sel' : ''}" role="group" aria-label="${copy.log.mood}">
-      ${content.moods.map((mood) => moodButton(mood, draft.moods.includes(mood.id)))}
+      ${content.moods.map((mood) => moodButton(mood, draft.moods.includes(mood.id), hers?.moods.includes(mood.id)))}
     </div>
     <p class="helper">${copy.log.severalMoods}</p>
   </div>`,
@@ -66,15 +70,15 @@ export const moodSection = {
   },
 };
 
-const chip = (group, item, isPressed) =>
-  html`<button type="button" class="chip" aria-pressed="${isPressed}" data-log="${group}" data-value="${item.id}">${hiddenEmoji(item.emoji)}${item.label}</button>`;
+const chip = (group, item, isPressed, isHers) =>
+  html`<button type="button" class="chip"${hersMark(isHers)} aria-pressed="${isPressed}" data-log="${group}" data-value="${item.id}">${hiddenEmoji(item.emoji)}${item.label}</button>`;
 
 export const symptomsSection = {
-  render: (draft) => html`<div class="section"><p class="eyebrow">${copy.log.symptoms}</p>
-      <div class="chips">${content.symptoms.map((symptom) => chip('symptom', symptom, draft.symptoms.includes(symptom.id)))}</div>
+  render: (draft, { hers } = {}) => html`<div class="section"><p class="eyebrow">${copy.log.symptoms}</p>
+      <div class="chips">${content.symptoms.map((symptom) => chip('symptom', symptom, draft.symptoms.includes(symptom.id), hers?.symptoms.includes(symptom.id)))}</div>
     </div>
     ${draft.symptoms.includes('cravings') && html`<div class="section craving-box"><p class="eyebrow">${copy.log.cravings}</p>
-      <div class="chips">${content.cravings.map((craving) => chip('craving', craving, draft.cravings.includes(craving.id)))}</div>
+      <div class="chips">${content.cravings.map((craving) => chip('craving', craving, draft.cravings.includes(craving.id), hers?.cravings.includes(craving.id)))}</div>
       <p class="helper">${copy.log.cravingsHelper}</p></div>`}`,
   choose: {
     symptom(draft, value) {

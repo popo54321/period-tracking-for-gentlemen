@@ -5,7 +5,7 @@ A small Android app that shows this web app full screen, from files inside the a
 | Part | What it does |
 |---|---|
 | `java/…/App.java` | The only Java file that differs between My Cycle and WATCHOUT! |
-| `MainActivity`, `PageClient` | The page, the back button, choosing a file. The page can't reach the internet |
+| `MainActivity`, `PageClient` | The page, the back button, choosing a file. On the internet the page can only reach the Cloudflare part that links two phones |
 | `Bridge` | What the page can ask of the phone. `js/ui/android.js` and `js/app/android.js` use it |
 | `SavedData`, `LogCopy` | Saves at once to the app's own files, not to browser storage |
 | `SisterApp`, `LogProvider` | One log for both apps on the same phone |
@@ -33,7 +33,7 @@ Android keeps apps' files apart, so each app has a copy of the log. Each copy co
 
 ## Privacy
 
-Android's cloud backup is off. Moving straight from an old phone to a new one still brings the log. The app asks for no permission that shows a question. It uses the internet to look for updates on GitHub, and sends nothing.
+Android's cloud backup is off. Moving straight from an old phone to a new one still brings the log. The app asks for no permission that shows a question. It uses the internet to look for updates on GitHub, and to link two phones if that is turned on. Inside the app the page has the web app's address, `popo54321.github.io`, because the Cloudflare part only answers that address. Its files still come from the app.
 
 ## Tests
 
