@@ -25,6 +25,16 @@ public final class JavaTest {
         }
     }
 
+    private static void progress() throws Exception {
+        final StringBuilder heard = new StringBuilder();
+        Files.Progress listener = new Files.Progress() { public void at(int percent) { heard.append(percent).append(' '); } };
+        Files.readAll(new java.io.ByteArrayInputStream(new byte[32768]), 100_000, 32768, listener);
+        check("a download counts up to 100 percent", "25 50 75 100 ", heard.toString());
+        heard.setLength(0);
+        check("without a size it still downloads", 32768, Files.readAll(new java.io.ByteArrayInputStream(new byte[32768]), 100_000, -1, listener).length);
+        check("and tells no percent", "", heard.toString());
+    }
+
     private static void bundles(File folder) throws Exception {
         check("a genuine bundle", "1.10.0", unpack(folder, "good", "1.9.0"));
         check("signed with another key", "signature", unpack(folder, "wrongkey", "1.9.0"));
@@ -87,6 +97,7 @@ public final class JavaTest {
 
     public static void main(String[] args) throws Exception {
         File folder = new File(args[0]);
+        progress();
         bundles(folder);
         logs();
         files(folder);

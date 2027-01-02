@@ -11,7 +11,6 @@ import org.json.JSONObject;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -23,7 +22,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 final class Updater {
 
     /** What this Android app can do for the page. Raise it with android/shell-version when the page needs more. */
-    static final int SHELL = 3;
+    static final int SHELL = 4;
     static volatile String downloads = App.DOWNLOADS;
 
     private static final long BETWEEN_CHECKS_MS = 6 * 3600_000L;
@@ -64,14 +63,14 @@ final class Updater {
     }
 
     private String fetch() throws Exception {
-        JSONObject newest = new JSONObject(new String(Files.readAll(open("update.json"), 10_000), "UTF-8"));
+        JSONObject newest = new JSONObject(new String(Files.readAll(open("update.json").getInputStream(), 10_000), "UTF-8"));
         String version = newest.getString("version");
         if (!PageCheck.newer(version, PageStore.newest(activity))) {
             Installer.forget(activity);
             return PageStore.hasNewer(activity) ? "ready" : "latest";
         }
         if (newest.getInt("shell") > SHELL) {
-            if (!Installer.holds(activity, version)) Installer.keep(activity, version, Files.readAll(open(App.APK), BIGGEST_APP));
+            if (!Installer.holds(activity, version)) Installer.keep(activity, version, download(App.APK, BIGGEST_APP));
             return "needs-install";
         }
         if (PageStore.isBad(activity, version)) return "latest";
@@ -79,7 +78,7 @@ final class Updater {
         File bundle = new File(activity.getCacheDir(), "page.jar");
         try {
             FileOutputStream out = new FileOutputStream(bundle);
-            try { out.write(Files.readAll(open("page.jar"), BIGGEST_BUNDLE)); } finally { out.close(); }
+            try { out.write(download("page.jar", BIGGEST_BUNDLE)); } finally { out.close(); }
             File incoming = new File(PageStore.folder(activity), "incoming");
             Files.deleteTree(incoming);
             String unpacked = PageCheck.unpack(bundle, ownCertificate(), activity.getPackageName(), SHELL, PageStore.newest(activity), incoming);
@@ -93,14 +92,29 @@ final class Updater {
         }
     }
 
-    private InputStream open(String name) throws IOException {
+    /** Someone who pressed the button sees how far it is. A download nobody asked for stays silent. */
+    private byte[] download(String name, long most) throws IOException {
+        HttpURLConnection connection = open(name);
+        return Files.readAll(connection.getInputStream(), most, connection.getContentLengthLong(), new Files.Progress() {
+            public void at(int percent) {
+                if (!ASKED_FOR.get()) return;
+                try {
+                    activity.tell(new JSONObject().put("type", "update").put("state", "downloading").put("percent", percent).put("isAskedFor", true));
+                } catch (JSONException e) { /* These names are always valid. */ }
+            }
+        });
+    }
+
+    private HttpURLConnection open(String name) throws IOException {
         HttpURLConnection connection = (HttpURLConnection) new URL(downloads + name).openConnection();
         connection.setConnectTimeout(15_000);
         connection.setReadTimeout(30_000);
         connection.setUseCaches(false);
         connection.setRequestProperty("User-Agent", "Android");
+        // Packed answers come without a size, and then there is no percentage.
+        connection.setRequestProperty("Accept-Encoding", "identity");
         if (connection.getResponseCode() != 200) throw new IOException("answered " + connection.getResponseCode());
-        return connection.getInputStream();
+        return connection;
     }
 
     private byte[] ownCertificate() throws PackageManager.NameNotFoundException {

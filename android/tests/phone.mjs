@@ -2,7 +2,7 @@
 //   node android/tests/phone.mjs <folder with this.apk, sister.apk, good/, broken/, newapp/ and quiet/> <folder for pictures>
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { createReadStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 
@@ -429,6 +429,7 @@ const serveDownloads = () => createServer((request, response) => {
     response.writeHead(404).end();
     return;
   }
+  response.writeHead(200, { 'content-length': statSync(file).size });
   createReadStream(file).pipe(response);
 }).listen(8000, '127.0.0.1');
 
@@ -473,10 +474,15 @@ test('it installs a whole new app over itself, first with a tap and then by itse
   let page = await open(OWN, from('newapp'));
   const before = await onScreen(page);
   await page.press('[data-tab=settings]');
+  await page.run("window.percents = []; addEventListener('androidapp', ({ detail }) => { if (detail.state === 'downloading') percents.push([detail.percent, document.getElementById('toast').textContent]); });");
   await page.press('[data-act=check-for-update]');
   await until('the offer', () => page.run("return Boolean(document.querySelector('[data-dialog-confirm]'))"), 60);
   await pause(1000);
   picture('install-offer');
+  const percents = await page.run('return percents');
+  assert.ok(percents.length > 2, 'the download shows how far it is');
+  assert.equal(percents.at(-1)[0], 100);
+  assert.match(percents.at(-1)[1], /100%/);
   await page.press('[data-dialog-confirm]');
   await until("Android's question about installing", () => isInFront('com.android.settings'));
   await pause(1500);
