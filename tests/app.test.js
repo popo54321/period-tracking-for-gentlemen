@@ -280,3 +280,64 @@ test('answers given in My Cycle on this phone steer the dates here, and a doubtf
   assert.equal(await page.locator('[data-act=in-a-mood]').count(), 0);
   assert.deepEqual(errors, []);
 });
+
+test('an important day of his own can be made from the calendar, with any emoji and name', { skip: whyItCannotRun() }, async (t) => {
+  const { page, errors, savedData, fill } = await openApp(t);
+  await fill({ settings: { theme: 'light', birthControl: 'none' } }, { logs: periodLogs(['2026-11-09', '2026-12-07'], { days: 4 }) });
+  await page.click('[data-tab=calendar]');
+  await page.click('#app [data-act=add-important-day]');
+  await page.clock.runFor(600);
+  await page.click('[data-kind=other]');
+  await page.click('[data-emoji="🐶"]');
+  await page.fill('[data-field=emoji]', '🎸');
+  await page.fill('[data-field=name]', 'First gig');
+  await page.fill('[data-field=date]', '2026-12-30');
+  await page.click('[data-save]');
+  await page.clock.runFor(600);
+  assert.match(await page.innerText('#app'), /🎸\s*First gig/);
+  const marked = page.locator('.cal-cell:has(.special-mark)');
+  assert.equal(await marked.count(), 1);
+  assert.equal(await marked.getAttribute('data-date'), '2026-12-30');
+  assert.match(await marked.getAttribute('aria-label'), /First gig/);
+  await marked.click();
+  await page.waitForSelector('.sheet.show');
+  assert.match(await page.innerText('.sheet.show'), /🎸 First gig/);
+  await page.goBack();
+  await page.clock.runFor(600);
+  const [day] = (await savedData()).settings.importantDays;
+  assert.deepEqual([day.kind, day.emoji, day.name], ['other', '🎸', 'First gig']);
+  await page.click('[data-tab=today]');
+  assert.match(await page.innerText('#app'), /🎸\s*First gig · in 9 days/);
+  assert.deepEqual(errors, []);
+});
+
+test('the handbook is near the top of the guide, and a late period links to its page', { skip: whyItCannotRun() }, async (t) => {
+  const { page, errors, fill } = await openApp(t);
+  const settings = { theme: 'light', birthControl: 'none' };
+  await fill({ settings }, { logs: periodLogs(['2026-11-09', '2026-12-07'], { days: 4 }) });
+  assert.equal(await page.locator('.late-help').count(), 0);
+  await page.click('[data-tab=guide]');
+  const top = await page.locator('[data-act=open-handbook]').first().evaluate((row) => row.getBoundingClientRect().top);
+  assert.ok(top < 844, `the handbook starts at ${top}`);
+  await fill({ settings }, { logs: periodLogs(['2026-10-12', '2026-11-09'], { days: 4 }) });
+  await page.click('[data-tab=today]');
+  await page.click('.late-help');
+  await page.waitForSelector('.sheet.show .prose p');
+  assert.match(await page.innerText('.sheet.show'), /Late period or pregnancy scare/);
+  await page.goBack();
+  await page.clock.runFor(500);
+  await page.click('[data-act=not-started-yet]');
+  assert.equal(await page.locator('.late-help').count(), 1, 'it stays after "Not yet"');
+  assert.deepEqual(errors, []);
+});
+
+test('tapping Version still unlocks the hidden switch, and nothing in Settings gives it away', { skip: whyItCannotRun() }, async (t) => {
+  const { page, errors, savedData, fill } = await openApp(t);
+  await fill({ settings: { theme: 'light', birthControl: 'none' } }, { logs: periodLogs(['2026-12-07'], { days: 4 }) });
+  await page.click('[data-tab=settings]');
+  assert.doesNotMatch(await page.innerText('#app'), /psst|tapping|unlocks/i);
+  for (let tap = 0; tap < 7; tap += 1) await page.click('[data-act=tap-version]');
+  assert.equal((await savedData()).settings.trainingUnlocked, true);
+  assert.equal(await page.locator('[data-act=toggle-training]').count(), 1);
+  assert.deepEqual(errors, []);
+});

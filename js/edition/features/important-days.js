@@ -4,7 +4,7 @@ import { vibrate } from '../../ui/device.js';
 import { openSheet } from '../../ui/sheet.js';
 import { dayAndMonth } from '../../ui/format.js';
 import { addDays, daysBetween, isIsoDate } from '../../core/dates.js';
-import { KINDS, cleanImportantDays, nextOccurrence, reminderDates, upcomingImportantDays } from '../../core/important-days.js';
+import { DEFAULT_EMOJI, KINDS, OWN_KIND, cleanImportantDays, nextOccurrence, importantDaysOn, lastEmojiIn, reminderDates, upcomingImportantDays } from '../../core/important-days.js';
 import { calendarFile } from '../../core/calendar-file.js';
 import { persist, state, today } from '../../app/state.js';
 import { recall, remember } from '../../app/device-memory.js';
@@ -22,7 +22,9 @@ const PERIODS_BEFORE_OFFERING = 2;
 const DAYS_UNTIL_OFFERED_AGAIN = 140;
 const LAST_OFFER = 'calendarOffer';
 const DECLINED = 'no';
-const EMOJI = { birthday: '🎂', anniversary: '💍', other: '⭐' };
+const EMOJI = { birthday: '🎂', anniversary: '💍' };
+const EMOJI_TO_PICK = [DEFAULT_EMOJI, '❤️', '🎉', '🎁', '✈️', '🍽️', '🎓', '👶', '🐶', '🏠'];
+const emojiOf = (day) => EMOJI[day.kind] ?? day.emoji ?? DEFAULT_EMOJI;
 
 const savedDays = () => cleanImportantDays(state.data.settings.importantDays);
 const soonestFirst = (days) => [...days].sort((a, b) => ((nextOccurrence(a, today()) ?? '9999') < (nextOccurrence(b, today()) ?? '9999') ? -1 : 1));
@@ -37,14 +39,18 @@ function saveDays(days) {
 function upcomingRows() {
   const upcoming = upcomingImportantDays(savedDays(), today(), DAYS_AHEAD_ON_TODAY).slice(0, MOST_SHOWN_ON_TODAY);
   if (!upcoming.length) return [];
-  return html`<p class="eyebrow">${text().todayTitle}</p><div class="coming">${upcoming.map((day) => html`<div class="crow">${emoji(EMOJI[day.kind])} ${day.name} · ${text().inDays(day.inDays)}</div>`)}</div>`;
+  return html`<p class="eyebrow">${text().todayTitle}</p><div class="coming">${upcoming.map((day) => html`<div class="crow">${emoji(emojiOf(day))} ${day.name} · ${text().inDays(day.inDays)}</div>`)}</div>`;
 }
 
 function dayRow(day) {
   const next = nextOccurrence(day, today());
   const when = next ? dayAndMonth(next) : text().passed;
-  return html`<button class="row" type="button" data-act="edit-important-day" data-id="${day.id}">${hiddenEmoji(EMOJI[day.kind])}<span class="lbl">${day.name}</span><span class="val">${when}</span><span class="chev">›</span></button>`;
+  return html`<button class="row" type="button" data-act="edit-important-day" data-id="${day.id}">${hiddenEmoji(emojiOf(day))}<span class="lbl">${day.name}</span><span class="val">${when}</span><span class="chev">›</span></button>`;
 }
+
+const emojiPicker = (draft) => html`<div class="field"><span class="field-label">${text().emojiLabel}</span>
+  <div class="emoji-picks">${EMOJI_TO_PICK.map((choice) => html`<button class="emoji-pick emoji" type="button" aria-pressed="${draft.emoji === choice}" data-emoji="${choice}">${choice}</button>`)}<input class="emoji-pick emoji" type="text" data-field="emoji" autocomplete="off" value="${EMOJI_TO_PICK.includes(draft.emoji) ? '' : draft.emoji}" placeholder="➕" aria-label="${text().ownEmoji}"></div>
+  <p class="foot mt-6">${text().emojiNote}</p></div>`;
 
 function openDayEditor(existing = null) {
   const draft = existing ? { ...existing } : { id: `day-${Date.now().toString(36)}`, kind: 'birthday', name: text().defaultNames.birthday, date: '', yearly: true };
@@ -63,7 +69,8 @@ function openDayEditor(existing = null) {
   sheet = openSheet({
     title: existing ? text().editTitle : text().addTitle,
     ...guardUnsaved(() => JSON.stringify(draft) !== opened, () => sheet),
-    body: () => html`<div class="chips" role="radiogroup">${KINDS.map((kind) => html`<button class="chip" type="button" role="radio" aria-pressed="${draft.kind === kind}" aria-checked="${draft.kind === kind}" data-kind="${kind}">${hiddenEmoji(EMOJI[kind])}${text().kinds[kind]}</button>`)}</div>
+    body: () => html`<div class="chips" role="radiogroup">${KINDS.map((kind) => html`<button class="chip" type="button" role="radio" aria-pressed="${draft.kind === kind}" aria-checked="${draft.kind === kind}" data-kind="${kind}">${hiddenEmoji(EMOJI[kind] ?? draft.emoji ?? DEFAULT_EMOJI)}${text().kinds[kind]}</button>`)}</div>
+      ${draft.kind === OWN_KIND && emojiPicker(draft)}
       <label class="field"><span class="field-label">${text().nameLabel}</span><input type="text" maxlength="60" data-field="name" value="${draft.name}" placeholder="${text().namePlaceholder}"></label>
       <label class="field"><span class="field-label">${text().dateLabel}</span><input type="date" data-field="date" value="${draft.date}"></label>
       <button class="row field-switch" type="button" role="switch" aria-checked="${draft.yearly}" data-yearly><span class="lbl">${text().yearly}</span><span class="switch" aria-checked="${draft.yearly}"></span></button>
@@ -76,9 +83,27 @@ function openDayEditor(existing = null) {
         chip.onclick = () => {
           const wasDefault = !draft.name.trim() || Object.values(text().defaultNames).includes(draft.name);
           draft.kind = chip.dataset.kind;
+          if (draft.kind === OWN_KIND) draft.emoji ??= DEFAULT_EMOJI;
           if (wasDefault) draft.name = text().defaultNames[draft.kind];
           vibrate('select');
           controller.render();
+        };
+      }
+      for (const pick of element.querySelectorAll('[data-emoji]')) {
+        pick.onclick = () => {
+          draft.emoji = pick.dataset.emoji;
+          vibrate('select');
+          controller.render();
+        };
+      }
+      const typed = element.querySelector('[data-field=emoji]');
+      if (typed) {
+        typed.oninput = () => {
+          const chosen = lastEmojiIn(typed.value);
+          if (chosen) draft.emoji = chosen;
+          typed.value = chosen ?? '';
+          for (const pick of element.querySelectorAll('[data-emoji]')) pick.setAttribute('aria-pressed', pick.dataset.emoji === draft.emoji);
+          element.querySelector(`[data-kind=${OWN_KIND}] .emoji`).textContent = draft.emoji;
         };
       }
       element.querySelector('[data-yearly]').onclick = () => { draft.yearly = !draft.yearly; controller.render(); };
@@ -121,7 +146,7 @@ function importantDayEvents() {
         title: copy.calendarExport.reminderTitle(day.name, before),
         description: copy.calendarExport.reminderText(before),
       }));
-    return [...reminders, { uid: `${day.id}@watchout`, date: day.date, yearly: day.yearly, title: copy.calendarExport.dayTitle(EMOJI[day.kind], day.name), alarms: ['-PT15H', 'PT9H'] }];
+    return [...reminders, { uid: `${day.id}@watchout`, date: day.date, yearly: day.yearly, title: copy.calendarExport.dayTitle(emojiOf(day), day.name), alarms: ['-PT15H', 'PT9H'] }];
   });
 }
 
@@ -148,12 +173,16 @@ async function addToCalendar() {
   showToast(outcome === 'shared' ? copy.calendarExport.shared : copy.calendarExport.downloaded);
 }
 
+const dayRows = () => [...soonestFirst(savedDays()).map(dayRow), linkRow({ act: 'add-important-day', emoji: '➕', label: text().add })];
+
 export const importantDays = {
   settings: { importantDays: [] },
   todayRows: upcomingRows,
   todayCards: calendarOffer,
+  specialDays: (date) => importantDaysOn(savedDays(), date).map((day) => ({ emoji: emojiOf(day), name: day.name })),
+  calendarEnd: () => html`<p class="eyebrow section-title">${text().title}</p><div class="group">${dayRows()}</div>`,
   settingsSections: () => [
-    { title: text().title, rows: [...soonestFirst(savedDays()).map(dayRow), linkRow({ act: 'add-important-day', emoji: '➕', label: text().add })], note: savedDays().length ? text().settingsNote : text().none },
+    { title: text().title, rows: dayRows(), note: savedDays().length ? text().settingsNote : text().none },
     { title: copy.calendarExport.title, rows: [linkRow({ act: 'add-to-calendar', emoji: '📅', label: copy.calendarExport.button })], note: copy.calendarExport.note },
   ],
   actions: {
