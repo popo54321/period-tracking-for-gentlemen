@@ -38,6 +38,9 @@ export function nextOccurrence(day, today) {
   return thisYear >= today ? thisYear : sameDayInYear(day.date, year + 1);
 }
 
+export const importantDaysOn = (days, date) => days.filter((day) => day.date === date
+  || (day.yearly && date > day.date && date === sameDayInYear(day.date, Number(date.slice(0, 4)))));
+
 export function upcomingImportantDays(days, today, withinDays) {
   return days
     .map((day) => ({ ...day, next: nextOccurrence(day, today) }))

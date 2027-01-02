@@ -4,7 +4,7 @@ import { vibrate } from '../../ui/device.js';
 import { openSheet } from '../../ui/sheet.js';
 import { dayAndMonth } from '../../ui/format.js';
 import { addDays, daysBetween, isIsoDate } from '../../core/dates.js';
-import { DEFAULT_EMOJI, KINDS, OWN_KIND, cleanImportantDays, nextOccurrence, lastEmojiIn, reminderDates, upcomingImportantDays } from '../../core/important-days.js';
+import { DEFAULT_EMOJI, KINDS, OWN_KIND, cleanImportantDays, nextOccurrence, importantDaysOn, lastEmojiIn, reminderDates, upcomingImportantDays } from '../../core/important-days.js';
 import { calendarFile } from '../../core/calendar-file.js';
 import { persist, state, today } from '../../app/state.js';
 import { recall, remember } from '../../app/device-memory.js';
@@ -179,6 +179,7 @@ export const importantDays = {
   settings: { importantDays: [] },
   todayRows: upcomingRows,
   todayCards: calendarOffer,
+  specialDays: (date) => importantDaysOn(savedDays(), date).map((day) => ({ emoji: emojiOf(day), name: day.name })),
   calendarEnd: () => html`<p class="eyebrow section-title">${text().title}</p><div class="group">${dayRows()}</div>`,
   settingsSections: () => [
     { title: text().title, rows: dayRows(), note: savedDays().length ? text().settingsNote : text().none },

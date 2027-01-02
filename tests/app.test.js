@@ -295,6 +295,15 @@ test('an important day of his own can be made from the calendar, with any emoji 
   await page.click('[data-save]');
   await page.clock.runFor(600);
   assert.match(await page.innerText('#app'), /🎸\s*First gig/);
+  const marked = page.locator('.cal-cell:has(.special-mark)');
+  assert.equal(await marked.count(), 1);
+  assert.equal(await marked.getAttribute('data-date'), '2026-12-30');
+  assert.match(await marked.getAttribute('aria-label'), /First gig/);
+  await marked.click();
+  await page.waitForSelector('.sheet.show');
+  assert.match(await page.innerText('.sheet.show'), /🎸 First gig/);
+  await page.goBack();
+  await page.clock.runFor(600);
   const [day] = (await savedData()).settings.importantDays;
   assert.deepEqual([day.kind, day.emoji, day.name], ['other', '🎸', 'First gig']);
   await page.click('[data-tab=today]');

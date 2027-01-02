@@ -26,6 +26,9 @@ const shownMonth = () => (state.view.calendarMonth ??= monthOf(today()));
 const sectionParts = (hook, ...args) => edition.logSheet.flatMap((section) => section.calendar?.[hook]?.(...args) ?? []);
 const anySection = (hook, ...args) => edition.logSheet.some((section) => section.calendar?.[hook]?.(...args));
 
+const specialDaysOn = (date) => featureParts('specialDays', date).flat();
+const specialNames = (date) => specialDaysOn(date).map((day) => `${day.emoji} ${day.name}`).join(' · ');
+
 function flowState(entry, date, { assumed, predicted, isFuture }) {
   const flow = entry?.flow;
   if (flow === SPOTTING) return ['spotting', copy.calendar.states.spotting];
@@ -64,8 +67,10 @@ function dayCell(date, index, days, leadingBlanks, sets) {
   const previousPhase = index > 0 && column > 0 ? days[index - 1].phase : null;
   const nextPhase = index < days.length - 1 && column < DAYS_IN_A_WEEK - 1 ? days[index + 1].phase : null;
   const hasDetail = Boolean(entry) && (entry.symptoms.length > 0 || anySection('hasDetail', entry, state.data) || anyFeature('hasDayDetail', date));
+  const special = specialDaysOn(date);
   const label = [
     longDate(date),
+    ...special.map((day) => day.name),
     description,
     ...(entry ? sectionParts('describe', entry, state.data) : []),
     moods.length ? copy.calendar.moods(moods.map((mood) => mood.label)) : '',
@@ -73,7 +78,7 @@ function dayCell(date, index, days, leadingBlanks, sets) {
     info.isOvulation ? copy.calendar.ovulation : '',
   ].filter(Boolean).join('. ');
   return html`<button type="button" class="${classes.join(' ')}" data-act="open-day" data-date="${date}" aria-label="${label}">
-    <span class="disc">${Number(date.slice(-2))}${info.isOvulation && html`<span class="ov-mark" aria-hidden="true"></span>`}</span>
+    <span class="disc">${Number(date.slice(-2))}${info.isOvulation && html`<span class="ov-mark" aria-hidden="true"></span>`}${special.length > 0 && html`<span class="special-mark emoji" aria-hidden="true">${special[0].emoji}</span>`}</span>
     ${moods.length ? html`<span class="cal-mood emoji" aria-hidden="true">${moods.slice(0, MOODS_SHOWN_IN_A_DAY).map((mood) => mood.emoji)}</span>` : hasDetail && html`<span class="sym-dot" aria-hidden="true"></span>`}
     ${entry ? sectionParts('mark', entry, state.data) : ''}
     ${phaseBar(info, previousPhase, nextPhase, isFuture)}</button>`;
@@ -164,7 +169,8 @@ export const calendarScreen = {
 
 function openFutureDay(date, phase) {
   const ideas = content.dateIdeas?.[phase] ?? [];
-  openInfoSheet(longDate(date), html`<p class="sub">${copy.calendar.futurePredicted(`${phaseEmoji(phase)} ${phaseName(phase)}`)}</p>
+  const special = specialNames(date);
+  openInfoSheet(longDate(date), html`${special && html`<p><b>${special}</b></p>`}<p class="sub">${copy.calendar.futurePredicted(`${phaseEmoji(phase)} ${phaseName(phase)}`)}</p>
     <h3>${copy.calendar.futureVerdict}</h3><p>${content.verdicts[phase]}</p>
     <h3>${copy.calendar.futureTip}</h3><p>${content.outlook[phase].tip}</p>
     ${ideas.length > 0 && html`<h3>${copy.calendar.futureIdeas}</h3><ul>${ideas.map((idea) => html`<li>${idea}</li>`)}</ul>`}`);
@@ -175,7 +181,7 @@ export const calendarActions = {
     if (date > today()) {
       const { phase } = describeDay(date, state.analysis);
       if (phase && content.verdicts?.[phase]) openFutureDay(date, phase);
-      else showToast(copy.calendar.futureDay(phase && `${phaseEmoji(phase)} ${phaseName(phase)}`));
+      else showToast(specialNames(date) || copy.calendar.futureDay(phase && `${phaseEmoji(phase)} ${phaseName(phase)}`));
       return;
     }
     openLogSheet(date, state.view.calendarHint || !state.analysis.hasData ? { flow: 'unknown' } : {});
