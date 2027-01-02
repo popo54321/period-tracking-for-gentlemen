@@ -6,7 +6,7 @@ import { PHASES, phaseIsEmpty } from '../../core/phases.js';
 import { content, copy, featureParts } from '../edition.js';
 import { state } from '../state.js';
 import { render } from '../shell.js';
-import { emoji, hiddenEmoji, moodById, phaseEmoji, phaseLabel, phaseName, phaseNow, researchLabel, symptomById } from '../phase-view.js';
+import { EASY_MOODS, emoji, hiddenEmoji, moodById, phaseEmoji, phaseLabel, phaseName, phaseNow, researchLabel, symptomById } from '../phase-view.js';
 
 const SWIPE_DISTANCE = 60;
 
@@ -22,6 +22,17 @@ function phaseTiming(phase) {
   if (phase === current.phase) return copy.guide.nowOnDay(range, Math.max(1, current.day - first + 1), last - first + 1);
   const startsIn = first - current.day > 0 ? first - current.day : first - current.day + current.length;
   return copy.guide.startsIn(range, startsIn);
+}
+
+// PMS differs most from woman to woman, so what he has seen of her replaces the general line.
+function phaseSummary(phase) {
+  const { pattern, phasesApply } = state.analysis;
+  const forPhase = pattern.phases[phase];
+  const knowsHer = phase === 'premenstrual' && phasesApply && pattern.ready && forPhase.hasEnoughMoods;
+  const mood = knowsHer && forPhase.topMoods.length && moodById(forPhase.topMoods[0].mood);
+  if (!mood) return content.phases[phase].summary;
+  const usual = copy.guide.usualInPms(mood.label.toLowerCase());
+  return EASY_MOODS.includes(mood.id) ? usual : `${usual} ${copy.guide.treadCarefully}`;
 }
 
 function patternCard(phase) {
@@ -59,7 +70,7 @@ function phaseDetails(phase) {
   return html`<div class="phase-head">
       <h2 class="title2" id="phase-title" tabindex="-1">${phaseLabel(phase)}</h2>
       <p class="sub m-0">${phaseTiming(phase)}</p>
-      <p class="phase-summary">${content.phases[phase].summary}</p>
+      <p class="phase-summary">${phaseSummary(phase)}</p>
     </div>
     ${patternCard(phase)}
     ${featureParts('guideBeforeAdvice', phase)}

@@ -10,6 +10,9 @@ import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 import android.os.Process;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -38,6 +41,18 @@ public final class LogProvider extends ContentProvider {
         }
     }
 
+    /** The sister app reads her answers, never what opens this app's lock. */
+    private static String withoutLock(String own) {
+        try {
+            JSONObject answers = new JSONObject(own);
+            answers.remove("pin");
+            answers.remove("bio");
+            return answers.toString();
+        } catch (JSONException e) {
+            return "{}";
+        }
+    }
+
     @Override
     public Bundle call(String what, String unused, Bundle extras) {
         onlyForSisterApp();
@@ -47,7 +62,7 @@ public final class LogProvider extends ContentProvider {
             if ("settings".equals(what)) {
                 String own = saved.read(App.OWN_KEY);
                 // Without the right to see the answers, the sister app only learns that this one is set up.
-                if (own != null) answer.putString("text", App.SHARES_ANSWERS ? own : "{}");
+                if (own != null) answer.putString("text", App.SHARES_ANSWERS ? withoutLock(own) : "{}");
             } else if ("log-changed".equals(what)) {
                 long caller = Binder.clearCallingIdentity();
                 try {

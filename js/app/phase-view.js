@@ -12,6 +12,7 @@ export const hiddenEmoji = (symbol) => html`<span class="emoji" aria-hidden="tru
 export const researchLabel = (strength) => html`<span class="ev ev-${strength}">${content.researchLabels[strength]}</span>`;
 
 const byId = (list) => (id) => list.find((item) => item.id === id) ?? null;
+export const EASY_MOODS = ['happy', 'affectionate', 'fine'];
 export const moodById = (id) => byId(content.moods)(id);
 export const symptomById = (id) => byId(content.symptoms)(id);
 export const cravingById = (id) => byId(content.cravings)(id);

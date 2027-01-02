@@ -1,5 +1,6 @@
 package io.github.popo54321.cycleapp;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
@@ -12,6 +13,7 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 
+import org.json.JSONException;
 import org.json.JSONObject;
 
 /** One full-screen page: the same files as the web app, kept inside the Android app. */
@@ -21,6 +23,7 @@ public final class MainActivity extends Activity {
     static final String HOST = "popo54321.github.io";
     private static final String START = "https://" + HOST + "/index.html";
     private static final int PICK_FILE = 1;
+    private static final int MAY_REMIND = 2;
 
     private WebView web;
     private ValueCallback<Uri[]> waitingForFile;
@@ -82,6 +85,7 @@ public final class MainActivity extends Activity {
         super.onResume();
         isElsewhere = false;
         Installer.cameToFront(this);
+        Reminders.clear(this);
     }
 
     @Override
@@ -127,6 +131,25 @@ public final class MainActivity extends Activity {
         boolean picked = result == RESULT_OK && data != null && data.getData() != null;
         waitingForFile.onReceiveValue(picked ? new Uri[]{data.getData()} : null);
         waitingForFile = null;
+    }
+
+    void askToRemind() {
+        if (!Reminders.canAsk(this)) {
+            tellMayRemind();
+            return;
+        }
+        isElsewhere = true;
+        requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, MAY_REMIND);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(request, permissions, results);
+        if (request == MAY_REMIND) tellMayRemind();
+    }
+
+    private void tellMayRemind() {
+        try { tell(new JSONObject().put("type", "reminders").put("ok", Reminders.mayShow(this))); } catch (JSONException e) { /* These names are always valid. */ }
     }
 
     /** Android can stop the page's process to free memory. Everything saved is on file, so start the page again. */

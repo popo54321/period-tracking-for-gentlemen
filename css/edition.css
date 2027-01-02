@@ -52,6 +52,12 @@
 .key.plain { background: none; font-size: .9375rem; font-weight: 600; }
 .key.plain:active { background: var(--surface-2); }
 .key svg { width: 28px; height: 28px; }
+@media (max-height: 680px) {
+  .lock { padding-top: calc(env(safe-area-inset-top) + 20px); padding-bottom: calc(env(safe-area-inset-bottom) + 12px); overflow-y: auto; }
+  .lock-title { margin-top: 16px; }
+  .lock .pin-dots { margin-top: 16px; }
+  .keypad { --key: 64px; gap: 10px 24px; }
+}
 .bio-btn { gap: 8px; margin-top: 8px; color: var(--text-1); }
 .bio-btn svg { width: 24px; height: 24px; }
 @media (max-width: 374px) { .keypad { --key: 72px; } }

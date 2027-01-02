@@ -3,7 +3,7 @@ export const phases = {
   follicular: { name: 'Follicular', emoji: '🌱', summary: 'Energy and mood on the way up. The good stretch.' },
   ovulation: { name: 'Ovulation', emoji: '✨', summary: "Often when she's most confident and keen." },
   luteal: { name: 'Luteal', emoji: '🌙', summary: 'Calmer and slower. Starting to run out of steam.' },
-  premenstrual: { name: 'PMS', emoji: '⚠️', summary: 'Shorter fuse, more sensitive. Tread carefully.' },
+  premenstrual: { name: 'PMS', emoji: '⚠️', summary: 'Often a shorter fuse, and more sensitive. Tread carefully.' },
 };
 
 export const outlook = {
