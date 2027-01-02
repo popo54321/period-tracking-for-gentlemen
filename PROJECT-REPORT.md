@@ -33,6 +33,7 @@ Newest first. Every pull request or push adds an entry here, with what was asked
 
 - **Asked for (Po):** check both apps again, judged by how people use them by themselves, then "Yes" to all four fixes. For important days: "instead of one something else how about custom emoji and custom name of day?" Then: "how about 'in app calendar' also show important day?"
 - **Added:** a list of important days, with "Add an important day", on Calendar. Each one's emoji is marked on its date in the month, and tapping a coming date shows its name. "Make your own" replaces "Something else": ten emojis to pick from, or any emoji from the keyboard, with any name. The emoji also shows on Today and in the phone calendar. Today links to "Late period or pregnancy scare" when her period is late.
+- **Also asked for (Po):** a product introduction saying what each app is for. It now opens the README.
 - **Changed:** the handbook moved from the end of the Guide to just below the dos and don'ts. Cycle history says "5-day period" instead of "5d".
 - **Removed:** the "Psst. Try tapping Version a few times" hint in Settings. Po wants it to stay a hidden feature.
 - **Kept:** what the tapping unlocks still works, and stays on for anyone who has unlocked it. Important days stay in Settings as well. Days saved as "Something else" keep their name and the star.
