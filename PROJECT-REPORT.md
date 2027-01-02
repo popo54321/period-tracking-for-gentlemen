@@ -18,7 +18,7 @@ As of 2 January 2027:
 
 - **Version:** 1.12.0, with an Android app that installs its own updates and can also link to her phone.
 - **Unmerged work:** none. All five pull requests were merged. Old branches remain, but their work is in `main`.
-- **Tests:** 170 passed, including browser tests (PR #8).
+- **Tests:** 170 passed, including browser tests (PR #13).
 - **Known limits:**
   - No doctor has reviewed the app (`docs/science-notes.md`).
   - `docs/design-spec.md` describes the first version. The tabs, phase names, evidence labels and log options have changed since.
@@ -37,7 +37,7 @@ Newest first. Every pull request or push adds an entry here, with what was asked
 - **Kept:** every other screen and text. The other suggestions from the check of both apps were turned down.
 - **Decisions, made by the AI:** the app never installs while a sheet is open, or while the person is choosing a file or sending something, because installing closes the app. Android asks about the permission only when there is such an update.
 - **Known limit:** version 1.11.0 can't do this yet, so 1.12.0 needs one last download by hand. Android 10 and 11 ask for a tap each time, and other phones may too.
-- **Checked and not checked:** see pull request #8.
+- **Checked and not checked:** see pull request #13.
 
 ### 2027-01-01: An Android app (1.11.0)
 
