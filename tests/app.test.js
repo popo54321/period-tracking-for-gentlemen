@@ -330,3 +330,14 @@ test('the handbook is near the top of the guide, and a late period links to its 
   assert.equal(await page.locator('.late-help').count(), 1, 'it stays after "Not yet"');
   assert.deepEqual(errors, []);
 });
+
+test('tapping Version still unlocks the hidden switch, and nothing in Settings gives it away', { skip: whyItCannotRun() }, async (t) => {
+  const { page, errors, savedData, fill } = await openApp(t);
+  await fill({ settings: { theme: 'light', birthControl: 'none' } }, { logs: periodLogs(['2026-12-07'], { days: 4 }) });
+  await page.click('[data-tab=settings]');
+  assert.doesNotMatch(await page.innerText('#app'), /psst|tapping|unlocks/i);
+  for (let tap = 0; tap < 7; tap += 1) await page.click('[data-act=tap-version]');
+  assert.equal((await savedData()).settings.trainingUnlocked, true);
+  assert.equal(await page.locator('[data-act=toggle-training]').count(), 1);
+  assert.deepEqual(errors, []);
+});
