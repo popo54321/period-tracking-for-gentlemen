@@ -23,7 +23,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 final class Updater {
 
     /** What this Android app can do for the page. Raise it with android/shell-version when the page needs more. */
-    static final int SHELL = 2;
+    static final int SHELL = 3;
     static volatile String downloads = App.DOWNLOADS;
 
     private static final long BETWEEN_CHECKS_MS = 6 * 3600_000L;

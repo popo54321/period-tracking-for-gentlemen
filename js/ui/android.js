@@ -47,3 +47,19 @@ export const passesPhoneLock = (title) => new Promise((resolve) => {
   });
   phone().confirmOwner(title);
 });
+
+// Notifications at chosen times, kept and shown by the phone itself: [{ at: '2027-01-09T09:00', kind, text }].
+export const mayRemind = () => phone().mayRemind();
+
+export const setReminders = (reminders) => phone().setReminders(JSON.stringify(reminders));
+
+export const openReminderSettings = () => phone().openReminderSettings();
+
+// Android shows its own question the first time. Later it answers at once.
+export const askToRemind = () => new Promise((resolve) => {
+  const stop = onAndroidNews('reminders', ({ ok }) => {
+    stop();
+    resolve(ok);
+  });
+  phone().askToRemind();
+});

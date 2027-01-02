@@ -249,6 +249,26 @@ public final class Bridge {
         try { activity.tell(new JSONObject().put("type", "owner").put("ok", ok)); } catch (JSONException e) { /* These names are always valid. */ }
     }
 
+    // ---- reminders ----
+
+    @JavascriptInterface
+    public boolean mayRemind() { return Reminders.mayShow(activity); }
+
+    /** Asks whether this app may show notifications. The page hears {type: "reminders", ok}. */
+    @JavascriptInterface
+    public void askToRemind() {
+        activity.runOnUiThread(new Runnable() { public void run() { activity.askToRemind(); } });
+    }
+
+    @JavascriptInterface
+    public void openReminderSettings() {
+        activity.runOnUiThread(new Runnable() { public void run() { activity.startActivity(Reminders.phoneSettings(activity)); } });
+    }
+
+    /** The whole list of reminders still to come, in place of the last one. */
+    @JavascriptInterface
+    public void setReminders(String list) { Reminders.keep(activity, list); }
+
     // ---- updates ----
 
     /** The page started properly, so these app files can stay. */

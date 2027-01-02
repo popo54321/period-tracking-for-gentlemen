@@ -733,7 +733,7 @@ export const copy = {
     settingsSwitch: 'PIN lock',
     change: 'Change PIN',
     passkeySwitch: 'Fingerprint or face unlock',
-    settingsNote: "Hides the app behind a 6-digit PIN. It's a curtain, not a vault. If My Cycle is on this phone, it shows the same log without a PIN.",
+    settingsNote: "Hides the app behind a 6-digit PIN. It's a curtain, not a vault. If My Cycle is on this phone, it shows the same log, so lock that one as well.",
     passkeyNote: "Fingerprint or face uses your phone's own screen lock. The PIN always works too.",
     passkeyOff: 'Fingerprint and face unlock off.',
     passkeyOn: 'Done. Your finger or face is the key now.',

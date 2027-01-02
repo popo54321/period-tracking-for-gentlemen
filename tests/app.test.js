@@ -116,6 +116,11 @@ test('a forgotten PIN can be cleared by holding the button, not by tapping it', 
   const hold = page.locator('.dialog.show [data-dialog-confirm]');
   await hold.click();
   assert.ok(await page.locator('.lock').isVisible());
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 320, height: 568 });
+  const lastKey = await page.locator('.lock [data-key="0"]').boundingBox();
+  assert.ok(lastKey.y + lastKey.height <= 568, 'the whole keypad fits on a small phone');
+  await page.setViewportSize(size);
   await hold.hover();
   await page.mouse.down();
   await page.clock.runFor(2500);

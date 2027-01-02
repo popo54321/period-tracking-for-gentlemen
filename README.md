@@ -1,8 +1,14 @@
 # WATCHOUT!
 
-A private cycle tracker for brave gentlemen.
+**For gentlemen who want to tread more carefully, and be there when she needs them.**
 
-WATCHOUT! helps you keep track of your partner's cycle: what day it is, which phase she's in, when her next period is likely, and what that usually means for her mood, energy, appetite and patience. Each phase comes with a short "do / don't" playbook.
+Some days she's tired, hurting or short of patience, and you only find out after you've said the wrong thing. WATCHOUT! gives you a heads-up. It follows her cycle and tells you how she may be feeling today, what helps, and what to leave for another day.
+
+When she's in PMS, it might tell you to bring snacks, listen, and not start an argument. When she's in pain, her period is late or she's having a bad day, the handbook has what to do and what to say.
+
+Log the moods you notice, and after about three cycles the forecast is based on her. It's still a guess. If she tells you how she feels, believe her over the app.
+
+It's free, and what you log stays on your phone. If she uses [My Cycle](https://github.com/popo54321/period-tracking), she can choose to share her log with you.
 
 **Open the app:** https://popo54321.github.io/period-tracking-for-gentlemen/
 
@@ -26,7 +32,7 @@ The Android app can't see what the browser saved. To move your log, tap **Export
 - You can send the link to friends: each phone keeps its own data.
 - Optional 6-digit PIN lock, plus fingerprint or face unlock on phones that support it (it uses the phone's own screen lock). It's a privacy curtain, not encryption.
 - Use **Settings → Export backup** now and then. If you clear your browser data or change phones, the backup is the only way to get your history back.
-- **One log with My Cycle:** if both apps are on one Android phone, both from the same browser or both as Android apps, they show and edit the same log. Days logged in My Cycle count as "She told me". Each app keeps its own settings. On iPhone, home-screen apps keep their data apart, so use a backup file there. My Cycle has no PIN.
+- **One log with My Cycle:** if both apps are on one Android phone, both from the same browser or both as Android apps, they show and edit the same log. Days logged in My Cycle count as "She told me". Each app keeps its own settings. On iPhone, home-screen apps keep their data apart, so use a backup file there. Each app has its own PIN, so lock both.
 - **Same dates as My Cycle:** both use the same calculation. If My Cycle is set up on this phone, its answers about hormonal birth control, irregular cycles and perimenopause are used here too. Without it, the app goes by your answer about her birth control.
 - **Her My Cycle backup** can be imported in the same place. It replaces the log, marks every day "She told me", and leaves your settings alone. Her notes, pain details and any symptoms this app doesn't have are left out.
 

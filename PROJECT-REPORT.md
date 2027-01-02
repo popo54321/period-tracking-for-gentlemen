@@ -16,7 +16,7 @@ WATCHOUT! is a private cycle tracker for someone whose partner has periods. It s
 
 As of 2 January 2027:
 
-- **Version:** 1.13.0, with an Android app that installs its own updates and can also link to her phone.
+- **Version:** 1.14.0, with an Android app that installs its own updates and can also link to her phone.
 - **Unmerged work:** none. All pull requests were merged. Old branches remain, but their work is in `main`.
 - **Tests:** 176 passed, including browser tests.
 - **Known limits:**
@@ -28,6 +28,17 @@ As of 2 January 2027:
 ## Latest changes
 
 Newest first. Every pull request or push adds an entry here, with what was asked, added, changed, removed and kept, the decisions and their reasons, and what was and wasn't checked.
+
+### 2027-01-02: My Cycle's new lock, and a product description (1.14.0)
+
+- **Asked for (Po):** "Cam a reminder just work as push notifications? Skip logging sex. Add finger and pin. And that's it and add in the product description we made", after a comparison of My Cycle with paid trackers.
+- **Added:** the product description Po approved opens the README.
+- **Fixed:** on a very small phone the PIN keypad's bottom row was cut off. Found while testing My Cycle's.
+- **Changed:** the note under PIN lock says to lock My Cycle as well, because that app now has a PIN too. The Android part is the same as My Cycle's again. It can show reminders, but this app doesn't use them. The Android app replaces itself once for this.
+- **Removed:** the README's old opening.
+- **Kept:** every screen and every other text. Po also sent a review that calls some phase wording stereotyped. Nothing was changed for it, because the wording is his choice.
+- **Decision, made by the AI:** this app reads her answers in My Cycle on the same phone, but My Cycle's Android app now leaves its PIN out of them.
+- **Checked:** all 176 tests. The phone tests run on the pull request. **Not checked:** a real phone.
 
 ### 2027-01-02: Things people would miss are easier to find (1.13.0)
 

@@ -326,36 +326,73 @@ test('My Cycle sends its log to WATCHOUT! through the relay, and both stay linke
   await hers.run("await (await import('./js/link/sender.js')).stopSharing();");
 });
 
-test('a PIN and the phone\'s own lock guard WATCHOUT!', async () => {
-  stop(HIS);
-  shell(`locksettings set-pin ${PHONE_PIN}`);
-  let his = await open(HIS);
-  assert.equal(await his.run('return AndroidApp.hasScreenLock()'), true);
-  await his.press('[data-tab=settings]');
-  await his.press('[data-act=toggle-pin]');
+for (const [name, app] of [['WATCHOUT!', HIS], ['My Cycle', HERS]]) test(`a PIN and the phone's own lock guard ${name}`, async () => {
+  stop(app);
+  shell(`locksettings set-pin ${PHONE_PIN} || true`);
+  let page = await open(app);
+  assert.equal(await page.run('return AndroidApp.hasScreenLock()'), true);
+  await page.press('[data-tab=settings]');
+  await page.press('[data-act=toggle-pin]');
   const type = async (page, pin) => {
     for (const digit of pin) await page.press(`.keypad-wrap [data-key="${digit}"], .lock [data-key="${digit}"]`);
     await pause(600);
   };
-  await type(his, '135790');
-  await type(his, '135790');
-  await until('the fingerprint switch', () => his.run("return Boolean(document.querySelector('[data-act=toggle-passkey]'))"));
+  await type(page, '135790');
+  await type(page, '135790');
+  await until('the fingerprint switch', () => page.run("return Boolean(document.querySelector('[data-act=toggle-passkey]'))"));
   await pause(700);
-  await his.press('[data-act=toggle-passkey]');
+  await page.press('[data-act=toggle-passkey]');
   const answerPhone = async (name) => {
     await pause(2500);
     picture(name);
     shell(`input text ${PHONE_PIN}`);
     shell('input keyevent ENTER');
   };
-  await answerPhone('phone-lock');
-  await until('the switch to be on', () => his.run("return document.querySelector('[data-act=toggle-passkey]')?.getAttribute('aria-checked') === 'true'"));
-  stop(HIS);
-  his = await open(HIS);
-  assert.equal(await his.run("return Boolean(document.querySelector('.lock'))"), true);
-  await answerPhone('locked');
-  await until('it to unlock', () => his.run("return !document.querySelector('.lock')"));
-  await his.run("const { state, store } = await import('./js/app/state.js'); Object.assign(state.data, { pin: null, bio: null }); store.save(state.data);");
+  await answerPhone(`phone-lock-${name}`);
+  await until('the switch to be on', () => page.run("return document.querySelector('[data-act=toggle-passkey]')?.getAttribute('aria-checked') === 'true'"));
+  stop(app);
+  page = await open(app);
+  assert.equal(await page.run("return Boolean(document.querySelector('.lock'))"), true);
+  await answerPhone(`locked-${name}`);
+  await until('it to unlock', () => page.run("return !document.querySelector('.lock')"));
+  if (app === HERS) {
+    assert.equal(await page.run("return Boolean(JSON.parse(AndroidApp.read('mycycle.v1')).pin)"), true);
+    const his = await open(HIS);
+    const seen = JSON.parse(await until('her settings', () => his.run('return AndroidApp.otherSettings()')));
+    assert.deepEqual([seen.onboarded, 'pin' in seen, 'bio' in seen], [true, false, false], 'WATCHOUT! must never see what opens My Cycle');
+    page = await open(HERS);
+  }
+  await page.run("const { state, store } = await import('./js/app/state.js'); Object.assign(state.data, { pin: null, bio: null }); store.save(state.data);");
+});
+
+test('My Cycle asks to show notifications, and a reminder comes at its time', async () => {
+  const hers = await open(HERS);
+  await hers.press('[data-tab=settings]');
+  await hers.press('[data-act=toggle-period-reminder]');
+  const allow = await until("Android's question", () => {
+    shell('uiautomator dump /sdcard/window.xml');
+    return shell('cat /sdcard/window.xml').match(/text="Allow"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+  });
+  picture('may-it-remind');
+  const [left, top, right, bottom] = allow.slice(1).map(Number);
+  shell(`input tap ${(left + right) / 2} ${(top + bottom) / 2}`);
+  await until('the switch to be on', () => hers.run("return document.querySelector('[data-act=toggle-period-reminder]')?.getAttribute('aria-checked') === 'true'"));
+  await pause(1500);
+  picture('reminders');
+
+  await hers.run(`const two = (number) => String(number).padStart(2, '0');
+    const at = new Date(Date.now() + 8000);
+    const time = (date) => date.getFullYear() + '-' + two(date.getMonth() + 1) + '-' + two(date.getDate()) + 'T' + two(date.getHours()) + ':' + two(date.getMinutes()) + ':' + two(date.getSeconds());
+    AndroidApp.setReminders(JSON.stringify([{ at: time(new Date(Date.now() - 86400000)), kind: 'period', text: 'too old' }, { at: time(at), kind: 'period', text: 'a test reminder' }]));`);
+  const shown = () => shell(`dumpsys notification --noredact | grep -A60 "pkg=${HERS}" || true`);
+  assert.doesNotMatch(shown(), /a test reminder/);
+  await until('the reminder', () => shown().includes('a test reminder'), 60);
+  assert.doesNotMatch(shown(), /too old/);
+  shell('cmd statusbar expand-notifications');
+  await pause(2000);
+  picture('the-reminder');
+  shell('cmd statusbar collapse');
+  await hers.run("const { state, store } = await import('./js/app/state.js'); state.data.settings.periodReminder = false; store.save(state.data); AndroidApp.setReminders('[]');");
 });
 
 test('My Cycle prints the summary for the doctor', async () => {

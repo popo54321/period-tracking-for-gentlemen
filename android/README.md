@@ -9,6 +9,7 @@ A small Android app that shows this web app full screen, from files inside the a
 | `Bridge` | What the page can ask of the phone. `js/ui/android.js` and `js/app/android.js` use it |
 | `SavedData`, `LogCopy` | Saves at once to the app's own files, not to browser storage |
 | `SisterApp`, `LogProvider` | One log for both apps on the same phone |
+| `Reminders` | Shows notifications at the times the page hands over, also after a restart. Only My Cycle uses it |
 | `Updater`, `PageCheck`, `PageStore`, `Installer` | Updates |
 
 **These never change:** the package name in `AndroidManifest.xml`, the names data is saved under, and the signing key. A phone treats an app with another name or key as a different app, without the saved log.
@@ -31,11 +32,11 @@ Without the secret the workflow makes no release and says so.
 
 ## One log for both apps
 
-Android keeps apps' files apart, so each app has a copy of the log. Each copy counts the changes it holds from each app. After every change the app tells the other, which takes a copy that holds everything in its own. If each has a change the other lacks, the page joins them by the same rules as in the browser, and the app keeps both as they were before in `cyclelog.v1.before.mine` and `cyclelog.v1.before.theirs`. WATCHOUT! can read My Cycle's settings, for her answers about contraception and irregular cycles. My Cycle only learns whether WATCHOUT! is set up.
+Android keeps apps' files apart, so each app has a copy of the log. Each copy counts the changes it holds from each app. After every change the app tells the other, which takes a copy that holds everything in its own. If each has a change the other lacks, the page joins them by the same rules as in the browser, and the app keeps both as they were before in `cyclelog.v1.before.mine` and `cyclelog.v1.before.theirs`. WATCHOUT! can read My Cycle's settings, for her answers about contraception and irregular cycles, without the PIN and what belongs to it. My Cycle only learns whether WATCHOUT! is set up.
 
 ## Privacy
 
-Android's cloud backup is off. Moving straight from an old phone to a new one still brings the log. The only permission that shows a question is the one to install its own updates, and only when such an update is there. It uses the internet to look for updates on GitHub, and to link two phones if that is turned on. Inside the app the page has the web app's address, `popo54321.github.io`, because the Cloudflare part only answers that address. Its files still come from the app.
+Android's cloud backup is off. Moving straight from an old phone to a new one still brings the log. Two permissions show a question: to install its own updates, only when such an update is there, and in My Cycle to show notifications, only when a reminder is turned on. It uses the internet to look for updates on GitHub, and to link two phones if that is turned on. Inside the app the page has the web app's address, `popo54321.github.io`, because the Cloudflare part only answers that address. Its files still come from the app.
 
 ## Tests
 
