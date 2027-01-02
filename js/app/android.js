@@ -3,7 +3,7 @@ import { combineLogs, parseLog, SHARED_LOG_KEY } from '../core/shared-log.js';
 import { deviceStorage, isAndroidApp, onAndroidNews } from '../ui/android.js';
 import { confirmAction } from '../ui/dialog.js';
 import { hasOpenLayers } from '../ui/layers.js';
-import { showToast } from '../ui/toast.js';
+import { hideToast, showToast } from '../ui/toast.js';
 import { copy } from './edition.js';
 import { recall, remember } from './device-memory.js';
 import { state } from './state.js';
@@ -58,6 +58,11 @@ const offerInstall = () => confirmAction({
   onConfirm: () => phone().installUpdate(),
 });
 
+function offerInstallAfterDownload() {
+  hideToast();
+  offerInstall();
+}
+
 const offerDownloadPage = () => confirmAction({
   title: copy.androidUpdate.failedTitle,
   message: copy.androidUpdate.failedMessage,
@@ -75,7 +80,8 @@ const SAYS = {
     showToast(copy.settings.updating);
     setTimeout(() => phone().restart(), TIME_TO_READ_MS);
   },
-  'needs-install': offerInstall,
+  downloading: ({ percent }) => showToast(copy.androidUpdate.downloading(percent), { stays: true }),
+  'needs-install': offerInstallAfterDownload,
   'install-failed': offerDownloadPage,
 };
 
@@ -96,8 +102,9 @@ export function checkForAndroidUpdate() {
 export function startAndroidApp() {
   if (!isAndroidApp()) return;
   window.goBackInApp = goBackInApp;
-  onAndroidNews('update', ({ state: outcome, isAskedFor }) => {
-    if (isAskedFor) SAYS[outcome]?.();
+  onAndroidNews('update', (news) => {
+    const { state: outcome, isAskedFor } = news;
+    if (isAskedFor) SAYS[outcome]?.(news);
     else if (outcome === 'needs-install' && !phone().installsQuietly()) offerInstallNowAndThen();
   });
   let hiddenAt = Date.now();

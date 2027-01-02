@@ -12,14 +12,24 @@ final class Files {
 
     private Files() { }
 
-    static byte[] readAll(InputStream in, long most) throws IOException {
+    /** Hears each new whole percent of a download. */
+    interface Progress { void at(int percent); }
+
+    static byte[] readAll(InputStream in, long most) throws IOException { return readAll(in, most, 0, null); }
+
+    /** Counts up to `size`. Without a size there is no percent to tell. */
+    static byte[] readAll(InputStream in, long most, long size, Progress progress) throws IOException {
         try {
             ByteArrayOutputStream all = new ByteArrayOutputStream();
-            byte[] part = new byte[65536];
-            int size;
-            while ((size = in.read(part)) > 0) {
-                all.write(part, 0, size);
+            byte[] part = new byte[8192];
+            int told = -1;
+            int read;
+            while ((read = in.read(part)) > 0) {
+                all.write(part, 0, read);
                 if (all.size() > most) throw new IOException("too big");
+                int percent = size > 0 ? (int) Math.min(100, all.size() * 100L / size) : told;
+                if (percent != told && progress != null) progress.at(percent);
+                told = percent;
             }
             return all.toByteArray();
         } finally {

@@ -16,7 +16,7 @@ WATCHOUT! is a private cycle tracker for someone whose partner has periods. It s
 
 As of 2 January 2027:
 
-- **Version:** 1.14.0, with an Android app that installs its own updates and can also link to her phone.
+- **Version:** 1.15.0, with an Android app that installs its own updates and can also link to her phone.
 - **Unmerged work:** none. All pull requests were merged. Old branches remain, but their work is in `main`.
 - **Tests:** 177 passed, including browser tests.
 - **Known limits:**
@@ -28,6 +28,15 @@ As of 2 January 2027:
 ## Latest changes
 
 Newest first. Every pull request or push adds an entry here, with what was asked, added, changed, removed and kept, the decisions and their reasons, and what was and wasn't checked.
+
+### 2027-01-02: The download shows a percentage (1.15.0)
+
+- **Asked for (Po):** "when loading you should show loading percentage". He also reported that Android's security blocks the app's own updates each time.
+- **Added:** after "Check for updates", the app shows "Downloading the new version: 45%" and counts up.
+- **Changed:** the Android app itself, so it replaces itself once more.
+- **Kept:** downloads nobody asked for stay silent.
+- **Not solved yet:** Android's security screen. It comes only when the whole Android app is replaced, as in My Cycle 1.15.0 and WATCHOUT! 1.14.0, and again in this one. Other versions bring only page files and never show it.
+- **Checked:** all tests, and the counting in plain Java. The phone tests check the percentage in a real download on the pull request. **Not checked:** a real phone.
 
 ### 2027-01-02: My Cycle's new lock, and a product description (1.14.0)
 
