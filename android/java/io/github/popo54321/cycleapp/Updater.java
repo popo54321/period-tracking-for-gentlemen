@@ -23,11 +23,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
 final class Updater {
 
     /** What this Android app can do for the page. Raise it with android/shell-version when the page needs more. */
-    static final int SHELL = 1;
+    static final int SHELL = 2;
     static volatile String downloads = App.DOWNLOADS;
 
     private static final long BETWEEN_CHECKS_MS = 6 * 3600_000L;
     private static final long BIGGEST_BUNDLE = 20L * 1024 * 1024;
+    private static final long BIGGEST_APP = 60L * 1024 * 1024;
     private static final AtomicBoolean BUSY = new AtomicBoolean();
     /** Someone pressed the button, so they get an answer, even from a check that was already running. */
     private static final AtomicBoolean ASKED_FOR = new AtomicBoolean();
@@ -65,8 +66,14 @@ final class Updater {
     private String fetch() throws Exception {
         JSONObject newest = new JSONObject(new String(Files.readAll(open("update.json"), 10_000), "UTF-8"));
         String version = newest.getString("version");
-        if (!PageCheck.newer(version, PageStore.newest(activity))) return PageStore.hasNewer(activity) ? "ready" : "latest";
-        if (newest.getInt("shell") > SHELL) return "needs-install";
+        if (!PageCheck.newer(version, PageStore.newest(activity))) {
+            Installer.forget(activity);
+            return PageStore.hasNewer(activity) ? "ready" : "latest";
+        }
+        if (newest.getInt("shell") > SHELL) {
+            if (!Installer.holds(activity, version)) Installer.keep(activity, version, Files.readAll(open(App.APK), BIGGEST_APP));
+            return "needs-install";
+        }
         if (PageStore.isBad(activity, version)) return "latest";
 
         File bundle = new File(activity.getCacheDir(), "page.jar");

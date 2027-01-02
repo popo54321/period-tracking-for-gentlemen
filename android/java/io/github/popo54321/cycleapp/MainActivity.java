@@ -24,6 +24,8 @@ public final class MainActivity extends Activity {
 
     private WebView web;
     private ValueCallback<Uri[]> waitingForFile;
+    /** The person is in another app on behalf of this one, so this one must not be closed. */
+    volatile boolean isElsewhere = false;
 
     @Override
     @SuppressWarnings("deprecation")
@@ -73,6 +75,26 @@ public final class MainActivity extends Activity {
                 if (!isDestroyed()) web.evaluateJavascript("dispatchEvent(new CustomEvent('androidapp',{detail:" + news + "}))", null);
             }
         });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        isElsewhere = false;
+        Installer.cameToFront(this);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (Installer.front == this) Installer.front = null;
+    }
+
+    /** Every way of opening another app's screen comes through here. */
+    @Override
+    public void startActivityForResult(Intent intent, int request, Bundle options) {
+        isElsewhere = true;
+        super.startActivityForResult(intent, request, options);
     }
 
     /** The page knows whether a sheet or another tab is open. When it has nothing to go back to, the app steps aside. */

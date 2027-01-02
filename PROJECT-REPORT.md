@@ -14,11 +14,11 @@ WATCHOUT! is a private cycle tracker for someone whose partner has periods. It s
 
 ## Where it stands now
 
-As of 1 January 2027:
+As of 2 January 2027:
 
-- **Version:** 1.11.0, with an Android app that can also link to her's phone.
+- **Version:** 1.12.0, with an Android app that installs its own updates and can also link to her phone.
 - **Unmerged work:** none. All five pull requests were merged. Old branches remain, but their work is in `main`.
-- **Tests:** 170 passed, including browser tests (PR #7).
+- **Tests:** 170 passed, including browser tests (PR #13).
 - **Known limits:**
   - No doctor has reviewed the app (`docs/science-notes.md`).
   - `docs/design-spec.md` describes the first version. The tabs, phase names, evidence labels and log options have changed since.
@@ -28,6 +28,17 @@ As of 1 January 2027:
 ## Latest changes
 
 Newest first. Every pull request or push adds an entry here, with what was asked, added, changed, removed and kept, the decisions and their reasons, and what was and wasn't checked.
+
+### 2027-01-02: The Android app installs its own updates (1.12.0)
+
+- **Asked for (Po):** "I want next version from now to auto update without needing to go into github link". Then, after a list of other suggestions: "don't change anything except cut the in the mood button out then add auto update".
+- **Added:** when a new version needs the whole Android app replaced, the app now downloads it and installs it over itself. Other versions already arrived without a download, and still do. The first time, Po taps Install and allows it once. After that it normally goes in while the app is out of sight with nothing open. If that fails, the app offers the download page, as before.
+- **Removed:** the "In a mood? Log it and see what to say" button on Today, with its texts. Po called it redundant: "How's she doing today?" logs her mood, and "What to say on a bad day" in the Guide has the advice.
+- **Changed:** the newest copy of Po's rules is in `CLAUDE.md`, with his rule to judge a design by how people will use it by themselves.
+- **Kept:** every other screen and text. The other suggestions from the check of both apps were turned down.
+- **Decisions, made by the AI:** the app never installs while a sheet is open, or while the person is choosing a file or sending something, because installing closes the app. Android asks about the permission only when there is such an update.
+- **Known limit:** version 1.11.0 can't do this yet, so 1.12.0 needs one last download by hand. Android 10 and 11 ask for a tap each time, and other phones may too.
+- **Checked and not checked:** see pull request #13.
 
 ### 2027-01-01: An Android app (1.11.0)
 

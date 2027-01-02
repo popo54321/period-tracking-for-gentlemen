@@ -1,5 +1,5 @@
 // Tries this app and its sister app on an emulated phone, through the page's own debugging port.
-//   node android/tests/phone.mjs <folder with this.apk, sister.apk, good/ and broken/> <folder for pictures>
+//   node android/tests/phone.mjs <folder with this.apk, sister.apk, good/, broken/, newapp/ and quiet/> <folder for pictures>
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createReadStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -385,16 +385,18 @@ test('it follows the phone into dark mode', async () => {
   shell('cmd uimode night no');
 });
 
+const from = (folder) => ({ downloads: `http://10.0.2.2:8000/${folder}/` });
+const serveDownloads = () => createServer((request, response) => {
+  const file = join(apps, request.url);
+  if (!/^\/(good|broken|newapp|quiet)\/[\w.-]+$/.test(request.url) || !existsSync(file)) {
+    response.writeHead(404).end();
+    return;
+  }
+  createReadStream(file).pipe(response);
+}).listen(8000, '127.0.0.1');
+
 test('it updates itself, keeps the log, and drops a version that does not start', async () => {
-  const server = createServer((request, response) => {
-    const file = join(apps, request.url);
-    if (!/^\/(good|broken)\/[\w.]+$/.test(request.url) || !existsSync(file)) {
-      response.writeHead(404).end();
-      return;
-    }
-    createReadStream(file).pipe(response);
-  }).listen(8000, '127.0.0.1');
-  const from = (folder) => ({ downloads: `http://10.0.2.2:8000/${folder}/` });
+  const server = serveDownloads();
   const before = await onScreen(await open(OWN));
 
   stop(OWN);
@@ -424,6 +426,59 @@ test('it updates itself, keeps the log, and drops a version that does not start'
   page = await open(OWN);
   assert.equal(await runningVersion(page), VERSION);
   await shows(page, before);
+  server.close();
+});
+
+test('it installs a whole new app over itself, first with a tap and then by itself, and keeps the log', async () => {
+  const server = serveDownloads();
+  const installed = () => shell(`dumpsys package ${OWN} | grep -m1 versionName`).split('=')[1];
+  stop(OWN);
+  let page = await open(OWN, from('newapp'));
+  const before = await onScreen(page);
+  await page.press('[data-tab=settings]');
+  await page.press('[data-act=check-for-update]');
+  await until('the offer', () => page.run("return Boolean(document.querySelector('[data-dialog-confirm]'))"), 60);
+  await pause(1000);
+  picture('install-offer');
+  await page.press('[data-dialog-confirm]');
+  await until("Android's question about installing", () => isInFront('com.android.settings'));
+  await pause(1500);
+  picture('may-it-install');
+  shell(`appops set ${OWN} REQUEST_INSTALL_PACKAGES allow`);
+  shell('input keyevent BACK');
+  await pause(1500);
+  if (!isInFront(OWN)) shell(`am start -n ${OWN}/io.github.popo54321.cycleapp.MainActivity`);
+  await pause(4000);
+  picture('installing');
+  await until('the new app', () => installed() === '1.99.5', 60);
+  await pause(3000);
+  page = await open(OWN);
+  assert.equal(await runningVersion(page), '1.99.5');
+  await shows(page, before);
+
+  // Nobody taps anything here. The app is opened, and later left.
+  // Android wants a tap for a second update of the same app within 30 seconds, so wait that out.
+  await pause(32_000);
+  stop(OWN);
+  shell(`run-as ${OWN} rm -f shared_prefs/updates.xml`);
+  page = await open(OWN, from('quiet'));
+  await until('the next app to be downloaded', () => page.run('return AndroidApp.installsQuietly()'), 60);
+  assert.equal(await page.run("return Boolean(document.querySelector('[data-dialog-confirm]'))"), false);
+  await page.run("AndroidApp.shareText('test')");
+  await until("Android's share menu", () => !isInFront(OWN));
+  await pause(4000);
+  assert.equal(installed(), '1.99.5', 'it must not close while the person is sending something');
+  shell('input keyevent BACK');
+  await until('the app again', () => isInFront(OWN));
+  await pause(1000);
+  shell('input keyevent HOME');
+  await until('the new app by itself', () => installed() === '1.99.6', 60);
+  await pause(3000);
+  page = await open(OWN);
+  assert.equal(await runningVersion(page), '1.99.6');
+  await shows(page, before);
+  await pause(1500);
+  picture('after-installing-itself');
   server.close();
 });
 

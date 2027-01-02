@@ -9,7 +9,7 @@ A small Android app that shows this web app full screen, from files inside the a
 | `Bridge` | What the page can ask of the phone. `js/ui/android.js` and `js/app/android.js` use it |
 | `SavedData`, `LogCopy` | Saves at once to the app's own files, not to browser storage |
 | `SisterApp`, `LogProvider` | One log for both apps on the same phone |
-| `Updater`, `PageCheck`, `PageStore` | Updates |
+| `Updater`, `PageCheck`, `PageStore`, `Installer` | Updates |
 
 **These never change:** the package name in `AndroidManifest.xml`, the names data is saved under, and the signing key. A phone treats an app with another name or key as a different app, without the saved log.
 
@@ -19,7 +19,9 @@ Raise the version in `js/edition/edition.js` and `sw.js` and merge to `main`. Th
 
 Installed apps look for a new version when opened, at most every 6 hours, and download only `page.jar`: the web app's files, signed with the same key. The app checks every file's signature, uses the new files from the next start, and goes back to its built-in ones if a new version twice fails to start.
 
-A change to the Java files, the manifest or `res/` needs a new download by hand. If the page depends on such a change, raise `shell-version` and `SHELL` in `Updater.java` together: older apps then ask the person to download the new one, and don't take a page they can't run.
+A change to the Java files, the manifest or `res/` only reaches phones when the whole app is replaced. For that, raise `shell-version` and `SHELL` in `Updater.java` together. Installed apps then download the new APK themselves and install it over their own (`Installer`). Android allows that only when both are signed with the same key. The first time, the person taps **Install** and allows this app to install updates. After that, from Android 12 on, it normally goes in while the app is out of sight with nothing open. Android 10 and 11 ask for a tap each time, and so does any phone that wants one. If it fails, the app offers the download page.
+
+Apps from before this was added (My Cycle 1.12.0 and WATCHOUT! 1.11.0) can't do it, and need one last download by hand.
 
 ## The signing key
 
@@ -33,7 +35,7 @@ Android keeps apps' files apart, so each app has a copy of the log. Each copy co
 
 ## Privacy
 
-Android's cloud backup is off. Moving straight from an old phone to a new one still brings the log. The app asks for no permission that shows a question. It uses the internet to look for updates on GitHub, and to link two phones if that is turned on. Inside the app the page has the web app's address, `popo54321.github.io`, because the Cloudflare part only answers that address. Its files still come from the app.
+Android's cloud backup is off. Moving straight from an old phone to a new one still brings the log. The only permission that shows a question is the one to install its own updates, and only when such an update is there. It uses the internet to look for updates on GitHub, and to link two phones if that is turned on. Inside the app the page has the web app's address, `popo54321.github.io`, because the Cloudflare part only answers that address. Its files still come from the app.
 
 ## Tests
 

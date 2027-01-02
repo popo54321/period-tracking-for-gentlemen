@@ -230,6 +230,7 @@ public final class Bridge {
 
     @SuppressWarnings("deprecation")
     private void askForOwner(String title) {
+        activity.isElsewhere = true;
         BiometricPrompt.Builder ask = new BiometricPrompt.Builder(activity).setTitle(title);
         if (Build.VERSION.SDK_INT >= 30) ask.setAllowedAuthenticators(Authenticators.BIOMETRIC_WEAK | Authenticators.DEVICE_CREDENTIAL);
         else ask.setDeviceCredentialAllowed(true);
@@ -244,6 +245,7 @@ public final class Bridge {
     }
 
     private void tellOwner(boolean ok) {
+        activity.isElsewhere = false;
         try { activity.tell(new JSONObject().put("type", "owner").put("ok", ok)); } catch (JSONException e) { /* These names are always valid. */ }
     }
 
@@ -263,6 +265,19 @@ public final class Bridge {
     @JavascriptInterface
     public void restart() {
         activity.runOnUiThread(new Runnable() { public void run() { activity.openPage(); } });
+    }
+
+    /** Whether a downloaded new app can go in without a tap, the next time this one is out of sight. */
+    @JavascriptInterface
+    public boolean installsQuietly() { return Installer.installsQuietly(activity); }
+
+    /** The page is out of sight and has nothing open. Not while the person is choosing a file or sending something. */
+    @JavascriptInterface
+    public void installQuietly() { if (!activity.isElsewhere) Installer.installQuietly(activity); }
+
+    @JavascriptInterface
+    public void installUpdate() {
+        activity.runOnUiThread(new Runnable() { public void run() { Installer.installNow(activity); } });
     }
 
     @JavascriptInterface

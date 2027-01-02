@@ -65,7 +65,6 @@
 .quick-advice li::before { font-weight: 700; flex: none; width: 1em; text-align: center; }
 .quick-advice .do::before { content: '✓'; color: var(--success); }
 .quick-advice .avoid::before { content: '✕'; color: var(--brand); }
-.mood-now { margin: 8px 0 0 -12px; gap: 6px; }
 .playbook ul { margin: 0 0 12px; padding-left: 1.2em; color: var(--text-2); }
 .playbook ul:last-child { margin-bottom: 0; }
 .birth-control-note { margin-bottom: 12px; }
