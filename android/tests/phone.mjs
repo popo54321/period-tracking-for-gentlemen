@@ -457,6 +457,8 @@ test('it installs a whole new app over itself, first with a tap and then by itse
   await shows(page, before);
 
   // Nobody taps anything here. The app is opened, and later left.
+  // Android wants a tap for a second update of the same app within 30 seconds, so wait that out.
+  await pause(32_000);
   stop(OWN);
   shell(`run-as ${OWN} rm -f shared_prefs/updates.xml`);
   page = await open(OWN, from('quiet'));
