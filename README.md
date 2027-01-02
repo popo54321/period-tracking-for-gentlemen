@@ -1,14 +1,8 @@
 # WATCHOUT!
 
-**A cycle tracker for her partner.** WATCHOUT! tells you which part of her cycle she's in, when her next period is likely, and what would help today.
+A private cycle tracker for brave gentlemen.
 
-Open it in the morning and you might see: day 20, PMS, period in about 7 days. Bring snacks and listen. Don't start arguments. The advice changes with each phase, and there's a handbook for harder moments, such as what to say on a bad day or what to do when her period is late. It also remembers her birthday, your anniversary and any other day you add.
-
-Log her period and her mood when you notice it. After about three cycles of mood entries, the forecast is based on her and no longer on a typical cycle.
-
-It's free and has no adverts and no account. It works offline, and what you log stays on your phone.
-
-She has an app too: [My Cycle](https://github.com/popo54321/period-tracking), where she keeps her own log. If she agrees, she can send you a code, and the days she logs then show up in yours. Each app works without the other.
+WATCHOUT! helps you keep track of your partner's cycle: what day it is, which phase she's in, when her next period is likely, and what that usually means for her mood, energy, appetite and patience. Each phase comes with a short "do / don't" playbook.
 
 **Open the app:** https://popo54321.github.io/period-tracking-for-gentlemen/
 
