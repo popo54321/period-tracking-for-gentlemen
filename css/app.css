@@ -390,6 +390,7 @@ button:disabled { opacity: .4; cursor: default; }
 .pat-row { display: flex; align-items: center; justify-content: space-between; min-height: 44px; gap: 8px; font-size: .9375rem; }
 .pat-row + .pat-row { border-top: 1px solid var(--border); }
 .hist-row { width: 100%; text-align: left; display: flex; align-items: center; justify-content: space-between; min-height: 48px; gap: 8px; font-size: .9375rem; }
+.hist-row > span:first-child { flex: none; }
 .hist-row + .hist-row { border-top: 1px solid var(--border); }
 .hist-row .r { color: var(--text-2); font-variant-numeric: tabular-nums; }
 .hist-row.odd .r { color: var(--text-1); font-weight: 600; }

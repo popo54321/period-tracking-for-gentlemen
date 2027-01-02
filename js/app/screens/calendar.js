@@ -9,7 +9,7 @@ import { PHASES } from '../../core/phases.js';
 import { isBleeding, LAST_DAY, SPOTTING } from '../../core/periods.js';
 import { describeDay } from '../../core/analysis.js';
 import { assumedPeriodDays, calendarRange, predictedPeriodDays } from '../../core/period-status.js';
-import { anyFeature, content, copy, edition } from '../edition.js';
+import { anyFeature, content, copy, edition, featureParts } from '../edition.js';
 import { state, today } from '../state.js';
 import { editDay } from '../day-edits.js';
 import { render, switchTab } from '../shell.js';
@@ -118,6 +118,7 @@ function calendarBody({ slide }) {
     ${(state.view.calendarHint || !state.analysis.hasData) && html`<div class="banner">${copy.calendar.hint}</div>`}
     <div class="cal-grid${slideClass}" id="cal-grid">${weekdayHeadings()}${blanks(leadingBlanks)}${dates.map((date, index) => dayCell(date, index, days, leadingBlanks, sets))}</div>
     ${legend()}
+    ${featureParts('calendarEnd')}
     <div class="cal-nav">
       <button class="icon-btn" type="button" data-act="previous-month" aria-label="${copy.calendar.previousMonth}"${month <= range.first ? html` disabled` : ''}>${ICONS.previous}</button>
       ${month === monthOf(today()) ? html`<span class="spacer"></span>` : html`<button class="btn btn-secondary" type="button" data-act="this-month">${copy.calendar.backToToday}</button>`}

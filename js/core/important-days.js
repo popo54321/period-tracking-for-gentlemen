@@ -1,6 +1,8 @@
 import { addDays, daysBetween, isIsoDate } from './dates.js';
 
 export const KINDS = ['birthday', 'anniversary', 'other'];
+export const OWN_KIND = 'other';
+export const DEFAULT_EMOJI = '⭐';
 const REMINDER_DAYS_BEFORE = [42, 30, 14, 7, 3];
 
 const LEAP_DAY = '-02-29';
@@ -10,10 +12,22 @@ function sameDayInYear(date, year) {
   return date.endsWith(LEAP_DAY) && !isIsoDate(day) ? `${year}-02-28` : day;
 }
 
+const IS_EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}{2}|[0-9#*]\uFE0F?\u20E3/u;
+const LONGEST_EMOJI = 30;
+
+// One emoji can be several characters, such as a family or a flag, so split by what is seen as one.
+const seenAsOne = (text) => (Intl.Segmenter ? [...new Intl.Segmenter().segment(text)].map(({ segment }) => segment) : Array.from(text));
+
+// The last emoji in what was typed, or null when there is none.
+export function lastEmojiIn(text) {
+  if (typeof text !== 'string') return null;
+  return seenAsOne(text).filter((part) => IS_EMOJI.test(part) && part.length <= LONGEST_EMOJI).at(-1) ?? null;
+}
+
 export function cleanImportantDays(days) {
   if (!Array.isArray(days)) return [];
   return days.filter((day) => day && typeof day.id === 'string' && isIsoDate(day.date) && KINDS.includes(day.kind))
-    .map((day) => ({ id: day.id, kind: day.kind, name: (typeof day.name === 'string' ? day.name : '').trim().slice(0, 60), date: day.date, yearly: day.yearly !== false }));
+    .map((day) => ({ id: day.id, kind: day.kind, name: (typeof day.name === 'string' ? day.name : '').trim().slice(0, 60), date: day.date, yearly: day.yearly !== false, ...(day.kind === OWN_KIND ? { emoji: lastEmojiIn(day.emoji) ?? DEFAULT_EMOJI } : {}) }));
 }
 
 export function nextOccurrence(day, today) {

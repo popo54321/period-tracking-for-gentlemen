@@ -122,7 +122,7 @@ function duePrompt() {
   return html`<div class="due-prompt"><p class="headline">${emoji('🩸')} ${dueQuestion(current)}</p>
     <div class="btns"><button class="btn btn-period btn-sm" type="button" data-act="period-started-today">${copy.today.yesToday}</button><button class="btn btn-secondary btn-sm" type="button" data-act="not-started-yet">${copy.today.notYet}</button>
     ${current.daysPast > 0 && html`<button class="btn btn-secondary btn-sm full-width" type="button" data-act="add-period-start">${copy.today.startedEarlier}</button>`}</div>
-    ${advice && html`<p class="foot">${advice}</p>`}</div>`;
+    ${advice && html`<p class="foot">${advice}</p>${featureParts('lateHelp')}`}</div>`;
 }
 
 function varyingReason() {
@@ -153,8 +153,10 @@ function comingUp() {
   if (next) rows.push(goodStretchRow(current.phase, daysToPeriod));
   rows.push(nextPeriodRow(next, daysToPeriod));
   if (!current.mayBeMenopause) {
-    const notes = [!phasesApply && copy.birthControl.steadyOutlook, cyclesVary && varyingReason(), phasesApply && lateAdvice()];
+    const late = phasesApply && lateAdvice();
+    const notes = [!phasesApply && copy.birthControl.steadyOutlook, cyclesVary && varyingReason(), late];
     rows.push(...notes.filter(Boolean).map((note) => html`<p class="foot m-0">${note}</p>`));
+    if (late) rows.push(...featureParts('lateHelp'));
   }
   const comingRows = html`<p class="eyebrow">${copy.today.comingUp}</p><div class="coming">${rows}</div>`;
   if (shePutAPeriodOn(today()) || !mayHaveEnded(state.analysis, todaysLog()?.flow) || snoozedToday('endSnooze')) return comingRows;

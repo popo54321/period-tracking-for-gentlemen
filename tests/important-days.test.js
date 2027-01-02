@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanImportantDays, nextOccurrence, upcomingImportantDays, reminderDates } from '../js/core/important-days.js';
+import { cleanImportantDays, lastEmojiIn, nextOccurrence, upcomingImportantDays, reminderDates } from '../js/core/important-days.js';
 import { calendarFile } from '../js/core/calendar-file.js';
 
 const birthday = { id: 'a', kind: 'birthday', name: 'Her birthday', date: '1995-02-10', yearly: true };
@@ -60,4 +60,17 @@ test('a 29 February birthday falls on the 28th in ordinary years', () => {
 
 test('a name that is not text is dropped', () => {
   assert.equal(cleanImportantDays([{ ...birthday, name: { toString: 1 } }])[0].name, '');
+});
+
+test('a day of his own keeps the emoji he chose, and older ones get the star', () => {
+  const own = { ...birthday, kind: 'other', name: 'First trip' };
+  assert.equal(cleanImportantDays([{ ...own, emoji: '✈️' }])[0].emoji, '✈️');
+  assert.equal(cleanImportantDays([own])[0].emoji, '⭐');
+  assert.equal(cleanImportantDays([{ ...own, emoji: '<b>' }])[0].emoji, '⭐');
+  assert.equal('emoji' in cleanImportantDays([birthday])[0], false);
+});
+
+test('the last emoji typed wins, whole, and plain text is no emoji', () => {
+  for (const emoji of ['❤️', '👨‍👩‍👧', '🇹🇭', '👍🏽', '1️⃣']) assert.equal(lastEmojiIn(`a⭐${emoji} b`), emoji);
+  for (const text of ['', 'abc', '12', null]) assert.equal(lastEmojiIn(text), null);
 });
