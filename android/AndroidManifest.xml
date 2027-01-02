@@ -5,6 +5,9 @@
 
     <!-- For downloading a newer version (Updater.java) and linking two phones. The page can reach nothing else (PageClient.java). -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- For the rare new version that replaces the whole app (Installer.java). Android asks the person to allow it once. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <!-- The small buzz on a tap. -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
@@ -35,6 +38,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Hears from Android how an update went. -->
+        <receiver
+            android:name="io.github.popo54321.cycleapp.Installer"
+            android:exported="false" />
 
         <!-- Answers only the sister app, and only when both are signed with the same key (LogProvider.java). -->
         <provider

@@ -277,7 +277,6 @@ test('answers given in My Cycle on this phone steer the dates here, and a doubtf
   await setHerAnswers({ contraception: 'hormonal' });
   await page.evaluate(() => dispatchEvent(new Event('pageshow')));
   assert.equal(await page.locator('.outlook [data-act=open-guide]').count(), 0, 'a change over there shows here without a restart');
-  await page.click('[data-act=in-a-mood]');
-  await page.waitForSelector('.sheet.show .prose');
+  assert.equal(await page.locator('[data-act=in-a-mood]').count(), 0);
   assert.deepEqual(errors, []);
 });

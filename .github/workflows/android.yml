@@ -81,9 +81,14 @@ jobs:
         run: |
           export KEYSTORE="$RUNNER_TEMP/test.p12" KEYSTORE_PASS=throwaway
           keytool -genkeypair -keystore "$KEYSTORE" -storetype PKCS12 -storepass "$KEYSTORE_PASS" -alias app -dname CN=test -keyalg RSA -keysize 2048
-          mkdir -p "$RUNNER_TEMP/apps"/{good,broken}
+          mkdir -p "$RUNNER_TEMP/apps"/{good,broken,newapp,quiet}
           TEST_BUILD=1 TEST_BROKEN=1 TEST_VERSION=1.99.1 bash android/build.sh "$APP" && cp android/build/{page.jar,update.json} "$RUNNER_TEMP/apps/broken/"
           TEST_BUILD=1 TEST_VERSION=1.99.0 bash android/build.sh "$APP" && cp android/build/{page.jar,update.json} "$RUNNER_TEMP/apps/good/"
+          # Versions that say they need a newer Android app than this one, so it has to replace itself.
+          for NEW in newapp:1.99.5 quiet:1.99.6; do
+            TEST_BUILD=1 TEST_VERSION=${NEW#*:} bash android/build.sh "$APP" && cp "android/build/$APP.apk" "$RUNNER_TEMP/apps/${NEW%:*}/"
+            echo "{\"version\":\"${NEW#*:}\",\"shell\":99}" > "$RUNNER_TEMP/apps/${NEW%:*}/update.json"
+          done
           TEST_BUILD=1 bash android/build.sh "$APP" && cp "android/build/$APP.apk" "$RUNNER_TEMP/apps/this.apk"
           TEST_BUILD=1 bash sister/android/build.sh "$SISTER_APP" && cp "sister/android/build/$SISTER_APP.apk" "$RUNNER_TEMP/apps/sister.apk"
       - name: Try them on the phone

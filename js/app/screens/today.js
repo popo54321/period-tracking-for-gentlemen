@@ -17,7 +17,6 @@ import { render, switchTab } from '../shell.js';
 import { openLogSheet } from '../log-sheet.js';
 import { bleedQuestionCard } from '../bleed-question.js';
 import { noDateReason, testAdvice } from '../late-period.js';
-import { openInfoSheet } from '../../ui/sheet.js';
 import { openCalendarToAddPeriods } from './calendar.js';
 import { emoji, phaseEmoji, phaseLabel, phaseName, moodById, wordmark } from '../phase-view.js';
 
@@ -208,8 +207,6 @@ function underDayNumber() {
   return predictions.length > 0 && copy.today.ofAbout(current.length, stats.countedCycles === 0);
 }
 
-const moodButton = (phase) => html`<button class="btn-text mood-now" type="button" data-act="in-a-mood" data-phase="${phase}">${emoji('😬')} ${copy.today.inAMood}</button>`;
-
 function trackingWithoutPhases() {
   const due = isDueNow();
   return html`<div class="ring-wrap"><div class="ring ring-static">${emptyRing()}
@@ -218,7 +215,6 @@ function trackingWithoutPhases() {
     ${featureParts('todayCards')}
     <div class="card outlook">
       ${due ? duePrompt() : comingUp()}
-      ${moodButton('')}
       ${featureParts('todayRows', null).map((row) => html`<hr class="hairline">${row}`)}
     </div>
     <div class="today-cta${due ? ' static' : ''}">${logButton()}</div>`;
@@ -261,7 +257,6 @@ function trackingToday() {
         <p class="mood-line">${moodOutlook(phase)}\u00a0<span class="chev">›</span></p>
       </button>
       ${quickAdvice(phase)}
-      ${moodButton(phase)}
       <hr class="hairline">
       ${due ? duePrompt() : comingUp()}
       ${extraRows.map((row) => html`<hr class="hairline">${row}`)}
@@ -298,15 +293,6 @@ export const todayActions = {
     remember('endSnooze', today());
     vibrate('select');
     render();
-  },
-  'in-a-mood': ({ dataset: { phase } }) => {
-    editDay(today(), (entry) => {
-      entry.moods = [...new Set([...(entry.moods ?? []), 'irritable'])];
-    }, { message: copy.today.inAMoodLogged, keepScroll: true });
-    const list = (items) => html`<ul>${items.map((item) => html`<li>${item}</li>`)}</ul>`;
-    openInfoSheet(copy.today.inAMoodTitle, html`<h3>${copy.today.inAMoodSay}</h3>${list(content.inAMood.say)}
-      <h3>${copy.today.inAMoodAvoid}</h3>${list(content.inAMood.avoid)}
-      ${phase && html`<h3>${copy.today.inAMoodThisWeek}</h3><p>${content.outlook[phase].tip}</p>${list(content.advice[phase].avoid.map((item) => `Don't: ${item.charAt(0).toLowerCase()}${item.slice(1)}`))}`}`);
   },
   'not-started-yet': () => {
     remember('dueSnooze', today());

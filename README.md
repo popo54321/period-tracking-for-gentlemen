@@ -40,7 +40,7 @@ A period you logged within 10 days of one she logged isn't counted, so one perio
 
 ## What it does
 
-- **Today:** a ring showing the cycle day and phase, a mood outlook with two dos and two don'ts, what's coming up (in PMS, when the good stretch is back), important days in the next 6 weeks, her cheat sheet on tough days, and a rough pregnancy-chance estimate. "She's in a mood right now" logs it and shows what to say and what not to say.
+- **Today:** a ring showing the cycle day and phase, a mood outlook with two dos and two don'ts, what's coming up (in PMS, when the good stretch is back), important days in the next 6 weeks, her cheat sheet on tough days, and a rough pregnancy-chance estimate.
 - **Doubtful bleeds:** a day or two of bleeding within 3 weeks of the start of a period, or soon after a pregnancy, is set aside and Today asks whether it was her period.
 - **Guide tab:** a playbook and date ideas for each phase, 18 categories per phase (mood, patience, sex, appetite, self-worth, impulse, openness to plans, spending, conflict, sleep and more), each labelled with how strong the evidence is, and a handbook: what to say on a bad day, is it the cycle or is it me, pain help, warning signs worth raising, and late periods or pregnancy scares.
 - **Daily log:** period: No / Period / Last day (if it comes back after "Last day", it counts as the same period), her mood (pick as many of the 9 faces as fit), symptoms, and whether it's your guess or she told you. Works for any past day.

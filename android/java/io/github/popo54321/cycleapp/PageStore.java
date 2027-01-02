@@ -30,7 +30,7 @@ final class PageStore {
         return folder;
     }
 
-    private static String builtIn(Context context) {
+    static String builtIn(Context context) {
         try {
             return context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName;
         } catch (PackageManager.NameNotFoundException e) {

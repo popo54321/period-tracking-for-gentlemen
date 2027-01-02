@@ -52,6 +52,15 @@ function goBackInApp() {
 const offerInstall = () => confirmAction({
   title: copy.androidUpdate.title,
   message: copy.androidUpdate.message,
+  confirmLabel: copy.androidUpdate.install,
+  cancelLabel: copy.androidUpdate.later,
+  tone: 'primary',
+  onConfirm: () => phone().installUpdate(),
+});
+
+const offerDownloadPage = () => confirmAction({
+  title: copy.androidUpdate.failedTitle,
+  message: copy.androidUpdate.failedMessage,
   confirmLabel: copy.androidUpdate.open,
   cancelLabel: copy.androidUpdate.later,
   tone: 'primary',
@@ -67,6 +76,7 @@ const SAYS = {
     setTimeout(() => phone().restart(), TIME_TO_READ_MS);
   },
   'needs-install': offerInstall,
+  'install-failed': offerDownloadPage,
 };
 
 function offerInstallNowAndThen() {
@@ -82,17 +92,19 @@ export function checkForAndroidUpdate() {
 }
 
 // A new version downloads by itself and starts with the next opening, or after a longer break when nothing is open.
+// The rare one that needs the whole Android app replaced is installed while the app is out of sight.
 export function startAndroidApp() {
   if (!isAndroidApp()) return;
   window.goBackInApp = goBackInApp;
   onAndroidNews('update', ({ state: outcome, isAskedFor }) => {
     if (isAskedFor) SAYS[outcome]?.();
-    else if (outcome === 'needs-install') offerInstallNowAndThen();
+    else if (outcome === 'needs-install' && !phone().installsQuietly()) offerInstallNowAndThen();
   });
   let hiddenAt = Date.now();
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       hiddenAt = Date.now();
+      if (state.data.onboarded && !hasOpenLayers()) phone().installQuietly();
       return;
     }
     const wasAwayLong = Math.abs(Date.now() - hiddenAt) >= LONG_ENOUGH_AWAY_MS;
