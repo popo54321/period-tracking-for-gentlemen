@@ -18,13 +18,12 @@ import { openLogSheet } from '../log-sheet.js';
 import { bleedQuestionCard } from '../bleed-question.js';
 import { noDateReason, testAdvice } from '../late-period.js';
 import { openCalendarToAddPeriods } from './calendar.js';
-import { emoji, phaseEmoji, phaseLabel, phaseName, moodById, wordmark } from '../phase-view.js';
+import { EASY_MOODS, emoji, phaseEmoji, phaseLabel, phaseName, moodById, wordmark } from '../phase-view.js';
 
 const SHOW_EMOJI_ON_RINGS_FROM = 240;
 const PAST_ANY_DAY_NOW = 3;
 const VERY_LATE_DAYS_PAST_RANGE = 7;
 
-const EASY_MOODS = ['happy', 'affectionate', 'fine'];
 const EASY_PHASES = ['follicular', 'ovulation'];
 
 const todaysLog = () => state.data.logs[today()];

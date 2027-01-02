@@ -18,7 +18,7 @@ As of 2 January 2027:
 
 - **Version:** 1.14.0, with an Android app that installs its own updates and can also link to her phone.
 - **Unmerged work:** none. All pull requests were merged. Old branches remain, but their work is in `main`.
-- **Tests:** 176 passed, including browser tests.
+- **Tests:** 177 passed, including browser tests.
 - **Known limits:**
   - No doctor has reviewed the app (`docs/science-notes.md`).
   - `docs/design-spec.md` describes the first version. The tabs, phase names, evidence labels and log options have changed since.
@@ -36,9 +36,10 @@ Newest first. Every pull request or push adds an entry here, with what was asked
 - **Fixed:** on a very small phone the PIN keypad's bottom row was cut off. Found while testing My Cycle's.
 - **Changed:** the note under PIN lock says to lock My Cycle as well, because that app now has a PIN too. The Android part is the same as My Cycle's again. It can show reminders, but this app doesn't use them. The Android app replaces itself once for this.
 - **Removed:** the README's old opening.
-- **Kept:** every screen and every other text. Po also sent a review that calls some phase wording stereotyped. Nothing was changed for it, because the wording is his choice.
-- **Decision, made by the AI:** this app reads her answers in My Cycle on the same phone, but My Cycle's Android app now leaves its PIN out of them.
-- **Checked:** all 176 tests. The phone tests run on the pull request. **Not checked:** a real phone.
+- **Changed (Po said yes):** the line under PMS in the Guide. It said "Shorter fuse, more sensitive. Tread carefully." for everyone. Now it says "Often", and after about 3 cycles of moods it names the one logged most in her own PMS days, such as "She's usually tired on these days. Tread carefully." This came from a review Po sent, which called some phase wording stereotyped.
+- **Kept:** every screen and every other text, and the rest of the wording that review named.
+- **Decisions, made by the AI:** "Tread carefully" is left out when her usual PMS mood is happy, affectionate or fine. This app reads her answers in My Cycle on the same phone, but My Cycle's Android app now leaves its PIN out of them.
+- **Checked:** all 177 tests. The phone tests run on the pull request. **Not checked:** a real phone.
 
 ### 2027-01-02: Things people would miss are easier to find (1.13.0)
 

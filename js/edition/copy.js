@@ -207,6 +207,8 @@ export const copy = {
     nowLate: (range) => `${range} · now (period is late)`,
     nowOnDay: (range, day, days) => `${range} · now, day ${day} of ${days}`,
     startsIn: (range, days) => `${range} · ${days === 1 ? 'starts tomorrow' : `starts in ${days} days`}`,
+    usualInPms: (mood) => `She's usually ${mood} on these days.`,
+    treadCarefully: 'Tread carefully.',
     pattern: 'Her pattern',
     commonSymptoms: (symptoms) => `Common: ${symptoms}`,
     advice: { title: "Gentleman's playbook", do: '✅ DO', avoid: "🚫 DON'T" },

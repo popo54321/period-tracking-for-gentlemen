@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
-import { periodLogs } from './fixtures.js';
+import { moodLogs, periodLogs } from './fixtures.js';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const TODAY = '2026-12-21';
@@ -344,5 +344,23 @@ test('tapping Version still unlocks the hidden switch, and nothing in Settings g
   for (let tap = 0; tap < 7; tap += 1) await page.click('[data-act=tap-version]');
   assert.equal((await savedData()).settings.trainingUnlocked, true);
   assert.equal(await page.locator('[data-act=toggle-training]').count(), 1);
+  assert.deepEqual(errors, []);
+});
+
+test('the PMS line is general at first, and about her once her moods are known', { skip: whyItCannotRun() }, async (t) => {
+  const { page, errors, fill } = await openApp(t);
+  const starts = ['2026-08-17', '2026-09-14', '2026-10-12', '2026-11-09', '2026-12-07'];
+  const settings = { theme: 'light', birthControl: 'none' };
+  const lineAfter = async (mood) => {
+    const usual = mood && moodLogs(starts, [1, 2, 3, 4].map((days) => [days, { moods: [mood] }]));
+    await fill({ settings }, { logs: { ...usual, ...periodLogs(starts, { days: 4 }) } });
+    await page.click('[data-tab=guide]');
+    await page.click('[data-act=choose-phase][data-phase=premenstrual]');
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/pms-${mood}.png` });
+    return page.innerText('.phase-summary');
+  };
+  assert.equal(await lineAfter(null), 'Often a shorter fuse, and more sensitive. Tread carefully.');
+  assert.equal(await lineAfter('tired'), "She's usually tired on these days. Tread carefully.");
+  assert.equal(await lineAfter('happy'), "She's usually happy on these days.");
   assert.deepEqual(errors, []);
 });
